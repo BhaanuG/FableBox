@@ -12,6 +12,6 @@ export default function MovieCard({ item, progress, artwork = 'poster' }) {
     </Link>
     <button className={`save-button ${saved?'saved':''}`} aria-label={saved?'Remove From My List':'Add To My List'} onClick={()=>list.toggle(item.id)}>{saved?<Check size={15}/>:<Plus size={15}/>}</button>
     {progress!==undefined&&<div className="progress-track"><span style={{width:`${progress}%`}}/></div>}
-    <Link to={`/Movie/${item.id}`} className="card-copy"><div className="card-title">{item.title}</div><div className="card-meta">{item.releaseYear}<span>·</span>{item.genres[0]}<span className="rating-mini">★ {item.rating}</span></div></Link>
+    <Link to={`/Movie/${item.id}`} className="card-copy"><div className="card-title">{item.title}</div><div className="card-meta">{item.releaseYear}<span>·</span>{item.genres[0]}<span className="rating-mini">★ {item.rating}</span></div>{wideArtwork&&<p className="card-description">{item.description}</p>}</Link>
   </article>;
 }

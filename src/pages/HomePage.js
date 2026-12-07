@@ -1,48 +1,46 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { catalog, movies, series, findMovie } from '../data/movies';
+import { useMyList } from '../context/ListContext';
 import HeroBanner from '../components/movie/HeroBanner';
 import MovieCarousel from '../components/movie/MovieCarousel';
 
 const featuredId = 'dune-part-two';
-const featuredGenres = ['Drama', 'Comedy', 'Thriller', 'Sci-Fi', 'Romance', 'Documentary'];
+const featuredGenres = ['Drama', 'Thriller', 'Sci-Fi', 'Comedy'];
 
 export default function HomePage() {
-  const savedIds = JSON.parse(localStorage.getItem('bingeo-progress') || localStorage.getItem('noir-progress') || '["the-batman","arrival","interstellar"]');
-  const topRated = [...movies]
+  const { saved } = useMyList();
+  const recent = useMemo(() => [...movies]
+    .filter(item => item.id !== featuredId && item.releaseYear >= 2022)
+    .sort((a, b) => b.releaseYear - a.releaseYear)
+    .slice(0, 6), []);
+  const topRated = useMemo(() => [...movies]
     .filter(item => item.id !== featuredId)
     .sort((a, b) => Number(b.rating) - Number(a.rating))
-    .slice(0, 8);
-  const topRatedIds = new Set(topRated.map(item => item.id));
-  const recent = movies
-    .filter(item => item.id !== featuredId && !topRatedIds.has(item.id) && item.releaseYear >= 2022)
-    .sort((a, b) => b.releaseYear - a.releaseYear)
-    .slice(0, 6);
-  const continueWatching = savedIds.map(findMovie).filter(Boolean).slice(0, 4);
+    .slice(0, 6), []);
+  const savedItems = saved.map(findMovie).filter(Boolean).slice(0, 4);
 
   return <>
     <HeroBanner item={findMovie(featuredId)} showPoster />
-    <main className="home-content">
-      <MovieCarousel title="Top Rated" items={topRated} />
-      <MovieCarousel title="Recent Releases" items={recent} artwork="backdrop" />
-      <MovieCarousel title="Continue Watching" items={continueWatching} progress />
-      <section className="genre-index" aria-labelledby="genre-index-title">
-        <div className="genre-index-heading">
-          <div className="eyebrow">Browse By Genre</div>
-          <h2 id="genre-index-title">Choose A Starting Point</h2>
-        </div>
-        <div className="genre-index-list">
+    <main className="home-content home-editorial">
+      {savedItems.length > 0 && <MovieCarousel title="Your Saved Titles" items={savedItems} />}
+      <section className="home-discovery-strip" aria-label="Browse the Bingeo collection">
+        <div className="home-discovery-heading"><div className="eyebrow">Find Your Next Watch</div><h2>Choose A Way In</h2></div>
+        <div className="home-discovery-links">
           {featuredGenres.map((genre, index) => {
             const count = catalog.filter(item => item.genres.includes(genre)).length;
-            return <Link key={genre} to={`/Search?q=${encodeURIComponent(genre)}`} className="genre-index-link">
-              <span className="genre-index-number">{String(index + 1).padStart(2, '0')}</span>
-              <span>{genre}</span>
-              <span className="genre-index-count">{count} Films</span>
-            </Link>;
+            return <Link key={genre} to={`/Search?q=${encodeURIComponent(genre)}`}><span>{String(index + 1).padStart(2, '0')}</span><strong>{genre}</strong><small>{count} stories</small><ArrowUpRight size={16}/></Link>;
           })}
+          <Link className="home-discovery-all" to="/Discover"><span>Explore</span><strong>All Collections</strong><small>Genre, language & more</small><ArrowRight size={16}/></Link>
         </div>
       </section>
-      <MovieCarousel title="Series" items={series} artwork="backdrop" />
+      <section className="home-recent-feature" aria-labelledby="recent-heading">
+        <div className="home-recent-heading"><div><div className="eyebrow">Just Added To The Collection</div><h2 id="recent-heading">Recent Releases</h2></div><Link to="/Movies" className="text-link">Browse Every Film <ArrowUpRight size={15}/></Link></div>
+        <div className="home-recent-list">{recent.slice(0, 4).map((item, index) => <Link key={item.id} to={`/Movie/${item.id}`}><span>{String(index + 1).padStart(2, '0')}</span><img src={item.poster} alt="" loading="lazy" decoding="async"/><span className="home-recent-copy"><strong>{item.title}</strong><small>{item.releaseYear} · {item.genres.slice(0, 2).join(' / ')}</small><p>{item.description}</p></span><span className="home-recent-rating">★ {item.rating}</span><ArrowUpRight size={16}/></Link>)}</div>
+      </section>
+      <section className="home-bottom-line"><div><div className="eyebrow">Series, With Room To Breathe</div><h2>Come back for the next chapter.</h2><p>{series.length} series selected for the Bingeo collection.</p></div><Link to="/Series" className="button button-outline">Explore Series <ArrowRight size={16}/></Link></section>
+      <MovieCarousel title="Highest Rated Films" items={topRated} />
     </main>
   </>;
 }

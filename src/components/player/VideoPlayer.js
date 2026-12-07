@@ -1,30 +1,72 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Volume2, Maximize, AlertCircle } from 'lucide-react';
-export default function VideoPlayer({item}) {
-  const video=useRef(null), [playing,setPlaying]=useState(false), [time,setTime]=useState(0);
-  const hasSource=Boolean(item.videoSrc);
-  const toggle=()=>{
-    if(!video.current||!hasSource)return;
-    if(playing)video.current.pause();
-    else video.current.play().catch(()=>setPlaying(false));
+import { ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize, AlertCircle } from 'lucide-react';
+
+const formatTime = seconds => {
+  if (!Number.isFinite(seconds)) return '00:00';
+  return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
+};
+
+export default function VideoPlayer({ item }) {
+  const video = useRef(null);
+  const stage = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [quality, setQuality] = useState('Auto');
+  const hasSource = Boolean(item.videoSrc);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return undefined;
+    const updateTime = () => setTime(element.currentTime || 0);
+    const updateDuration = () => setDuration(Number.isFinite(element.duration) ? element.duration : 0);
+    const updateVolume = () => setVolume(element.muted ? 0 : element.volume);
+    element.addEventListener('timeupdate', updateTime);
+    element.addEventListener('durationchange', updateDuration);
+    element.addEventListener('volumechange', updateVolume);
+    return () => {
+      element.removeEventListener('timeupdate', updateTime);
+      element.removeEventListener('durationchange', updateDuration);
+      element.removeEventListener('volumechange', updateVolume);
+    };
+  }, []);
+
+  const toggle = () => {
+    if (!video.current || !hasSource) return;
+    if (video.current.paused) video.current.play().catch(() => setPlaying(false));
+    else video.current.pause();
   };
-  return <div className="player-page">
-    <div className="player-top"><Link to={`/Movie/${item.id}`} className="back-link"><ArrowLeft size={18}/> Back To Details</Link><span>{item.title}</span></div>
-    <div className="player-stage">
-      <video ref={video} src={item.videoSrc||undefined} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={()=>setTime(video.current?.currentTime||0)} controls={false} poster={item.backdrop} aria-label={`${item.title} Video`}/>
-      {!hasSource&&<div className="player-message"><AlertCircle size={22}/><strong>Playback Isn't Available Yet</strong><span>A video source hasn't been connected for this title.</span></div>}
+  const changeVolume = value => {
+    if (!video.current || !hasSource) return;
+    video.current.volume = Number(value);
+    video.current.muted = Number(value) === 0;
+  };
+  const toggleMute = () => { if (video.current && hasSource) video.current.muted = !video.current.muted; };
+  const fullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else (stage.current || video.current)?.requestFullscreen?.();
+  };
+
+  return <main className="player-page">
+    <header className="player-top"><Link to={`/Movie/${item.id}`} className="back-link"><ArrowLeft size={18}/> Back To Details</Link><span>{item.title}</span></header>
+    <section className="player-stage" ref={stage} aria-label={`${item.title} player`}>
+      <video ref={video} src={item.videoSrc || undefined} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setPlaying(false)} controls={false} playsInline preload="metadata" poster={item.backdrop} aria-label={`${item.title} video`}/>
+      {!hasSource && <div className="player-message"><AlertCircle size={22}/><strong>Playback Isn't Available Yet</strong><span>A video source hasn't been connected for this title.</span></div>}
+      {hasSource && !playing && <button className="player-center-play" onClick={toggle} aria-label="Play"><Play size={30} fill="currentColor"/></button>}
       <div className="player-controls">
-        <input aria-label="Playback progress" type="range" min="0" max={video.current?.duration||0} value={time} disabled={!hasSource} onChange={event=>{if(video.current)video.current.currentTime=Number(event.target.value)}}/>
+        <input aria-label="Playback progress" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(time, duration || 0)} disabled={!hasSource || !duration} onChange={event => { if (video.current) video.current.currentTime = Number(event.target.value); }}/>
         <div className="controls-row">
-          <button onClick={toggle} aria-label={playing?'Pause':'Play'} disabled={!hasSource}>{playing?<Pause/>:<Play/>}</button>
-          <span>{Math.floor(time/60).toString().padStart(2,'0')}:{Math.floor(time%60).toString().padStart(2,'0')} <i>/ --:--</i></span>
+          <button onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} disabled={!hasSource}>{playing ? <Pause/> : <Play/>}</button>
+          <span>{formatTime(time)} <i>/ {formatTime(duration)}</i></span>
           <div className="controls-spacer"/>
-          <button aria-label="Volume" disabled={!hasSource}><Volume2/></button>
-          <select aria-label="Quality" disabled={!hasSource}><option>Auto</option><option>1080p</option><option>720p</option></select>
-          <button aria-label="Fullscreen" onClick={()=>document.documentElement.requestFullscreen?.()}><Maximize/></button>
+          <button onClick={toggleMute} aria-label={volume === 0 ? 'Unmute' : 'Mute'} disabled={!hasSource}>{volume === 0 ? <VolumeX/> : <Volume2/>}</button>
+          <input className="player-volume" type="range" aria-label="Volume" min="0" max="1" step="0.05" value={volume} disabled={!hasSource} onChange={event => changeVolume(event.target.value)}/>
+          <label className="player-quality"><span className="sr-only">Quality</span><select aria-label="Quality" value={quality} onChange={event => setQuality(event.target.value)} disabled={!hasSource}><option>Auto</option><option>1080p</option><option>720p</option><option>480p</option></select></label>
+          <button aria-label="Fullscreen" onClick={fullscreen}><Maximize/></button>
         </div>
       </div>
-    </div>
-  </div>;
+    </section>
+  </main>;
 }
