@@ -8,6 +8,7 @@ import RequireSignIn from './components/common/RequireSignIn';
 import { ListProvider } from './context/ListContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import HomePage from './pages/HomePage';
+import { findMovieByRouteSegment } from './utils/mediaRoutes';
 
 const MoviesPage=lazy(()=>import('./pages/MoviesPage'));
 const SeriesPage=lazy(()=>import('./pages/SeriesPage'));
@@ -32,9 +33,9 @@ function AppContent() {
   },[location.pathname]);
 
   useEffect(()=>{
-    const match=location.pathname.match(/^\/movie\/([^/]+)/i);
+    const match=location.pathname.match(/^\/(?:movie|series|watch)\/([^/]+)/i);
     if(match){
-      import('./data/movies').then(({findMovie})=>{document.title=findMovie(match[1])?.title||'Bingeo';});
+      document.title=findMovieByRouteSegment(match[1])?.title||'Bingeo';
     } else document.title=signInPage?'Sign-In | Bingeo':'Bingeo';
   },[location.pathname,signInPage]);
 
@@ -48,6 +49,7 @@ function AppContent() {
           <Route path="/Discover" element={protect(<DiscoverPage/>)}/>
           <Route path="/Movies" element={protect(<MoviesPage/>)}/>
           <Route path="/Series" element={protect(<SeriesPage/>)}/>
+          <Route path="/Series/:id" element={protect(<DetailsPage/>)}/>
           <Route path="/Movie/:id" element={protect(<DetailsPage/>)}/>
           <Route path="/Watch/:id" element={<RequireSignIn><PlayerPage/></RequireSignIn>}/>
           <Route path="/My-List" element={protect(<MyListPage/>)}/>

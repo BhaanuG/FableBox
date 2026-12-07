@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize, AlertCircle } from 'lucide-react';
+import { detailsPath } from '../../utils/mediaRoutes';
 
 const formatTime = seconds => {
   if (!Number.isFinite(seconds)) return '00:00';
@@ -50,7 +51,7 @@ export default function VideoPlayer({ item }) {
   };
 
   return <main className="player-page">
-    <header className="player-top"><Link to={`/Movie/${item.id}`} className="back-link"><ArrowLeft size={18}/> Back To Details</Link><span>{item.title}</span></header>
+    <header className="player-top"><Link to={detailsPath(item)} className="back-link"><ArrowLeft size={18}/> Back To Details</Link><span>{item.title}</span></header>
     <section className="player-stage" ref={stage} aria-label={`${item.title} player`}>
       <video ref={video} src={item.videoSrc || undefined} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setPlaying(false)} controls={false} playsInline preload="metadata" poster={item.backdrop} aria-label={`${item.title} video`}/>
       {!hasSource && <div className="player-message"><AlertCircle size={22}/><strong>Playback Isn't Available Yet</strong><span>A video source hasn't been connected for this title.</span></div>}

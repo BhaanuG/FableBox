@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Plus, Play, Star } from 'lucide-react';
 import { useMyList } from '../../context/ListContext';
+import { watchPath } from '../../utils/mediaRoutes';
 
 export default function MovieDetails({ item }) {
   const list = useMyList();
@@ -19,7 +20,7 @@ export default function MovieDetails({ item }) {
           <div className="details-meta"><span>{item.releaseYear}</span><span>{item.duration}</span><span>{item.language}</span><span className="details-rating"><Star size={14} fill="currentColor"/> {item.rating} <small>Collection rating</small></span></div>
           <p className="details-description">{item.description}</p>
           <div className="details-genres">{item.genres.map(genre => <button key={genre} onClick={() => navigate(`/Search?q=${encodeURIComponent(genre)}`)}>{genre}</button>)}</div>
-          <div className="hero-actions"><Link className="button button-light" to={`/Watch/${item.id}`}><Play size={16} fill="currentColor"/> Play Now</Link><button className="button button-outline" aria-pressed={saved} onClick={() => list.toggle(item.id)}>{saved ? <Check size={17}/> : <Plus size={17}/>} {saved ? 'In My List' : 'Add To My List'}</button></div>
+          <div className="hero-actions"><Link className="button button-light" to={watchPath(item)}><Play size={16} fill="currentColor"/> Play Now</Link><button className="button button-outline" aria-pressed={saved} onClick={() => list.toggle(item.id)}>{saved ? <Check size={17}/> : <Plus size={17}/>} {saved ? 'In My List' : 'Add To My List'}</button></div>
           <section className="details-information" aria-label="Film information"><div><span>Featuring</span><p>{item.cast.join(' · ')}</p></div><div><span>About This {kind}</span><p>{item.type === 'series' ? 'A series selected for the Bingeo collection.' : `${item.duration} · ${item.releaseYear} · ${item.language}`}</p></div></section>
         </div>
       </div>

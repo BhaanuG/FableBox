@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Play, ArrowUpRight, Star } from 'lucide-react';
+import { detailsPath, watchPath } from '../../utils/mediaRoutes';
 
 export default function HeroBanner({ item, showPoster = false }) {
   const kind = item.type === 'series' ? 'Series' : 'Film';
@@ -11,7 +12,7 @@ export default function HeroBanner({ item, showPoster = false }) {
       <h1 id="spotlight-title" className="hero-title-art">{item.title}</h1>
       <div className="spotlight-meta"><span>{item.releaseYear}</span><span>{item.duration}</span><span>{item.genres.slice(0, 2).join(' / ')}</span><span className="spotlight-rating"><Star size={13} fill="currentColor"/> {item.rating}</span></div>
       <p className="hero-description">{item.description}</p>
-      <div className="hero-actions"><Link className="button button-light" to={`/Watch/${item.id}`}><Play size={15} fill="currentColor"/> Watch Film</Link><Link className="spotlight-details" to={`/Movie/${item.id}`}>Film Details <ArrowUpRight size={15}/></Link></div>
+      <div className="hero-actions"><Link className="button button-light" to={watchPath(item)}><Play size={15} fill="currentColor"/> Watch Film</Link><Link className="spotlight-details" to={detailsPath(item)}>Film Details <ArrowUpRight size={15}/></Link></div>
     </div>
     {showPoster && <figure className="hero-poster"><img src={item.poster} alt={`${item.title} theatrical poster`} width="500" height="750" loading="eager" decoding="async"/></figure>}
     <div className="spotlight-index" aria-hidden="true"><span>01</span><i/><span>SPOTLIGHT</span></div>
