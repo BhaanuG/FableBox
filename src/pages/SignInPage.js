@@ -11,9 +11,9 @@ export default function SignInPage() {
   };
 
   return <main className="signin-page">
-    <Link to="/" className="signin-back"><ArrowLeft size={17}/> Back to NOIR</Link>
+    <Link to="/" className="signin-back"><ArrowLeft size={17}/> Back to Bingeo</Link>
     <section className="signin-panel">
-      <Link to="/" className="brand signin-brand"><span className="brand-mark">N</span><span>NOIR</span></Link>
+      <Link to="/" className="brand signin-brand"><span className="brand-mark">B</span><span>Bingeo</span></Link>
       <div className="eyebrow">WELCOME BACK</div>
       <h1>Sign in</h1>
       <p className="signin-description">Continue to your collection.</p>

@@ -20,8 +20,8 @@ export default function App() {
  useEffect(()=>{
    const match=location.pathname.match(/^\/movie\/([^/]+)/);
    if(match){
-     import('./data/movies').then(({findMovie})=>{document.title=findMovie(match[1])?.title||'NOIR';});
-   } else document.title=location.pathname==='/sign-in'?'Sign in | NOIR':'NOIR';
+     import('./data/movies').then(({findMovie})=>{document.title=findMovie(match[1])?.title||'Bingeo';});
+   } else document.title=location.pathname==='/sign-in'?'Sign in | Bingeo':'Bingeo';
  },[location.pathname]);
  return <ListProvider>{location.pathname!=='/sign-in'&&!player&&<Navbar/>}<Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}><AnimatePresence mode="wait"><Routes location={location} key={location.pathname}><Route path="/" element={<PageFrame><HomePage/></PageFrame>}/><Route path="/movies" element={<PageFrame><MoviesPage/></PageFrame>}/><Route path="/series" element={<PageFrame><SeriesPage/></PageFrame>}/><Route path="/movie/:id" element={<PageFrame><DetailsPage/></PageFrame>}/><Route path="/watch/:id" element={<PlayerPage/>}/><Route path="/my-list" element={<PageFrame><MyListPage/></PageFrame>}/><Route path="/search" element={<PageFrame><SearchPage/></PageFrame>}/><Route path="/sign-in" element={<PageFrame><SignInPage/></PageFrame>}/><Route path="*" element={<PageFrame><MoviesPage/></PageFrame>}/></Routes></AnimatePresence></Suspense>{location.pathname!=='/sign-in'&&!player&&<Footer/>}</ListProvider>;
 }
