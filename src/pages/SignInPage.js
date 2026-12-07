@@ -19,7 +19,7 @@ export default function SignInPage() {
   return <main className="signin-page">
     <section className="signin-panel">
       <div className="brand signin-brand"><span className="brand-mark">B</span><span>Bingeo</span></div>
-      <div className="eyebrow">WELCOME BACK</div>
+      <div className="eyebrow">Welcome back</div>
       <h1>Sign in</h1>
       <p className="signin-description">Continue to your collection.</p>
       <form className="signin-form" onSubmit={submit}>
