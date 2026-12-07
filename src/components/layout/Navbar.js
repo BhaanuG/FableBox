@@ -9,18 +9,18 @@ export default function Navbar() {
   const navigate=useNavigate();
   const {signOut}=useAuth();
   const submit=event=>{event.preventDefault();navigate(`/Search?q=${encodeURIComponent(query.toLowerCase())}`);setSearchOpen(false);setOpen(false);};
-  const links=[['Home','/'],['Movies','/Movies'],['Series','/Series'],['My List','/My-List']];
+  const links=[['Home','/Home'],['Movies','/Movies'],['Series','/Series'],['My List','/My-List']];
   const signOutAction=()=>{signOut();navigate('/Sign-In');};
   return <>
     <header className="navbar">
-      <Link to="/" className="brand" aria-label="Bingeo Home"><span className="brand-mark">B</span><span>Bingeo</span></Link>
-      <nav className="desktop-links">{links.map(([label,to])=><NavLink key={to} to={to} end={to==='/'} className={({isActive})=>isActive?'nav-link active':'nav-link'}>{label}</NavLink>)}</nav>
+      <Link to="/Home" className="brand" aria-label="Bingeo Home"><span className="brand-mark">B</span><span>Bingeo</span></Link>
+      <nav className="desktop-links">{links.map(([label,to])=><NavLink key={to} to={to} end={to==='/Home'} className={({isActive})=>isActive?'nav-link active':'nav-link'}>{label}</NavLink>)}</nav>
       <div className="nav-actions">
         {searchOpen?<form onSubmit={submit} className="nav-search"><SearchBar value={query} onChange={setQuery}/></form>:<button className="icon-button" aria-label="Open Search" onClick={()=>setSearchOpen(true)}><Search size={19}/></button>}
         <button className="signin-link" onClick={signOutAction}>Sign Out</button>
         <button className="icon-button mobile-toggle" onClick={()=>setOpen(!open)} aria-label="Toggle Navigation">{open?<X size={21}/>:<Menu size={21}/>}</button>
       </div>
     </header>
-    {open&&<nav className="mobile-navigation">{links.map(([label,to])=><NavLink onClick={()=>setOpen(false)} key={to} to={to} end={to==='/'}>{label}</NavLink>)}<form onSubmit={submit}><SearchBar value={query} onChange={setQuery}/></form><button className="mobile-profile" onClick={signOutAction}><UserRound size={16}/> Sign Out</button></nav>}
+    {open&&<nav className="mobile-navigation">{links.map(([label,to])=><NavLink onClick={()=>setOpen(false)} key={to} to={to} end={to==='/Home'}>{label}</NavLink>)}<form onSubmit={submit}><SearchBar value={query} onChange={setQuery}/></form><button className="mobile-profile" onClick={signOutAction}><UserRound size={16}/> Sign Out</button></nav>}
   </>;
 }

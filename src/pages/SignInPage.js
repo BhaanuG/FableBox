@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const { isSignedIn, signIn } = useAuth();
-  const location = useLocation();
   const navigate = useNavigate();
-  if (isSignedIn) return <Navigate to="/" replace/>;
+  if (isSignedIn) return <Navigate to="/Home" replace/>;
   const submit = event => {
     event.preventDefault();
     signIn();
-    navigate(location.state?.from?.pathname || '/', { replace: true });
+    navigate('/Home', { replace: true });
   };
 
   return <main className="signin-page">

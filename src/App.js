@@ -47,7 +47,7 @@ function AppContent() {
           <Route path="/My-List" element={protect(<MyListPage/>)}/>
           <Route path="/Search" element={protect(<SearchPage/>)}/>
           <Route path="/Sign-In" element={<PageFrame><SignInPage/></PageFrame>}/>
-          <Route path="*" element={<Navigate to={isSignedIn?'/':'/Sign-In'} replace/>}/>
+          <Route path="*" element={<Navigate to={isSignedIn?'/Home':'/Sign-In'} replace/>}/>
         </Routes>
       </AnimatePresence>
     </Suspense>
