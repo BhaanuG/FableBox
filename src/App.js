@@ -16,6 +16,8 @@ const PlayerPage=lazy(()=>import('./pages/PlayerPage'));
 const MyListPage=lazy(()=>import('./pages/MyListPage'));
 const SearchPage=lazy(()=>import('./pages/SearchPage'));
 const SignInPage=lazy(()=>import('./pages/SignInPage'));
+const DiscoverPage=lazy(()=>import('./pages/DiscoverPage'));
+const ProfilePage=lazy(()=>import('./pages/ProfilePage'));
 
 function PageFrame({children}) { return <motion.div className="page-transition" initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.2}}>{children}</motion.div>; }
 
@@ -43,11 +45,13 @@ function AppContent() {
       <Routes location={location}>
           <Route path="/" element={protect(<HomePage/>)}/>
           <Route path="/Home" element={protect(<HomePage/>)}/>
+          <Route path="/Discover" element={protect(<DiscoverPage/>)}/>
           <Route path="/Movies" element={protect(<MoviesPage/>)}/>
           <Route path="/Series" element={protect(<SeriesPage/>)}/>
           <Route path="/Movie/:id" element={protect(<DetailsPage/>)}/>
           <Route path="/Watch/:id" element={<RequireSignIn><PlayerPage/></RequireSignIn>}/>
           <Route path="/My-List" element={protect(<MyListPage/>)}/>
+          <Route path="/Profile" element={protect(<ProfilePage/>)}/>
           <Route path="/Search" element={protect(<SearchPage/>)}/>
           <Route path="/Sign-In" element={<PageFrame><SignInPage/></PageFrame>}/>
           <Route path="*" element={<Navigate to={isSignedIn?'/Home':'/Sign-In'} replace/>}/>

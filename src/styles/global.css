@@ -66,3 +66,9 @@ h1,h2,h3,.details-copy h1{font-weight:500}
 .footer-links{font-size:12px}
 .footer small{font-size:11px;color:#85858b}
 .controls-row span{font-size:12px}
+.signin-page{grid-template-columns:minmax(0,1fr);place-items:center;gap:0;padding:32px;background:var(--bg)}
+.signin-panel{align-self:center;justify-self:center;width:min(100%,440px);padding:40px;background:#141612;border:1px solid var(--line)}
+.signin-register{font-size:13px;color:#a9a99d;margin:24px 0 0;text-align:center}
+.signin-register a{color:#c6c4a3;text-decoration:underline;text-decoration-color:rgba(198,196,163,.45);text-underline-offset:4px}
+.signin-register a:hover{color:#efecdf}
+@media(max-width:680px){.signin-page{padding:20px}.signin-panel{width:min(100%,440px);padding:32px 24px}.signin-brand{margin-bottom:26px}}
