@@ -1,0 +1,16 @@
+import React, { lazy, Suspense } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import Navbar from './components/layout/Navbar';
+import Footer from './components/layout/Footer';
+import LoadingSkeleton from './components/common/LoadingSkeleton';
+import { ListProvider } from './context/ListContext';
+const HomePage=lazy(()=>import('./pages/HomePage'));
+const MoviesPage=lazy(()=>import('./pages/MoviesPage'));
+const SeriesPage=lazy(()=>import('./pages/SeriesPage'));
+const DetailsPage=lazy(()=>import('./pages/DetailsPage'));
+const PlayerPage=lazy(()=>import('./pages/PlayerPage'));
+const MyListPage=lazy(()=>import('./pages/MyListPage'));
+const SearchPage=lazy(()=>import('./pages/SearchPage'));
+function PageFrame({children}) { return <motion.div className="page-transition" initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.2}}>{children}</motion.div>; }
+export default function App() { const location=useLocation(), player=location.pathname.startsWith('/watch/'); return <ListProvider>{!player&&<Navbar/>}<Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}><AnimatePresence mode="wait"><Routes location={location} key={location.pathname}><Route path="/" element={<PageFrame><HomePage/></PageFrame>}/><Route path="/movies" element={<PageFrame><MoviesPage/></PageFrame>}/><Route path="/series" element={<PageFrame><SeriesPage/></PageFrame>}/><Route path="/movie/:id" element={<PageFrame><DetailsPage/></PageFrame>}/><Route path="/watch/:id" element={<PlayerPage/>}/><Route path="/my-list" element={<PageFrame><MyListPage/></PageFrame>}/><Route path="/search" element={<PageFrame><SearchPage/></PageFrame>}/><Route path="*" element={<PageFrame><MoviesPage/></PageFrame>}/></Routes></AnimatePresence></Suspense>{!player&&<Footer/>}</ListProvider>; }

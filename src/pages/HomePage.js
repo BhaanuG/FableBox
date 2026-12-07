@@ -1,0 +1,5 @@
+import React from 'react';
+import { movies, series, findMovie } from '../data/movies';
+import HeroBanner from '../components/movie/HeroBanner';
+import MovieCarousel from '../components/movie/MovieCarousel';
+export default function HomePage() { const savedShows=JSON.parse(localStorage.getItem('noir-progress')||'["dune-part-two","the-batman","arrival","interstellar"]'); return <><HeroBanner item={findMovie('dune-part-two')}/><div className="home-content"><MovieCarousel title="The conversation" items={[...movies].sort((a,b)=>Number(b.rating)-Number(a.rating)).slice(0,12)} viewAll="Most talked about"/><MovieCarousel title="Just arrived" items={movies.filter(item=>item.releaseYear>=2022).slice(4,16)}/><MovieCarousel title="Pick up where you left off" items={savedShows.map(findMovie).filter(Boolean)} progress/><MovieCarousel title="A little more suspense" items={movies.filter(item=>item.genres.includes('Thriller')||item.genres.includes('Mystery'))}/><MovieCarousel title="Worlds worth entering" items={movies.filter(item=>item.genres.includes('Sci-Fi')||item.genres.includes('Adventure'))}/><MovieCarousel title="Stories in chapters" items={series}/></div></>; }
