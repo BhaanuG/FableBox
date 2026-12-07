@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/layout/Navbar';
@@ -23,5 +23,5 @@ export default function App() {
      import('./data/movies').then(({findMovie})=>{document.title=findMovie(match[1])?.title||'Bingeo';});
    } else document.title=location.pathname==='/sign-in'?'Sign in | Bingeo':'Bingeo';
  },[location.pathname]);
- return <ListProvider>{location.pathname!=='/sign-in'&&!player&&<Navbar/>}<Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}><AnimatePresence mode="wait"><Routes location={location} key={location.pathname}><Route path="/" element={<PageFrame><HomePage/></PageFrame>}/><Route path="/movies" element={<PageFrame><MoviesPage/></PageFrame>}/><Route path="/series" element={<PageFrame><SeriesPage/></PageFrame>}/><Route path="/movie/:id" element={<PageFrame><DetailsPage/></PageFrame>}/><Route path="/watch/:id" element={<PlayerPage/>}/><Route path="/my-list" element={<PageFrame><MyListPage/></PageFrame>}/><Route path="/search" element={<PageFrame><SearchPage/></PageFrame>}/><Route path="/sign-in" element={<PageFrame><SignInPage/></PageFrame>}/><Route path="*" element={<PageFrame><MoviesPage/></PageFrame>}/></Routes></AnimatePresence></Suspense>{location.pathname!=='/sign-in'&&!player&&<Footer/>}</ListProvider>;
+ return <ListProvider>{location.pathname!=='/sign-in'&&!player&&<Navbar/>}<Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}><AnimatePresence mode="wait"><Routes location={location} key={location.pathname}><Route path="/" element={<Navigate to="/sign-in" replace/>}/><Route path="/movies" element={<PageFrame><MoviesPage/></PageFrame>}/><Route path="/series" element={<PageFrame><SeriesPage/></PageFrame>}/><Route path="/movie/:id" element={<PageFrame><DetailsPage/></PageFrame>}/><Route path="/watch/:id" element={<PlayerPage/>}/><Route path="/my-list" element={<PageFrame><MyListPage/></PageFrame>}/><Route path="/search" element={<PageFrame><SearchPage/></PageFrame>}/><Route path="/sign-in" element={<PageFrame><SignInPage/></PageFrame>}/><Route path="*" element={<Navigate to="/sign-in" replace/>}/></Routes></AnimatePresence></Suspense>{location.pathname!=='/sign-in'&&!player&&<Footer/>}</ListProvider>;
 }
