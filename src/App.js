@@ -26,6 +26,10 @@ function AppContent() {
   const {isSignedIn}=useAuth();
 
   useEffect(()=>{
+    window.scrollTo(0,0);
+  },[location.pathname]);
+
+  useEffect(()=>{
     const match=location.pathname.match(/^\/movie\/([^/]+)/i);
     if(match){
       import('./data/movies').then(({findMovie})=>{document.title=findMovie(match[1])?.title||'Bingeo';});
