@@ -2,7 +2,10 @@
   "name": "noir-ott",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "start": "webpack serve --mode development", "build": "webpack --mode production" },
+  "scripts": {
+    "start": "node dev-server.js",
+    "build": "webpack --mode production"
+  },
   "dependencies": {
     "@babel/core": "^7.26.0",
     "@babel/preset-env": "^7.26.0",
@@ -16,9 +19,18 @@
     "postcss": "^8.4.49",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.7",
     "style-loader": "^4.0.0",
     "tailwindcss": "^3.4.16"
   },
-  "devDependencies": { "webpack": "^5.97.1", "webpack-cli": "^6.0.1", "webpack-dev-server": "^5.2.0" }
+  "devDependencies": {
+    "connect-history-api-fallback": "^2.0.0",
+    "express": "^4.22.3",
+    "webpack": "^5.97.1",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-middleware": "^7.4.6"
+  },
+  "overrides": {
+    "websocket-driver": "^0.8.3"
+  }
 }
