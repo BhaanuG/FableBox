@@ -6,6 +6,8 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import LoadingSkeleton from './components/common/LoadingSkeleton';
 import { ListProvider } from './context/ListContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import RequireSignIn from './components/common/RequireSignIn';
 const HomePage=lazy(()=>import('./pages/HomePage'));
 const MoviesPage=lazy(()=>import('./pages/MoviesPage'));
 const SeriesPage=lazy(()=>import('./pages/SeriesPage'));
@@ -15,13 +17,17 @@ const MyListPage=lazy(()=>import('./pages/MyListPage'));
 const SearchPage=lazy(()=>import('./pages/SearchPage'));
 const SignInPage=lazy(()=>import('./pages/SignInPage'));
 function PageFrame({children}) { return <motion.div className="page-transition" initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.2}}>{children}</motion.div>; }
-export default function App() {
+function AppContent() {
  const location=useLocation(), player=location.pathname.startsWith('/watch/');
+ const {isSignedIn}=useAuth();
  useEffect(()=>{
    const match=location.pathname.match(/^\/movie\/([^/]+)/);
    if(match){
      import('./data/movies').then(({findMovie})=>{document.title=findMovie(match[1])?.title||'Bingeo';});
    } else document.title=location.pathname==='/sign-in'?'Sign in | Bingeo':'Bingeo';
  },[location.pathname]);
- return <ListProvider>{location.pathname!=='/sign-in'&&!player&&<Navbar/>}<Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}><AnimatePresence mode="wait"><Routes location={location} key={location.pathname}><Route path="/" element={<Navigate to="/sign-in" replace/>}/><Route path="/movies" element={<PageFrame><MoviesPage/></PageFrame>}/><Route path="/series" element={<PageFrame><SeriesPage/></PageFrame>}/><Route path="/movie/:id" element={<PageFrame><DetailsPage/></PageFrame>}/><Route path="/watch/:id" element={<PlayerPage/>}/><Route path="/my-list" element={<PageFrame><MyListPage/></PageFrame>}/><Route path="/search" element={<PageFrame><SearchPage/></PageFrame>}/><Route path="/sign-in" element={<PageFrame><SignInPage/></PageFrame>}/><Route path="*" element={<Navigate to="/sign-in" replace/>}/></Routes></AnimatePresence></Suspense>{location.pathname!=='/sign-in'&&!player&&<Footer/>}</ListProvider>;
+ const protect = page => <RequireSignIn><PageFrame>{page}</PageFrame></RequireSignIn>;
+ return <ListProvider>{isSignedIn&&location.pathname!=='/sign-in'&&!player&&<Navbar/>}<Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}><AnimatePresence mode="wait"><Routes location={location} key={location.pathname}><Route path="/" element={<Navigate to={isSignedIn?'/movies':'/sign-in'} replace/>}/><Route path="/movies" element={protect(<MoviesPage/>)}/><Route path="/series" element={protect(<SeriesPage/>)}/><Route path="/movie/:id" element={protect(<DetailsPage/>)}/><Route path="/watch/:id" element={<RequireSignIn><PlayerPage/></RequireSignIn>}/><Route path="/my-list" element={protect(<MyListPage/>)}/><Route path="/search" element={protect(<SearchPage/>)}/><Route path="/sign-in" element={<PageFrame><SignInPage/></PageFrame>}/><Route path="*" element={<Navigate to={isSignedIn?'/movies':'/sign-in'} replace/>}/></Routes></AnimatePresence></Suspense>{isSignedIn&&location.pathname!=='/sign-in'&&!player&&<Footer/>}</ListProvider>;
 }
+
+export default function App() { return <AuthProvider><AppContent/></AuthProvider>; }

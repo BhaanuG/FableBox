@@ -1,19 +1,24 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const { isSignedIn, signIn } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  if (isSignedIn) return <Navigate to="/" replace/>;
   const submit = event => {
     event.preventDefault();
-    setMessage('Sign in will be available when account services are connected.');
+    signIn();
+    navigate(location.state?.from?.pathname || '/', { replace: true });
   };
 
   return <main className="signin-page">
-    <Link to="/movies" className="signin-back"><ArrowLeft size={17}/> Browse titles</Link>
     <section className="signin-panel">
-      <Link to="/movies" className="brand signin-brand"><span className="brand-mark">B</span><span>Bingeo</span></Link>
+      <div className="brand signin-brand"><span className="brand-mark">B</span><span>Bingeo</span></div>
       <div className="eyebrow">WELCOME BACK</div>
       <h1>Sign in</h1>
       <p className="signin-description">Continue to your collection.</p>
@@ -23,7 +28,7 @@ export default function SignInPage() {
         <button className="button button-light signin-submit" type="submit">Sign in</button>
       </form>
       {message&&<p className="signin-note" role="status">{message}</p>}
-      <p className="signin-local-note">Your account experience is a frontend preview.</p>
+      <p className="signin-local-note">Demo sign-in: any valid email and password will open this local preview. No account service is connected.</p>
     </section>
   </main>;
 }
