@@ -9,7 +9,7 @@ export default function Navbar() {
   const navigate=useNavigate();
   const {signOut}=useAuth();
   const submit=event=>{event.preventDefault();navigate(`/Search?q=${encodeURIComponent(query.toLowerCase())}`);setSearchOpen(false);setOpen(false);};
-  const links=[['Home','/Home'],['Movies','/Movies'],['Series','/Series'],['My List','/My-List']];
+  const links=[['Home','/'],['Movies','/Movies'],['Series','/Series'],['My List','/My-List']];
   const signOutAction=()=>{signOut();navigate('/Sign-In');};
   return <>
     <header className="navbar">

@@ -38,7 +38,7 @@ function AppContent() {
     <Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}>
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<Navigate to={isSignedIn?'/Home':'/Sign-In'} replace/>}/>
+          <Route path="/" element={protect(<HomePage/>)}/>
           <Route path="/Home" element={protect(<HomePage/>)}/>
           <Route path="/Movies" element={protect(<MoviesPage/>)}/>
           <Route path="/Series" element={protect(<SeriesPage/>)}/>
@@ -47,7 +47,7 @@ function AppContent() {
           <Route path="/My-List" element={protect(<MyListPage/>)}/>
           <Route path="/Search" element={protect(<SearchPage/>)}/>
           <Route path="/Sign-In" element={<PageFrame><SignInPage/></PageFrame>}/>
-          <Route path="*" element={<Navigate to={isSignedIn?'/Home':'/Sign-In'} replace/>}/>
+          <Route path="*" element={<Navigate to={isSignedIn?'/':'/Sign-In'} replace/>}/>
         </Routes>
       </AnimatePresence>
     </Suspense>
