@@ -9,6 +9,7 @@ import { ListProvider } from './context/ListContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 const MoviesPage=lazy(()=>import('./pages/MoviesPage'));
+const HomePage=lazy(()=>import('./pages/HomePage'));
 const SeriesPage=lazy(()=>import('./pages/SeriesPage'));
 const DetailsPage=lazy(()=>import('./pages/DetailsPage'));
 const PlayerPage=lazy(()=>import('./pages/PlayerPage'));
@@ -37,7 +38,7 @@ function AppContent() {
     <Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}>
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<Navigate to={isSignedIn?'/Movies':'/Sign-In'} replace/>}/>
+          <Route path="/" element={isSignedIn?protect(<HomePage/>):<Navigate to="/Sign-In" replace/>}/>
           <Route path="/Movies" element={protect(<MoviesPage/>)}/>
           <Route path="/Series" element={protect(<SeriesPage/>)}/>
           <Route path="/Movie/:id" element={protect(<DetailsPage/>)}/>
@@ -45,7 +46,7 @@ function AppContent() {
           <Route path="/My-List" element={protect(<MyListPage/>)}/>
           <Route path="/Search" element={protect(<SearchPage/>)}/>
           <Route path="/Sign-In" element={<PageFrame><SignInPage/></PageFrame>}/>
-          <Route path="*" element={<Navigate to={isSignedIn?'/Movies':'/Sign-In'} replace/>}/>
+          <Route path="*" element={<Navigate to={isSignedIn?'/':'/Sign-In'} replace/>}/>
         </Routes>
       </AnimatePresence>
     </Suspense>
