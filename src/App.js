@@ -1,15 +1,15 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import LoadingSkeleton from './components/common/LoadingSkeleton';
 import RequireSignIn from './components/common/RequireSignIn';
 import { ListProvider } from './context/ListContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import HomePage from './pages/HomePage';
 
 const MoviesPage=lazy(()=>import('./pages/MoviesPage'));
-const HomePage=lazy(()=>import('./pages/HomePage'));
 const SeriesPage=lazy(()=>import('./pages/SeriesPage'));
 const DetailsPage=lazy(()=>import('./pages/DetailsPage'));
 const PlayerPage=lazy(()=>import('./pages/PlayerPage'));
@@ -40,8 +40,7 @@ function AppContent() {
   return <ListProvider>
     {isSignedIn&&!signInPage&&!player&&<Navbar/>}
     <Suspense fallback={<main className="home-content"><LoadingSkeleton/><LoadingSkeleton/><LoadingSkeleton/></main>}>
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
+      <Routes location={location}>
           <Route path="/" element={protect(<HomePage/>)}/>
           <Route path="/Home" element={protect(<HomePage/>)}/>
           <Route path="/Movies" element={protect(<MoviesPage/>)}/>
@@ -52,8 +51,7 @@ function AppContent() {
           <Route path="/Search" element={protect(<SearchPage/>)}/>
           <Route path="/Sign-In" element={<PageFrame><SignInPage/></PageFrame>}/>
           <Route path="*" element={<Navigate to={isSignedIn?'/Home':'/Sign-In'} replace/>}/>
-        </Routes>
-      </AnimatePresence>
+      </Routes>
     </Suspense>
     {isSignedIn&&!signInPage&&!player&&<Footer/>}
   </ListProvider>;
