@@ -5,5 +5,5 @@ import { useAuth } from '../../context/AuthContext';
 export default function RequireSignIn({ children }) {
   const { isSignedIn } = useAuth();
   const location = useLocation();
-  return isSignedIn ? children : <Navigate to="/sign-in" replace state={{ from: location }} />;
+  return isSignedIn ? children : <Navigate to="/Sign-In" replace state={{ from: location }} />;
 }
