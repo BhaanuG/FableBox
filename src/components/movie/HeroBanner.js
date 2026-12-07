@@ -1,4 +1,19 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Info } from 'lucide-react';
-export default function HeroBanner({item,showPoster=false}) { const label=item.type==='series'?'Featured Series':'Featured Film'; return <section className={`hero${showPoster?' hero-feature-poster':''}`} style={{'--hero-image':`url(${item.backdrop})`}}><div className="hero-content"><div className="eyebrow"><span className="eyebrow-line"/>{label}</div><h1 className="hero-title-art">{item.title}</h1><p className="hero-description">{item.description}</p><div className="hero-meta"><span>{item.releaseYear}</span><span>{item.duration}</span><span>{item.genres.join(' · ')}</span><span className="hero-rating">★ {item.rating}</span></div><div className="hero-actions"><Link className="button button-light" to={`/Watch/${item.id}`}><Play size={16} fill="currentColor"/> Play Now</Link><Link className="button button-outline" to={`/Movie/${item.id}`}><Info size={17}/> More Details</Link></div></div>{showPoster&&<figure className="hero-poster"><img src={item.poster} alt={`${item.title} Complete Poster`} width="500" height="750" loading="eager" decoding="async"/></figure>}</section>; }
+import { Play, ArrowUpRight, Star } from 'lucide-react';
+
+export default function HeroBanner({ item, showPoster = false }) {
+  const kind = item.type === 'series' ? 'Series' : 'Film';
+  return <section className={`hero${showPoster ? ' hero-feature-poster' : ''}`} style={{ '--hero-image': `url(${item.backdrop})` }} aria-labelledby="spotlight-title">
+    <div className="hero-backdrop-grain" aria-hidden="true"/>
+    <div className="hero-content">
+      <div className="spotlight-kicker"><span>BINGEO SPOTLIGHT</span><span>01 / {kind.toUpperCase()}</span></div>
+      <h1 id="spotlight-title" className="hero-title-art">{item.title}</h1>
+      <div className="spotlight-meta"><span>{item.releaseYear}</span><span>{item.duration}</span><span>{item.genres.slice(0, 2).join(' / ')}</span><span className="spotlight-rating"><Star size={13} fill="currentColor"/> {item.rating}</span></div>
+      <p className="hero-description">{item.description}</p>
+      <div className="hero-actions"><Link className="button button-light" to={`/Watch/${item.id}`}><Play size={15} fill="currentColor"/> Watch Film</Link><Link className="spotlight-details" to={`/Movie/${item.id}`}>Film Details <ArrowUpRight size={15}/></Link></div>
+    </div>
+    {showPoster && <figure className="hero-poster"><img src={item.poster} alt={`${item.title} theatrical poster`} width="500" height="750" loading="eager" decoding="async"/></figure>}
+    <div className="spotlight-index" aria-hidden="true"><span>01</span><i/><span>SPOTLIGHT</span></div>
+  </section>;
+}
