@@ -32,6 +32,14 @@ export default function DetailModal() {
 
   if (!detail) return null
   const listed = myList.includes(detail.id)
+  const metadata = detail.meta.split('•').map((item) => item.trim())
+  const isSeries = metadata.some((item) => /episodes?|seasons?/i.test(item))
+  const facts = [
+    ['Year', metadata[0]],
+    [isSeries ? 'Series' : 'Runtime', metadata[1]],
+    ['Audio', metadata.at(-1)],
+    ['Genres', detail.genre],
+  ].filter(([, value]) => Boolean(value))
   const close = () => {
     setDetail(null)
     navigate(location.state?.from || '/Movies')
@@ -56,11 +64,8 @@ export default function DetailModal() {
             <button className="round-action" onClick={() => toggleList(detail.id)} aria-label={listed ? `Remove ${detail.title} from My List` : `Add ${detail.title} to My List`} aria-pressed={listed}>{listed ? <Check /> : <Plus />}</button>
           </div>
           <div className="detail-grid">
-            <div>
-              <p className="match">{detail.meta}</p>
-              <p>{detail.genre} from the Bingeo collection.</p>
-            </div>
-            <dl><dt>Genre</dt><dd>{detail.genre}</dd><dt>Audio</dt><dd>Telugu</dd></dl>
+            {detail.description && <div className="detail-overview"><h3>Overview</h3><p>{detail.description}</p></div>}
+            <dl className="detail-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           </div>
         </div>
       </div>

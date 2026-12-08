@@ -33,6 +33,7 @@ export const heroTitle = {
   title: 'Raathri Nagara',
   meta: '2025 • 2h 14m • Telugu',
   genre: 'Crime Thriller',
+  description: 'A detective returns to the waterfront she escaped years ago—and finds every clue points back to her own family.',
   image: '/assets/neon-harbor.webp',
 }
 

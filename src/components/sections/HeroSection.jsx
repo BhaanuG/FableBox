@@ -18,7 +18,7 @@ export default function HeroSection() {
         <div className="original-label"><i /> Bingeo Spotlight</div>
         <h1>{heroTitle.title}</h1>
         <div className="hero-meta">{metadata.map((item) => <span key={item}>{item}</span>)}</div>
-        <p className="hero-description">A detective returns to the waterfront she escaped years ago—and finds every clue points back to her own family.</p>
+        <p className="hero-description">{heroTitle.description}</p>
         <div className="hero-tags">{heroTitle.genre.split(' ').map((genre) => <span key={genre}>{genre}</span>)}</div>
         <div className="hero-actions">
           <button className="primary-btn" onClick={() => { playTitle(heroTitle); navigate(mediaWatchPath(heroTitle), { state: { from: location.pathname } }) }}><Play size={19} fill="currentColor" /> Play Movie</button>
