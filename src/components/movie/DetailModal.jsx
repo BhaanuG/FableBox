@@ -20,7 +20,7 @@ export default function DetailModal() {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         setDetail(null)
-        navigate(location.state?.from || '/Movies')
+        navigate(location.state?.from || '/Movies', { replace: true })
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -41,7 +41,7 @@ export default function DetailModal() {
   ].filter(([, value]) => Boolean(value))
   const close = () => {
     setDetail(null)
-    navigate(location.state?.from || '/Movies')
+    navigate(location.state?.from || '/Movies', { replace: true })
   }
   const play = () => {
     const returnPath = location.state?.from || '/Movies'
@@ -50,10 +50,10 @@ export default function DetailModal() {
   }
 
   return (
-    <div className="modal-layer" role="dialog" aria-modal="true" aria-label={`${detail.title} details`} onClick={(event) => { if (event.target === event.currentTarget) close() }}>
+    <div className="modal-layer" role="dialog" aria-modal="true" aria-label={`${detail.title} details`}>
       <div className="detail-modal">
         <div className="detail-art" style={{ backgroundImage: `url(${detail.image})` }}>
-          <button ref={closeButton} className="circle-btn detail-close" onClick={close} aria-label="Close title details"><X size={20} /></button>
+          <button type="button" ref={closeButton} className="detail-close" onClick={close} aria-label="Close title details" title="Close preview"><X size={19} strokeWidth={2} /></button>
           <div className="detail-overlay" />
           <div className="detail-title"><span>BINGEO COLLECTION</span><h2>{detail.title}</h2></div>
         </div>
