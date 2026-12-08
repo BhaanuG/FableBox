@@ -46,13 +46,13 @@ export default function HomePage() {
         />
         <ContentRail
           title="Movies"
-          items={storyTitles}
+          items={movieTitles.slice(0, 10)}
           variant="poster"
           viewAllPath="/Movies"
         />
         <ContentRail
           title="Series"
-          items={seriesTitles.slice(1)}
+          items={seriesTitles.slice(0, 10)}
           variant="poster"
           cardVariant="series"
           viewAllPath="/Series"
