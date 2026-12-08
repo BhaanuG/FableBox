@@ -944,7 +944,7 @@
 }
 .content-card:focus-within .card-preview,
 .card-art:hover .card-preview {
-  backdrop-filter: blur(3px);
+  backdrop-filter: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .content-card:hover {
