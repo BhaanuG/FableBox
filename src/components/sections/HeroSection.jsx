@@ -1,15 +1,18 @@
+import Check from "lucide-react/icons/check";
 import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
+import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { heroTitle } from "../../data/catalog";
 import { useBingeo } from "../../context/BingeoContext";
 import { mediaDetailsPath, mediaWatchPath } from "../../utils/mediaRoutes";
 
 export default function HeroSection() {
-  const { playTitle, setDetail } = useBingeo();
+  const { playTitle, setDetail, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const metadata = heroTitle.meta.split("•").map((item) => item.trim());
+  const isSaved = myList.includes(heroTitle.id);
   return (
     <section className="hero">
       <img
@@ -54,6 +57,19 @@ export default function HeroSection() {
             }}
           >
             <Info size={18} /> Details
+          </button>
+          <button
+            className="hero-save-btn"
+            onClick={() => toggleList(heroTitle.id)}
+            aria-label={
+              isSaved
+                ? `Remove ${heroTitle.title} from My List`
+                : `Add ${heroTitle.title} to My List`
+            }
+            aria-pressed={isSaved}
+          >
+            {isSaved ? <Check size={17} /> : <Plus size={17} />}
+            <span>{isSaved ? "In My List" : "My List"}</span>
           </button>
         </div>
       </div>
