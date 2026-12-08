@@ -24,11 +24,14 @@ export default function MovieCard({ item }) {
     <article className="content-card">
       <div className="card-art">
         <button className="card-open" onClick={openDetails} aria-label={`View details for ${item.title}`}>
-          <img src={item.image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.closest('.card-art')?.classList.add('artwork-missing') }} />
+          <img src={item.image} alt="" loading="lazy" decoding="async" sizes="(max-width: 680px) 78vw, (max-width: 950px) 32vw, 22vw" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.closest('.card-art')?.classList.add('artwork-missing') }} />
           <span className="card-shade" />
         </button>
         <div className="card-preview">
-          <div className="card-preview-info"><b>{item.title}</b><span>{item.meta}</span></div>
+          <div className="card-preview-copy">
+            <div className="card-preview-info"><b>{item.title}</b><span>{item.genre} <i>·</i> {item.meta}</span></div>
+            {item.description && <p>{item.description}</p>}
+          </div>
           <div className="card-actions" aria-label={`${item.title} actions`}>
             <button className="card-action card-action-play" onClick={play} aria-label={`Play ${item.title}`}><Play size={15} fill="currentColor" /></button>
             <button className="card-action" onClick={openDetails} aria-label={`Details for ${item.title}`}><Info size={16} /></button>

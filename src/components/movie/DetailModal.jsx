@@ -5,7 +5,9 @@ import X from 'lucide-react/icons/x'
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useBingeo } from '../../context/BingeoContext'
+import { allTitles } from '../../data/catalog'
 import { mediaWatchPath } from '../../utils/mediaRoutes'
+import MovieCard from './MovieCard'
 
 export default function DetailModal() {
   const { detail, setDetail, playTitle, myList, toggleList } = useBingeo()
@@ -18,9 +20,18 @@ export default function DetailModal() {
     const previousFocus = document.activeElement
     closeButton.current?.focus()
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setDetail(null)
-        navigate(location.state?.from || '/Movies', { replace: true })
+      if (event.key !== 'Tab') return
+      const dialog = closeButton.current?.closest('[role="dialog"]')
+      const focusable = dialog ? [...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),[tabindex]:not([tabindex="-1"])')] : []
+      const first = focusable[0]
+      const last = focusable.at(-1)
+      if (!first || !last) return
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -28,7 +39,7 @@ export default function DetailModal() {
       window.removeEventListener('keydown', onKeyDown)
       if (previousFocus instanceof HTMLElement && document.contains(previousFocus)) previousFocus.focus()
     }
-  }, [detail, location.state, navigate, setDetail])
+  }, [detail])
 
   if (!detail) return null
   const listed = myList.includes(detail.id)
@@ -39,6 +50,8 @@ export default function DetailModal() {
     [isSeries ? 'Series' : 'Runtime', metadata[1]],
     ['Genres', detail.genre],
   ].filter(([, value]) => Boolean(value))
+  const matchingGenres = detail.genre.toLowerCase().split(/\s+/)
+  const relatedTitles = allTitles.filter((item) => item.id !== detail.id && item.genre.toLowerCase().split(/\s+/).some((genre) => matchingGenres.includes(genre))).slice(0, 4)
   const close = () => {
     setDetail(null)
     navigate(location.state?.from || '/Movies', { replace: true })
@@ -66,6 +79,10 @@ export default function DetailModal() {
             {detail.description && <div className="detail-overview"><h3>Overview</h3><p>{detail.description}</p></div>}
             <dl className="detail-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           </div>
+          {relatedTitles.length > 0 && <section className="detail-related" aria-labelledby="detail-related-title">
+            <h3 id="detail-related-title">More Like This</h3>
+            <div className="detail-related-grid">{relatedTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>
+          </section>}
         </div>
       </div>
     </div>
