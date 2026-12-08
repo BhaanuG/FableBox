@@ -27,7 +27,8 @@
     background: var(--bg);
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
-    scroll-behavior: smooth;
+    /* Keep route restoration immediate; carousels opt into smooth scrolling themselves. */
+    scroll-behavior: auto;
     scroll-padding-top: 80px;
   }
   body {

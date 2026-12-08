@@ -13,6 +13,7 @@ export default function ContentRail({
   showViewAll = true,
 }) {
   const trackRef = useRef(null);
+  const updateFrameRef = useRef(0);
   const trackId = useId();
   const [railState, setRailState] = useState({
     overflows: false,
@@ -47,16 +48,25 @@ export default function ContentRail({
           : next,
       );
     };
+    const scheduleRailUpdate = () => {
+      if (updateFrameRef.current) return;
+      updateFrameRef.current = window.requestAnimationFrame(() => {
+        updateFrameRef.current = 0;
+        updateRailState();
+      });
+    };
     updateRailState();
-    track.addEventListener("scroll", updateRailState, { passive: true });
+    track.addEventListener("scroll", scheduleRailUpdate, { passive: true });
     const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateRailState);
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleRailUpdate);
     observer?.observe(track);
-    window.addEventListener("resize", updateRailState, { passive: true });
+    window.addEventListener("resize", scheduleRailUpdate, { passive: true });
     return () => {
-      track.removeEventListener("scroll", updateRailState);
+      track.removeEventListener("scroll", scheduleRailUpdate);
       observer?.disconnect();
-      window.removeEventListener("resize", updateRailState);
+      window.removeEventListener("resize", scheduleRailUpdate);
+      if (updateFrameRef.current) window.cancelAnimationFrame(updateFrameRef.current);
+      updateFrameRef.current = 0;
     };
   }, [items.length]);
 
