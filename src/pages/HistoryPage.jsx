@@ -8,7 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../context/BingeoContext";
 import { allTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { mediaDetailsPath, mediaWatchPath } from "../utils/mediaRoutes";
+import { mediaWatchPath } from "../utils/mediaRoutes";
 
 const formatViewedAt = (timestamp) => {
   if (!timestamp) return "Recently played";
@@ -19,7 +19,7 @@ export default function HistoryPage() {
   useDocumentTitle("Watch History | Bingeo");
   const navigate = useNavigate();
   const location = useLocation();
-  const { playTitle, watchHistory, watchProgress, removeFromHistory, clearWatchHistory } =
+  const { playTitle, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory } =
     useBingeo();
   const [filter, setFilter] = useState("All");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -114,7 +114,7 @@ export default function HistoryPage() {
               <article className="history-entry" key={item.id}>
                 <button
                   className="history-art"
-                  onClick={() => navigate(mediaDetailsPath(item), routeState)}
+                  onClick={() => openOverview(item)}
                   aria-label={`View ${item.title} details`}
                 >
                   <img src={item.image} alt="" loading="lazy" decoding="async" />
@@ -161,7 +161,7 @@ export default function HistoryPage() {
                   </button>
                   <button
                     className="history-details"
-                    onClick={() => navigate(mediaDetailsPath(item), routeState)}
+                    onClick={() => openOverview(item)}
                     aria-label={`More about ${item.title}`}
                   >
                     <ArrowUpRight size={16} />

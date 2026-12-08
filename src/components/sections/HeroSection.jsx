@@ -5,10 +5,10 @@ import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { heroTitle } from "../../data/catalog";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaDetailsPath, mediaWatchPath } from "../../utils/mediaRoutes";
+import { mediaWatchPath } from "../../utils/mediaRoutes";
 
 export default function HeroSection() {
-  const { playTitle, myList, toggleList } = useBingeo();
+  const { playTitle, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const metadata = heroTitle.meta.split("•").map((item) => item.trim());
@@ -51,9 +51,7 @@ export default function HeroSection() {
           </button>
           <button
             className="secondary-btn"
-            onClick={() => {
-              navigate(mediaDetailsPath(heroTitle), { state: { from: location.pathname } });
-            }}
+            onClick={() => openOverview(heroTitle)}
           >
             <Info size={18} /> Details
           </button>

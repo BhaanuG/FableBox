@@ -9,7 +9,7 @@ import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
 import { movieTitles, seriesTitles } from "../data/catalog";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { mediaDetailsPath, mediaWatchPath } from "../utils/mediaRoutes";
+import { mediaWatchPath } from "../utils/mediaRoutes";
 
 export default function BrowsePage({ type }) {
   useDocumentTitle(`${type} | Bingeo`);
@@ -17,7 +17,7 @@ export default function BrowsePage({ type }) {
   const [genre, setGenre] = useState("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");
-  const { playTitle, myList, toggleList } = useBingeo();
+  const { playTitle, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSeries = type === "Series";
@@ -51,7 +51,7 @@ export default function BrowsePage({ type }) {
   const featuredIsSaved = myList.includes(featured.id);
   const routeState = { state: { from: location.pathname } };
   const openDetails = (item) => {
-    navigate(mediaDetailsPath(item), routeState);
+    openOverview(item);
   };
   const startTitle = (item) => {
     playTitle(item);

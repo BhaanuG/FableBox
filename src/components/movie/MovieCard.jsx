@@ -5,14 +5,14 @@ import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaDetailsPath, mediaWatchPath } from "../../utils/mediaRoutes";
+import { mediaWatchPath } from "../../utils/mediaRoutes";
 
 function getYear(item) {
   return item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || "";
 }
 
 export default function MovieCard({ item, variant = "poster", progress = null, progressLabel }) {
-  const { playTitle, myList, toggleList } = useBingeo();
+  const { playTitle, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const listed = myList.includes(item.id);
@@ -21,7 +21,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   const routeState = { state: { from: location.pathname } };
 
   const openDetails = () => {
-    navigate(mediaDetailsPath(item), routeState);
+    openOverview(item);
   };
   const play = () => {
     playTitle(item);

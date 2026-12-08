@@ -26,7 +26,21 @@ export function AuthProvider({ children }) {
     setSession(null)
   }
 
-  return <AuthContext.Provider value={{ session, signIn, signOut }}>{children}</AuthContext.Provider>
+  const updateDisplayName = (displayName) => {
+    const normalizedName = displayName.trim().replace(/\s+/g, " ").slice(0, 40)
+    if (!session || !normalizedName) return false
+
+    const nextSession = { ...session, displayName: normalizedName }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+    setSession(nextSession)
+    return true
+  }
+
+  return (
+    <AuthContext.Provider value={{ session, signIn, signOut, updateDisplayName }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {

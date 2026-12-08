@@ -35,10 +35,12 @@ function readWatchHistory() {
 
 export function BingeoProvider({ children }) {
   const [playing, setPlaying] = useState(null);
+  const [overviewItem, setOverviewItem] = useState(null);
   const [myList, setMyList] = useState(readSavedTitles);
   const [watchProgress, setWatchProgress] = useState(readWatchProgress);
   const [watchHistory, setWatchHistory] = useState(readWatchHistory);
   const [query, setQuery] = useState("");
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     try {
@@ -69,16 +71,39 @@ export function BingeoProvider({ children }) {
   );
 
   useEffect(() => {
-    document.body.style.overflow = playing ? "hidden" : "";
+    document.body.style.overflow = playing || overviewItem ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [playing]);
+  }, [playing, overviewItem]);
+
+  const showToast = (message) => {
+    setToast({ id: Date.now(), message });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const toggleList = (id) => {
-    setMyList((current) =>
-      current.includes(id) ? current.filter((itemId) => itemId !== id) : [...current, id],
-    );
+    setMyList((current) => {
+      const exists = current.includes(id);
+      const item = allTitles.find((t) => t.id === id);
+      if (item) {
+        showToast(exists ? `Removed "${item.title}" from My List` : `Added "${item.title}" to My List`);
+      }
+      return exists ? current.filter((itemId) => itemId !== id) : [...current, id];
+    });
+  };
+
+  const openOverview = (item) => {
+    setOverviewItem(item);
+  };
+
+  const closeOverview = () => {
+    setOverviewItem(null);
   };
 
   const playTitle = (item) => {
@@ -164,6 +189,9 @@ export function BingeoProvider({ children }) {
       value={{
         playing,
         setPlaying,
+        overviewItem,
+        openOverview,
+        closeOverview,
         myList,
         toggleList,
         watchProgress,
@@ -176,6 +204,8 @@ export function BingeoProvider({ children }) {
         setQuery,
         searchResults,
         playTitle,
+        toast,
+        showToast,
       }}
     >
       {children}

@@ -1,66 +1,130 @@
+import Check from "lucide-react/icons/check";
 import LogOut from "lucide-react/icons/log-out";
+import Pencil from "lucide-react/icons/pencil";
+import X from "lucide-react/icons/x";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
+function nameFromEmail(email) {
+  if (!email || email === "Bingeo Member") return "Bingeo Member";
+  return email
+    .split("@")[0]
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 export default function ProfilePage() {
   useDocumentTitle("Profile | Bingeo");
   const navigate = useNavigate();
-  const { session, signOut } = useAuth();
+  const { session, signOut, updateDisplayName } = useAuth();
   const email = session?.email || "Bingeo Member";
-  const displayName = email === "Bingeo Member" ? "Bingeo Member" : email.split("@")[0];
-  const initials = displayName.slice(0, 2).toUpperCase();
+  const displayName = session?.displayName || nameFromEmail(email);
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
   const memberSince = session?.signedInAt
     ? new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(
         session.signedInAt,
       )
     : "—";
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState(displayName);
+  const [nameError, setNameError] = useState("");
 
   const leave = () => {
     signOut();
     navigate("/Sign-In", { replace: true });
   };
 
+  const saveName = (event) => {
+    event.preventDefault();
+    if (!updateDisplayName(draftName)) {
+      setNameError("Enter a name to save.");
+      return;
+    }
+    setNameError("");
+    setEditingName(false);
+  };
+
+  const cancelNameEdit = () => {
+    setDraftName(displayName);
+    setNameError("");
+    setEditingName(false);
+  };
+
   return (
     <main className="profile-page">
       <header className="profile-head">
-        <span>ACCOUNT</span>
-        <h1>My Profile</h1>
-        <p>Your personal details.</p>
+        <span>YOUR ACCOUNT</span>
+        <h1>Profile</h1>
+        <p>Manage the details connected to your Bingeo profile.</p>
       </header>
 
-      <section className="profile-details" aria-labelledby="profile-details-title">
-        <div className="profile-details-identity">
-          <div className="profile-avatar" aria-hidden="true">
-            {initials}
+      <div className="profile-layout">
+        <section className="profile-identity-panel" aria-labelledby="profile-name-heading">
+          <div className="profile-identity-topline">
+            <span>MEMBER PROFILE</span>
+            <span className="profile-status"><i /> Active</span>
           </div>
-          <div>
-            <span>PROFILE</span>
-            <h2 id="profile-details-title">{displayName}</h2>
+          <div className="profile-avatar" aria-hidden="true">{initials || "B"}</div>
+          <h2 id="profile-name-heading">{displayName}</h2>
+          <p>{email}</p>
+          <div className="profile-member-since">
+            <span>MEMBER SINCE</span>
+            <b>{memberSince}</b>
           </div>
-        </div>
+        </section>
 
-        <dl className="profile-details-list">
-          <div>
-            <dt>Name</dt>
-            <dd>{displayName}</dd>
+        <section className="profile-information-panel" aria-labelledby="profile-information-title">
+          <div className="profile-information-heading">
+            <div><span>PERSONAL DETAILS</span><h2 id="profile-information-title">Account Information</h2></div>
+            {!editingName && (
+              <button className="profile-edit-button" onClick={() => { setDraftName(displayName); setEditingName(true); }}>
+                <Pencil size={15} aria-hidden="true" /> Edit Name
+              </button>
+            )}
           </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{email}</dd>
-          </div>
-          <div>
-            <dt>Member Since</dt>
-            <dd>{memberSince}</dd>
-          </div>
-        </dl>
 
-        <div className="profile-details-actions">
-          <button className="profile-signout" onClick={leave}>
-            <LogOut size={16} aria-hidden="true" /> Sign Out
-          </button>
-        </div>
-      </section>
+          <dl className="profile-details-list">
+            <div>
+              <dt>Profile Name</dt>
+              <dd>
+                {editingName ? (
+                  <form className="profile-name-form" onSubmit={saveName}>
+                    <label className="sr-only" htmlFor="profile-display-name">Profile name</label>
+                    <input
+                      id="profile-display-name"
+                      autoFocus
+                      maxLength={40}
+                      value={draftName}
+                      onChange={(event) => { setDraftName(event.target.value); setNameError(""); }}
+                      aria-invalid={Boolean(nameError)}
+                      aria-describedby={nameError ? "profile-name-error" : undefined}
+                    />
+                    <button type="submit" aria-label="Save profile name"><Check size={17} /></button>
+                    <button type="button" aria-label="Cancel editing profile name" onClick={cancelNameEdit}><X size={17} /></button>
+                    {nameError && <small id="profile-name-error" role="alert">{nameError}</small>}
+                  </form>
+                ) : displayName}
+              </dd>
+            </div>
+            <div><dt>Email Address</dt><dd>{email}</dd></div>
+            <div><dt>Member Since</dt><dd>{memberSince}</dd></div>
+          </dl>
+
+          <div className="profile-session-row">
+            <div><span>ACCOUNT ACCESS</span><p>Signed in on this device</p></div>
+            <button className="profile-signout" onClick={leave}><LogOut size={15} aria-hidden="true" /> Sign Out</button>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

@@ -20,7 +20,13 @@ export default function Header() {
   const profileButton = useRef(null);
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
-  const initials = (session?.email?.split("@")[0] || "AK").slice(0, 2).toUpperCase();
+  const initials = (session?.displayName || session?.email?.split("@")[0] || "AK")
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
 
   useEffect(() => {
     if (!profileOpen) return undefined;

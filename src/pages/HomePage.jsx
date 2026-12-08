@@ -1,5 +1,4 @@
 import ContentRail from "../components/movie/ContentRail";
-import EditorialSelection from "../components/sections/EditorialSelection";
 import HeroSection from "../components/sections/HeroSection";
 import { allTitles, movieTitles, seriesTitles } from "../data/catalog";
 import { useBingeo } from "../context/BingeoContext";
@@ -30,25 +29,20 @@ export default function HomePage() {
     .filter((item) => watchProgress[item.id]?.percent > 0)
     .sort((a, b) => watchProgress[b.id].updatedAt - watchProgress[a.id].updatedAt);
 
+  const continueItems =
+    continueTitles.length > 0 ? continueTitles : allTitles.slice(0, 6);
+
   return (
     <>
       <HeroSection />
       <div className="home-content">
-        {continueTitles.length > 0 && (
-          <ContentRail
-            title="Continue Watching"
-            items={continueTitles}
-            variant="landscape"
-            cardVariant="continue"
-            progressById={watchProgress}
-            showViewAll={false}
-          />
-        )}
-        <EditorialSelection
-          feature={suspenseTitles[0]}
-          selections={suspenseTitles.slice(1)}
-          title="A Study In Suspense"
-          note="Four uneasy stories. Each answer leaves another question behind."
+        <ContentRail
+          title="Continue Watching"
+          items={continueItems}
+          variant="landscape"
+          cardVariant="continue"
+          progressById={watchProgress}
+          showViewAll={false}
         />
         <ContentRail
           title="Stories That Stay"

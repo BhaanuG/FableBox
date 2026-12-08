@@ -4,20 +4,19 @@ import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaDetailsPath, mediaWatchPath } from "../../utils/mediaRoutes";
+import { mediaWatchPath } from "../../utils/mediaRoutes";
 
 function yearOf(item) {
   return item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || "";
 }
 
 export default function EditorialSelection({ feature, selections, title, note }) {
-  const { playTitle, myList, toggleList } = useBingeo();
+  const { playTitle, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSaved = myList.includes(feature.id);
 
-  const showDetails = (item) =>
-    navigate(mediaDetailsPath(item), { state: { from: location.pathname } });
+  const showDetails = (item) => openOverview(item);
 
   return (
     <section className="editorial-selection" aria-labelledby="editorial-selection-title">
