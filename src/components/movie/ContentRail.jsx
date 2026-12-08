@@ -7,7 +7,12 @@ import MovieCard from './MovieCard'
 export default function ContentRail({ title, subtitle, items, variant = 'landscape', viewAllPath = '/Movies', showViewAll = true }) {
   const trackRef = useRef(null)
   const [railState, setRailState] = useState({ overflows: false, canScrollLeft: false, canScrollRight: false })
-  const scrollTrack = (direction) => trackRef.current?.scrollBy({ left: direction * trackRef.current.clientWidth * 0.78, behavior: 'smooth' })
+  const scrollTrack = (direction) => {
+    const track = trackRef.current
+    if (!track) return
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    track.scrollBy({ left: direction * track.clientWidth * 0.78, behavior: reducedMotion ? 'instant' : 'smooth' })
+  }
 
   useEffect(() => {
     const track = trackRef.current

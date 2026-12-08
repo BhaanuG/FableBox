@@ -483,3 +483,29 @@ footer { margin: 45px 4vw 0; padding: 35px 0 45px; border-top: 1px solid var(--l
   .route-view, .profile-menu, .modal-layer, .detail-modal { animation: none !important; }
   .side-rail, .card-preview, .card-art img, .discover-theme > img, .discover-theme-arrow, .rail-controls button { transition: none !important; }
 }
+
+/* Home is composed as one continuous canvas: the first shelf meets the hero. */
+.hero { isolation: isolate; }
+.hero-backdrop { object-position: center 42%; }
+.hero-shade {
+  background: linear-gradient(90deg,rgba(5,6,7,.72) 0%,rgba(5,6,7,.42) 43%,rgba(5,6,7,.06) 78%),
+    linear-gradient(0deg,var(--bg) 0%,rgba(8,9,10,.42) 19%,transparent 53%);
+  box-shadow: none;
+}
+.hero-copy { margin-top: 3vh; }
+.hero-description { max-width: 440px; }
+.home-content { margin-top: -174px; padding: 0 0 48px; isolation: isolate; }
+.home-content > .content-rail:first-child { padding-top: 18px; }
+.home-content .feature-banner { position: relative; }
+.home-content .content-rail:last-child { padding-bottom: 18px; }
+.content-rail { scroll-margin-top: 92px; }
+.rail-track { scroll-behavior: auto; }
+@media (max-width: 680px) {
+  .hero-backdrop { object-position: 61% center; }
+  .hero-shade {
+    background: linear-gradient(0deg,var(--bg) 0%,rgba(8,9,10,.84) 16%,rgba(8,9,10,.12) 68%),
+      linear-gradient(90deg,rgba(5,6,7,.3),transparent 85%);
+  }
+  .home-content { margin-top: -66px; }
+  .home-content > .content-rail:first-child { padding-top: 14px; }
+}
