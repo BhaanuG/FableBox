@@ -6,7 +6,7 @@ import Play from "lucide-react/icons/play";
 import Settings2 from "lucide-react/icons/settings-2";
 import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 
@@ -27,30 +27,95 @@ export default function VideoPlayer() {
   const location = useLocation();
   const videoRef = useRef(null);
   const playerRef = useRef(null);
+  const backButtonRef = useRef(null);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) await playerRef.current?.requestFullscreen?.();
+      else await document.exitFullscreen?.();
+    } catch {
+      // Fullscreen may be unavailable in embedded or restricted preview contexts.
+    }
+  }, []);
 
   useEffect(() => {
     if (!playing) return undefined;
+    const focusFrame = window.requestAnimationFrame(() => backButtonRef.current?.focus());
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
+        if (document.fullscreenElement) return;
+        event.preventDefault();
         setPlaying(null);
         navigate(location.state?.from || "/Home");
+        return;
       }
-      if (event.code === "Space" && !["INPUT", "BUTTON"].includes(event.target.tagName)) {
+
+      if (event.key === "Tab") {
+        const focusable = playerRef.current?.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (
+          event.shiftKey &&
+          (document.activeElement === first || !playerRef.current.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          last.focus();
+        } else if (
+          !event.shiftKey &&
+          (document.activeElement === last || !playerRef.current.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+
+      const target = event.target;
+      const isControl =
+        ["INPUT", "BUTTON", "SELECT", "TEXTAREA"].includes(target.tagName) ||
+        target.isContentEditable;
+      if (event.code === "Space" && !isControl) {
         event.preventDefault();
         const video = videoRef.current;
         if (video?.paused) video.play().catch(() => setPlaybackError(true));
         else video?.pause();
+        return;
+      }
+
+      const video = videoRef.current;
+      if (!video || isControl) return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const direction = event.key === "ArrowLeft" ? -1 : 1;
+        video.currentTime = Math.max(
+          0,
+          Math.min(video.duration || 0, video.currentTime + direction * 10),
+        );
+        setCurrentTime(video.currentTime);
+      } else if (event.key.toLowerCase() === "m") {
+        event.preventDefault();
+        const nextVolume = video.volume > 0 ? 0 : 1;
+        video.volume = nextVolume;
+        setVolume(nextVolume);
+      } else if (event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        toggleFullscreen();
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [playing, location.state, navigate, setPlaying]);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [playing, location.state, navigate, setPlaying, toggleFullscreen]);
 
   useEffect(() => {
     setDuration(0);
@@ -88,10 +153,6 @@ export default function VideoPlayer() {
     setVolume(nextVolume);
     if (videoRef.current) videoRef.current.volume = nextVolume;
   };
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) playerRef.current?.requestFullscreen?.();
-    else document.exitFullscreen?.();
-  };
   const meta = [playing.genre, playing.meta].filter(Boolean).join(" · ");
 
   return (
@@ -100,7 +161,7 @@ export default function VideoPlayer() {
       ref={playerRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`${playing.title} player`}
+      aria-labelledby="player-dialog-title"
     >
       {source ? (
         <video
@@ -137,12 +198,17 @@ export default function VideoPlayer() {
       )}
 
       <header className="player-top">
-        <button className="player-back" onClick={close} aria-label="Back to Bingeo">
+        <button
+          ref={backButtonRef}
+          className="player-back"
+          onClick={close}
+          aria-label="Back to Bingeo"
+        >
           <ArrowLeft size={22} />
         </button>
         <div className="player-title-block">
           <span>BINGEO · NOW PLAYING</span>
-          <h1>{playing.title}</h1>
+          <h1 id="player-dialog-title">{playing.title}</h1>
           <p>{meta}</p>
         </div>
       </header>

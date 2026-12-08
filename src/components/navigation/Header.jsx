@@ -16,6 +16,7 @@ export default function Header() {
   const [headerVisible, setHeaderVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const profileArea = useRef(null);
+  const profileMenu = useRef(null);
   const profileButton = useRef(null);
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
@@ -23,20 +24,35 @@ export default function Header() {
 
   useEffect(() => {
     if (!profileOpen) return undefined;
+    const focusFrame = window.requestAnimationFrame(() =>
+      profileMenu.current?.querySelector("button")?.focus(),
+    );
     const closeOnOutside = (event) => {
       if (!profileArea.current?.contains(event.target)) setProfileOpen(false);
     };
-    const closeOnEscape = (event) => {
+    const handleMenuKeys = (event) => {
       if (event.key === "Escape") {
         setProfileOpen(false);
         profileButton.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const actions = profileMenu.current?.querySelectorAll("button");
+      if (!actions?.length) return;
+      const first = actions[0];
+      const last = actions[actions.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        setProfileOpen(false);
+      } else if (!event.shiftKey && document.activeElement === last) {
+        setProfileOpen(false);
       }
     };
     document.addEventListener("pointerdown", closeOnOutside);
-    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("keydown", handleMenuKeys);
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       document.removeEventListener("pointerdown", closeOnOutside);
-      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("keydown", handleMenuKeys);
     };
   }, [profileOpen]);
 
@@ -111,7 +127,12 @@ export default function Header() {
           <span>{initials}</span>
         </button>
         {profileOpen && (
-          <div className="profile-menu" id="profile-menu" aria-label="Profile menu">
+          <div
+            ref={profileMenu}
+            className="profile-menu"
+            id="profile-menu"
+            aria-label="Profile menu"
+          >
             <b>My Bingeo</b>
             <span>{session?.email || "Personal Collection"}</span>
             <hr />
