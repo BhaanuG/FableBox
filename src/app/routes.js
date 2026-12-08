@@ -1,0 +1,34 @@
+import { createBrowserRouter, redirect } from 'react-router-dom'
+import AppLayout from '../layouts/AppLayout'
+import ProtectedRoute from '../layouts/ProtectedRoute'
+import SignInPage from '../pages/SignInPage'
+import RouteLoader from '../components/common/RouteLoader'
+
+export const router = createBrowserRouter([
+  {
+    path: '/Sign-In',
+    Component: SignInPage,
+  },
+  {
+    Component: ProtectedRoute,
+    HydrateFallback: RouteLoader,
+    children: [
+      {
+        path: '/',
+        Component: AppLayout,
+        children: [
+          { index: true, loader: () => redirect('/Home') },
+          { path: 'Home', lazy: async () => ({ Component: (await import('../pages/HomePage')).default }) },
+          { path: 'Movies', lazy: async () => ({ Component: (await import('../pages/CatalogPages')).MoviesPage }) },
+          { path: 'Series', lazy: async () => ({ Component: (await import('../pages/CatalogPages')).SeriesPage }) },
+          { path: 'My-List', lazy: async () => ({ Component: (await import('../pages/LibraryPage')).default }) },
+          { path: 'Downloads', lazy: async () => ({ Component: (await import('../pages/DownloadsPage')).default }) },
+          { path: 'Search', lazy: async () => ({ Component: (await import('../pages/SearchPage')).default }) },
+          { path: 'Movie/:slug', lazy: async () => ({ Component: (await import('../pages/MediaRoutePage')).MovieRoutePage }) },
+          { path: 'Watch/:slug', lazy: async () => ({ Component: (await import('../pages/MediaRoutePage')).WatchRoutePage }) },
+          { path: '*', lazy: async () => ({ Component: (await import('../pages/NotFoundPage')).default }) },
+        ],
+      },
+    ],
+  },
+])

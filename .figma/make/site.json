@@ -1,0 +1,14 @@
+{
+  "title": "Bingeo",
+  "description": "A private Telugu movie and series library for personal cloud streaming.",
+  "icons": {
+    "icon": "/bingeo-favicon.svg"
+  },
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

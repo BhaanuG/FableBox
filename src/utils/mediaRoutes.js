@@ -1,31 +1,25 @@
-import { catalog } from '../data/movies';
+import { allTitles, heroTitle } from '../data/catalog'
 
-export function titleSlug(title = '') {
+const mediaCatalog = [heroTitle, ...allTitles]
+
+export function titleToSlug(title) {
   return title
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase()
-    .replace(/[’']/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .split('-')
-    .map(part => part ? part[0].toLocaleUpperCase() + part.slice(1) : '')
-    .join('-');
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join('-')
 }
 
-export function findMovieByRouteSegment(segment = '') {
-  let decoded = segment;
-  try { decoded = decodeURIComponent(segment); } catch {}
-  const normalized = decoded.toLocaleLowerCase();
-  return catalog.find(item => item.id.toLocaleLowerCase() === normalized || titleSlug(item.title).toLocaleLowerCase() === normalized);
+export function getMediaBySlug(slug) {
+  return mediaCatalog.find((item) => titleToSlug(item.title).toLowerCase() === slug.toLowerCase())
 }
 
-export function detailsPath(item) {
-  if (!item) return '/Movies';
-  return `/${item.type === 'series' ? 'Series' : 'Movie'}/${titleSlug(item.title)}`;
+export function mediaDetailsPath(item) {
+  return `/Movie/${titleToSlug(item.title)}`
 }
 
-export function watchPath(item) {
-  if (!item) return '/Movies';
-  return `/Watch/${titleSlug(item.title)}`;
+export function mediaWatchPath(item) {
+  return `/Watch/${titleToSlug(item.title)}`
 }
