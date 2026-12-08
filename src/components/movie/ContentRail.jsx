@@ -36,7 +36,7 @@ export default function ContentRail({
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     track.scrollBy({
       left: direction * track.clientWidth * 0.78,
-      behavior: reducedMotion ? "instant" : "smooth",
+      behavior: reducedMotion ? "auto" : "smooth",
     });
   };
 

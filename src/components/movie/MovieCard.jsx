@@ -193,6 +193,33 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
           </button>
         )}
       </div>
+      <div className="card-touch-actions" role="group" aria-label={`${item.title} quick actions`}>
+        <button
+          className="card-touch-play"
+          onClick={play}
+          aria-label={`${isContinue ? "Resume" : "Play"} ${item.title}`}
+        >
+          <Play size={13} fill="currentColor" />
+          <span>{isContinue ? "Resume" : "Play"}</span>
+        </button>
+        <button onClick={openDetails} aria-label={`Details for ${item.title}`}>
+          <Info size={14} />
+          <span>Details</span>
+        </button>
+        {!isSavedCard && (
+          <button
+            className={listed ? "is-saved" : ""}
+            onClick={toggleSaved}
+            aria-label={
+              listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`
+            }
+            aria-pressed={listed}
+          >
+            {listed ? <Check size={14} /> : <Plus size={14} />}
+            <span>{listed ? "Saved" : "My List"}</span>
+          </button>
+        )}
+      </div>
     </article>
   );
 }

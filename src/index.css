@@ -1042,6 +1042,9 @@
   justify-content: space-between;
   gap: 8px;
 }
+.card-touch-actions {
+  display: none;
+}
 .card-caption > div {
   min-width: 0;
   display: grid;
@@ -2920,6 +2923,45 @@
   .content-card:focus-within .card-open img {
     transform: none;
     filter: none;
+  }
+  .card-touch-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 7px;
+  }
+  .card-touch-actions button {
+    min-width: 29px;
+    height: 29px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid rgba(232, 224, 203, 0.14);
+    border-radius: var(--radius-control);
+    background: rgba(255, 255, 255, 0.025);
+    color: #d5d1c8;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+  .card-touch-actions .card-touch-play {
+    flex: 1;
+    border-color: rgba(183, 71, 61, 0.7);
+    background: rgba(183, 71, 61, 0.14);
+    color: #f4d8d3;
+  }
+  .card-touch-actions button.is-saved {
+    color: var(--brass);
+  }
+  .card-touch-actions button:not(.card-touch-play) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
   }
 }
 @media (max-width: 680px) {
