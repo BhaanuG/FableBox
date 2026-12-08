@@ -21,5 +21,5 @@ export function mediaDetailsPath(item) {
 }
 
 export function mediaWatchPath(item) {
-  return `/Watch/${titleToSlug(item.title)}`
+  return `/Play/${titleToSlug(item.title)}`
 }

@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { allTitles } from "../data/catalog";
+import { mediaDetailsPath } from "../utils/mediaRoutes";
 
 const BingeoContext = createContext(null);
 const LIST_KEY = "bingeo-my-list";
@@ -36,6 +37,7 @@ function readWatchHistory() {
 export function BingeoProvider({ children }) {
   const [playing, setPlaying] = useState(null);
   const [overviewItem, setOverviewItem] = useState(null);
+  const overviewReturnUrlRef = useRef(null);
   const [myList, setMyList] = useState(readSavedTitles);
   const [watchProgress, setWatchProgress] = useState(readWatchProgress);
   const [watchHistory, setWatchHistory] = useState(readWatchHistory);
@@ -99,12 +101,34 @@ export function BingeoProvider({ children }) {
   };
 
   const openOverview = (item) => {
+    if (!overviewItem) {
+      overviewReturnUrlRef.current = `${window.location.pathname}${window.location.search}`;
+    }
     setOverviewItem(item);
+    const nextUrl = mediaDetailsPath(item);
+    if (window.location.pathname !== nextUrl) {
+      window.history.pushState({ overview: true }, "", nextUrl);
+    }
   };
 
   const closeOverview = () => {
     setOverviewItem(null);
+    if (overviewReturnUrlRef.current) {
+      window.history.replaceState(null, "", overviewReturnUrlRef.current);
+      overviewReturnUrlRef.current = null;
+    }
   };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (overviewItem) {
+        overviewReturnUrlRef.current = null;
+        setOverviewItem(null);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [overviewItem]);
 
   const playTitle = (item) => {
     setPlaying(item);
