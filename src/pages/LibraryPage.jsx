@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Brand from '../components/common/Brand'
 import MovieCard from '../components/movie/MovieCard'
@@ -12,14 +12,20 @@ export default function LibraryPage() {
   const navigate = useNavigate()
   const { myList } = useBingeo()
   const [activeType, setActiveType] = useState('All')
-  const listTitles = [...movieTitles, ...seriesTitles].filter((item) => myList.includes(item.id))
-  const displayedTitles = listTitles.filter((item) => activeType === 'All' || (activeType === 'Series' ? seriesTitles : movieTitles).includes(item))
+  const [sort, setSort] = useState('saved')
+  const listTitles = useMemo(() => [...movieTitles, ...seriesTitles].filter((item) => myList.includes(item.id)), [myList])
+  const displayedTitles = useMemo(() => listTitles
+    .filter((item) => activeType === 'All' || (activeType === 'Series' ? seriesTitles : movieTitles).includes(item))
+    .sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title) : myList.indexOf(b.id) - myList.indexOf(a.id)), [listTitles, activeType, sort, myList])
 
   return (
     <div className="library-page">
       <div className="library-head"><span>Private Collection</span><h1>My List</h1><p>Your saved films and series, all in one place.</p></div>
-      <div className="library-tabs" role="group" aria-label="Filter saved titles">
-        {['All', 'Movies', 'Series'].map((type) => <button key={type} className={activeType === type ? 'active' : ''} aria-pressed={activeType === type} onClick={() => setActiveType(type)}>{type}<b>{type === 'All' ? listTitles.length : listTitles.filter((item) => (type === 'Series' ? seriesTitles : movieTitles).includes(item)).length}</b></button>)}
+      <div className="library-controls">
+        <div className="library-tabs" role="group" aria-label="Filter saved titles">
+          {['All', 'Movies', 'Series'].map((type) => <button key={type} className={activeType === type ? 'active' : ''} aria-pressed={activeType === type} onClick={() => setActiveType(type)}>{type}<b>{type === 'All' ? listTitles.length : listTitles.filter((item) => (type === 'Series' ? seriesTitles : movieTitles).includes(item)).length}</b></button>)}
+        </div>
+        {displayedTitles.length > 1 && <label className="library-sort"><span>Sort</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="saved">Recently Saved</option><option value="title">Title A–Z</option></select></label>}
       </div>
       {displayedTitles.length
         ? <div className="browse-grid">{displayedTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>

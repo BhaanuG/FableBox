@@ -1,12 +1,39 @@
 import ChevronLeft from 'lucide-react/icons/chevron-left'
 import ChevronRight from 'lucide-react/icons/chevron-right'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MovieCard from './MovieCard'
 
 export default function ContentRail({ title, subtitle, items, variant = 'landscape', viewAllPath = '/Movies', showViewAll = true }) {
   const trackRef = useRef(null)
+  const [railState, setRailState] = useState({ overflows: false, canScrollLeft: false, canScrollRight: false })
   const scrollTrack = (direction) => trackRef.current?.scrollBy({ left: direction * trackRef.current.clientWidth * 0.78, behavior: 'smooth' })
+
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return undefined
+    const updateRailState = () => {
+      const overflows = track.scrollWidth > track.clientWidth + 2
+      const next = { overflows, canScrollLeft: track.scrollLeft > 2, canScrollRight: track.scrollLeft + track.clientWidth < track.scrollWidth - 2 }
+      setRailState((current) => current.overflows === next.overflows && current.canScrollLeft === next.canScrollLeft && current.canScrollRight === next.canScrollRight ? current : next)
+    }
+    updateRailState()
+    track.addEventListener('scroll', updateRailState, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateRailState)
+    observer?.observe(track)
+    window.addEventListener('resize', updateRailState, { passive: true })
+    return () => {
+      track.removeEventListener('scroll', updateRailState)
+      observer?.disconnect()
+      window.removeEventListener('resize', updateRailState)
+    }
+  }, [items.length])
+
+  const handleRailKeyDown = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    scrollTrack(event.key === 'ArrowLeft' ? -1 : 1)
+  }
 
   return (
     <section className={`content-rail ${variant}`}>
@@ -14,13 +41,13 @@ export default function ContentRail({ title, subtitle, items, variant = 'landsca
         <div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
         <div className="rail-heading-actions">
           {showViewAll && <Link className="view-all" to={viewAllPath}>View All <ChevronRight size={15} /></Link>}
-          {items.length > 3 && <div className="rail-controls" aria-label={`${title} controls`}>
-            <button onClick={() => scrollTrack(-1)} aria-label={`Scroll ${title} left`}><ChevronLeft size={18} /></button>
-            <button onClick={() => scrollTrack(1)} aria-label={`Scroll ${title} right`}><ChevronRight size={18} /></button>
+          {railState.overflows && <div className="rail-controls" aria-label={`${title} controls`}>
+            <button onClick={() => scrollTrack(-1)} disabled={!railState.canScrollLeft} aria-label={`Scroll ${title} left`}><ChevronLeft size={18} /></button>
+            <button onClick={() => scrollTrack(1)} disabled={!railState.canScrollRight} aria-label={`Scroll ${title} right`}><ChevronRight size={18} /></button>
           </div>}
         </div>
       </div>
-      <div className="rail-track" ref={trackRef}>
+      <div className="rail-track" ref={trackRef} aria-label={`${title} titles`} tabIndex={0} onKeyDown={handleRailKeyDown}>
         {items.map((item) => <MovieCard key={item.id} item={item} />)}
       </div>
     </section>

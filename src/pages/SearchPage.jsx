@@ -26,7 +26,7 @@ export default function SearchPage() {
           {searchResults.length ? <div className="browse-grid">{searchResults.map((item) => <MovieCard key={item.id} item={item} />)}</div>
             : <div className="search-empty"><h2>No Titles Found</h2><p>Try another title, genre or format.</p><button onClick={() => setQuery('')}>Clear Search</button></div>}
         </div>
-        : <section className="search-suggestions"><div><span>A FEW PLACES TO BEGIN</span><h2>Search by mood, title or format</h2><p>Your matches update as you type.</p></div><div className="search-suggestion-list">{suggestions.map((term, index) => <button key={term} onClick={() => setQuery(term)}><span>{String(index + 1).padStart(2, '0')}</span>{term}<Search size={14} /></button>)}</div></section>}
+        : <section className="search-suggestions"><div><span>QUICK SEARCHES</span><h2>Search by title or genre</h2><p>Choose a genre to see its matches.</p></div><div className="search-suggestion-list">{suggestions.map((term) => <button key={term} onClick={() => setQuery(term)}>{term}<Search size={14} /></button>)}</div></section>}
     </div>
   )
 }
