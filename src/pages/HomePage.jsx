@@ -1,6 +1,6 @@
 import ContentRail from "../components/movie/ContentRail";
+import EditorialSelection from "../components/sections/EditorialSelection";
 import HeroSection from "../components/sections/HeroSection";
-import SpotlightSection from "../components/sections/SpotlightSection";
 import { allTitles, movieTitles, seriesTitles } from "../data/catalog";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -11,7 +11,6 @@ const selectTitles = (titles) => {
 };
 
 const suspenseTitles = selectTitles(["Virupaksha", "Evaru", "Kshanam", "Mangalavaaram"]);
-const speculativeTitles = selectTitles(["Antariksham", "Gaami", "Saindhav"]);
 const storyTitles = selectTitles([
   "C/o Kancharapalem",
   "Sita Ramam",
@@ -45,18 +44,11 @@ export default function HomePage() {
             showViewAll={false}
           />
         )}
-        <ContentRail
-          title="Mysteries After Dark"
-          items={suspenseTitles}
-          variant="poster"
-          viewAllPath="/Movies"
-        />
-        <SpotlightSection />
-        <ContentRail
-          title="Big Journeys"
-          items={speculativeTitles}
-          variant="landscape"
-          viewAllPath="/Movies"
+        <EditorialSelection
+          feature={suspenseTitles[0]}
+          selections={suspenseTitles.slice(1)}
+          title="A Study In Suspense"
+          note="Four uneasy stories. Each answer leaves another question behind."
         />
         <ContentRail
           title="Stories That Stay"
@@ -65,7 +57,7 @@ export default function HomePage() {
           viewAllPath="/Movies"
         />
         <ContentRail
-          title="More Series"
+          title="For The Long Run"
           items={seriesTitles.slice(1)}
           variant="poster"
           cardVariant="series"
