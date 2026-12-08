@@ -72,8 +72,8 @@ export default function Header() {
       const delta = latestScrollY - previousScrollY;
       setIsScrolled(latestScrollY > 24);
       if (latestScrollY <= 24) setHeaderVisible(true);
-      else if (delta > 7) setHeaderVisible(true);
-      else if (delta < -7) setHeaderVisible(false);
+      else if (delta > 7) setHeaderVisible(false);
+      else if (delta < -7) setHeaderVisible(true);
       previousScrollY = latestScrollY;
       frameId = 0;
     };
