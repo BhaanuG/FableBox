@@ -620,16 +620,25 @@
     opacity 0.2s,
     transform 0.22s;
 }
-.card-art:hover .card-preview,
 .content-card:focus-within .card-preview {
   opacity: 1;
   transform: none;
   pointer-events: auto;
 }
-.card-art:hover .card-open img,
 .content-card:focus-within .card-open img {
   transform: scale(1.045);
   filter: brightness(0.78);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-art:hover .card-preview {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .card-art:hover .card-open img {
+    transform: scale(1.045);
+    filter: brightness(0.78);
+  }
 }
 .card-preview-copy {
   min-width: 0;
@@ -1993,16 +2002,15 @@
 }
 @media (hover: none) {
   .card-preview {
-    opacity: 1;
+    display: none;
+  }
+  .content-card:focus-within .card-preview {
+    display: none;
+  }
+  .card-art:hover .card-open img,
+  .content-card:focus-within .card-open img {
     transform: none;
-    pointer-events: auto;
-    padding-top: 40px;
-  }
-  .card-preview-info {
-    display: grid;
-  }
-  .card-actions {
-    margin-left: auto;
+    filter: none;
   }
 }
 @media (max-width: 680px) {
