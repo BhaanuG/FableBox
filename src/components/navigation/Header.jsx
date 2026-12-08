@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Search from 'lucide-react/icons/search'
 import { NavLink, useNavigate } from 'react-router-dom'
 import Brand from '../common/Brand'
@@ -16,9 +16,30 @@ export default function Header() {
   const [profileOpen, setProfileOpen] = useState(false)
   const [headerVisible, setHeaderVisible] = useState(true)
   const [isScrolled, setIsScrolled] = useState(false)
+  const profileArea = useRef(null)
+  const profileButton = useRef(null)
   const { session, signOut } = useAuth()
   const navigate = useNavigate()
   const initials = (session?.email?.split('@')[0] || 'AK').slice(0, 2).toUpperCase()
+
+  useEffect(() => {
+    if (!profileOpen) return undefined
+    const closeOnOutside = (event) => {
+      if (!profileArea.current?.contains(event.target)) setProfileOpen(false)
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setProfileOpen(false)
+        profileButton.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutside)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [profileOpen])
 
   useEffect(() => {
     let previousScrollY = window.scrollY
@@ -58,15 +79,15 @@ export default function Header() {
           <NavLink key={path} to={path} end={path === '/'}>{label}</NavLink>
         ))}
       </nav>
-      <div className="rail-actions">
+      <div className="rail-actions" ref={profileArea}>
         <button className="icon-btn search-trigger" onClick={() => navigate('/Search')} aria-label="Search"><Search size={18} /><span>Search</span></button>
-        <button className="profile" onClick={() => setProfileOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={profileOpen}><span>{initials}</span></button>
+        <button ref={profileButton} className="profile" onClick={() => setProfileOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={profileOpen} aria-controls="profile-menu"><span>{initials}</span></button>
         {profileOpen && (
-          <div className="profile-menu">
+          <div className="profile-menu" id="profile-menu" aria-label="Profile menu">
             <b>My Bingeo</b><span>{session?.email || 'Personal Collection'}</span><hr />
             <button onClick={() => { setProfileOpen(false); navigate('/Profile') }}>Profile And Settings</button>
-            <button onClick={() => navigate('/My-List')}>My Watchlist</button>
-            <button className="signout-button" onClick={signOut}>Sign Out</button>
+            <button onClick={() => { setProfileOpen(false); navigate('/My-List') }}>My Watchlist</button>
+            <button className="signout-button" onClick={() => { setProfileOpen(false); signOut() }}>Sign Out</button>
           </div>
         )}
       </div>

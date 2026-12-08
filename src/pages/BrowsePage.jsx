@@ -31,7 +31,9 @@ export default function BrowsePage({ type }) {
       const year = (item) => Number(item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || 0)
       return sort === 'Release Year: Oldest' ? year(a) - year(b) : year(b) - year(a)
     }), [sourceTitles, genre, query, sort])
-  const featured = filteredTitles[0] || sourceTitles[0]
+  const showFeature = !query.trim() && genre === 'All' && sourceTitles.length > 0
+  const featured = sourceTitles[0]
+  const visibleTitles = showFeature ? filteredTitles.filter((item) => item.id !== featured.id) : filteredTitles
   const featuredIsSaved = myList.includes(featured.id)
   const routeState = { state: { from: location.pathname } }
   const openDetails = (item) => {
@@ -54,13 +56,13 @@ export default function BrowsePage({ type }) {
         <label className="browse-search catalog-search"><Search size={17} /><input aria-label={`Search ${type}`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${type.toLowerCase()}`} /></label>
       </header>
 
-      {filteredTitles.length > 0 && <section className="catalog-feature" aria-label={`Featured ${isSeries ? 'series' : 'movie'}`}>
+      {showFeature && <section className="catalog-feature" aria-label={`Featured ${isSeries ? 'series' : 'movie'}`}>
         <img src={featured.image} alt="" fetchPriority="high" />
         <div className="catalog-feature-copy">
-          <span>{isSeries ? 'SERIES SPOTLIGHT' : 'A FILM TO START WITH'}</span>
+          <span>{isSeries ? 'SERIES SPOTLIGHT' : 'FEATURED FILM'}</span>
           <h2>{featured.title}</h2>
           <p className="catalog-feature-meta">{featured.genre}<i />{featured.meta}</p>
-          <p className="catalog-feature-note">{isSeries ? 'Explore this series and discover where its story begins.' : 'A place to begin in the Bingeo film collection.'}</p>
+          {featured.description && <p className="catalog-feature-note">{featured.description}</p>}
           <div className="catalog-feature-actions">
             <button className="primary-btn" onClick={() => startTitle(featured)}><Play size={17} fill="currentColor" /> Play Now</button>
             <button className="secondary-btn" onClick={() => openDetails(featured)}><Info size={17} /> More Info</button>
@@ -72,14 +74,14 @@ export default function BrowsePage({ type }) {
       <section className="catalog-results" aria-label={`${type} collection`}>
         <div className="catalog-results-head">
           <div><span>{isSeries ? 'BROWSE SERIES' : 'BROWSE FILMS'}</span><h2>{query || genre !== 'All' ? 'Your Matches' : isSeries ? 'All Series' : 'All Films'}</h2></div>
-          <span className="catalog-total">{filteredTitles.length} {filteredTitles.length === 1 ? 'title' : 'titles'}</span>
+          <span className="catalog-total">{visibleTitles.length} {visibleTitles.length === 1 ? 'title' : 'titles'}</span>
         </div>
         <div className="filter-row" aria-label="Filter collection by genre">
           {genres.map((item) => <button className={genre === item ? 'active' : ''} aria-pressed={genre === item} onClick={() => setGenre(item)} key={item}>{item}</button>)}
           <label className="sort-filter"><span className="sr-only">Sort titles</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option>Release Year: Newest</option><option>Release Year: Oldest</option><option>Title A–Z</option></select></label>
         </div>
-        {filteredTitles.length
-          ? <div className={`browse-grid ${isSeries ? 'series-grid' : 'movie-grid'}`}>{filteredTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>
+        {visibleTitles.length
+          ? <div className={`browse-grid ${isSeries ? 'series-grid' : 'movie-grid'}`}>{visibleTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>
           : <div className="browse-empty"><h2>No {type} Match This Search</h2><p>Try another title or clear the current filters.</p><button onClick={() => { setQuery(''); setGenre('All') }}>Clear Search And Filters</button></div>}
       </section>
     </div>
