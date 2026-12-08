@@ -37,7 +37,6 @@ export default function DetailModal() {
   const facts = [
     ['Year', metadata[0]],
     [isSeries ? 'Series' : 'Runtime', metadata[1]],
-    ['Audio', metadata.at(-1)],
     ['Genres', detail.genre],
   ].filter(([, value]) => Boolean(value))
   const close = () => {

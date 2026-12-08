@@ -17,7 +17,7 @@ export default function LibraryPage() {
 
   return (
     <div className="library-page">
-      <div className="library-head"><span>Private Collection</span><h1>My List</h1><p>Your Saved Telugu Movies And Series.</p></div>
+      <div className="library-head"><span>Private Collection</span><h1>My List</h1><p>Your saved films and series, all in one place.</p></div>
       <div className="library-tabs" role="group" aria-label="Filter saved titles">
         {['All', 'Movies', 'Series'].map((type) => <button key={type} className={activeType === type ? 'active' : ''} aria-pressed={activeType === type} onClick={() => setActiveType(type)}>{type}<b>{type === 'All' ? listTitles.length : listTitles.filter((item) => (type === 'Series' ? seriesTitles : movieTitles).includes(item)).length}</b></button>)}
       </div>

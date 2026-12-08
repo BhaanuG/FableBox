@@ -12,7 +12,7 @@ export default function HomePage() {
     <>
       <HeroSection />
       <div className="home-content">
-        <ContentRail title="Telugu Films" items={movieTitles} variant="poster" viewAllPath="/Movies" />
+        <ContentRail title="Films For Every Mood" items={movieTitles} variant="poster" viewAllPath="/Movies" />
         <GenreStrip />
         <SpotlightSection />
         <ContentRail title="More Series" items={seriesTitles.slice(1)} variant="landscape" viewAllPath="/Series" />
