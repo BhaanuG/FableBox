@@ -1,9 +1,11 @@
 import Check from "lucide-react/icons/check";
+import ChevronLeft from "lucide-react/icons/chevron-left";
+import ChevronRight from "lucide-react/icons/chevron-right";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import Share2 from "lucide-react/icons/share-2";
 import X from "lucide-react/icons/x";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { allTitles } from "../../data/catalog";
@@ -23,6 +25,8 @@ export default function OverviewModal() {
   const navigate = useNavigate();
   const location = useLocation();
   const dialogRef = useRef(null);
+  const [selectedSeason, setSelectedSeason] = useState(1);
+  const [selectedEpisode, setSelectedEpisode] = useState(1);
 
   useEffect(() => {
     if (!overviewItem) return;
@@ -36,6 +40,8 @@ export default function OverviewModal() {
   useEffect(() => {
     if (overviewItem && dialogRef.current) {
       dialogRef.current.scrollTop = 0;
+      setSelectedSeason(1);
+      setSelectedEpisode(1);
     }
   }, [overviewItem]);
 
@@ -56,13 +62,16 @@ export default function OverviewModal() {
     )
     .slice(0, 6);
 
+  const seasonCountMatch = overviewItem.meta.match(/(\d+)\s*seasons?/i);
+  const seasonCount = isSeries ? Math.max(1, Number(seasonCountMatch?.[1] || 1)) : 0;
   const episodeCountMatch = overviewItem.meta.match(/(\d+)\s*episodes?/i);
-  const episodeCount = isSeries ? Math.min(Number(episodeCountMatch?.[1] || 6), 6) : 0;
+  const episodeCount = isSeries ? Math.max(1, Number(episodeCountMatch?.[1] || 8)) : 0;
   const episodes = isSeries
     ? Array.from({ length: episodeCount }, (_, index) => ({
         number: index + 1,
-        title: `Episode ${index + 1}`,
-        duration: `${42 + ((index * 7) % 14)}m`,
+        title: `S${selectedSeason} E${index + 1} · Chapter ${index + 1}`,
+        duration: `${40 + ((index * 7 + selectedSeason * 3) % 16)}m`,
+        summary: `Season ${selectedSeason}, Episode ${index + 1} of ${overviewItem.title}.`,
       }))
     : [];
 
@@ -194,37 +203,96 @@ export default function OverviewModal() {
 
           {isSeries && episodes.length > 0 && (
             <div className="border-t border-white/10 pt-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white">Episodes</h2>
-                <span className="text-xs font-medium text-white/50">Season 1</span>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-white">Episodes</h2>
+                  <p className="text-xs text-white/55">
+                    {seasonCount} {seasonCount === 1 ? "Season" : "Seasons"} • {episodeCount}{" "}
+                    {episodeCount === 1 ? "Episode" : "Episodes"}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {seasonCount > 1 && (
+                    <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 p-1">
+                      {Array.from({ length: seasonCount }, (_, i) => i + 1).map((season) => (
+                        <button
+                          key={season}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSeason(season);
+                            setSelectedEpisode(1);
+                          }}
+                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                            selectedSeason === season
+                              ? "bg-white text-black"
+                              : "text-white/70 hover:text-white"
+                          }`}
+                        >
+                          Season {season}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={selectedEpisode <= 1}
+                      onClick={() => setSelectedEpisode((ep) => Math.max(1, ep - 1))}
+                      className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft size={14} /> Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={selectedEpisode >= episodeCount}
+                      onClick={() => setSelectedEpisode((ep) => Math.min(episodeCount, ep + 1))}
+                      className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Next <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
               </div>
+
               <div className="divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-                {episodes.map((ep) => (
-                  <button
-                    key={ep.number}
-                    type="button"
-                    onClick={handlePlay}
-                    className="group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-white/[0.05]"
-                  >
-                    <span className="w-6 text-center text-sm font-semibold text-white/45 group-hover:text-white">
-                      {ep.number}
-                    </span>
-                    <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-black/50 ring-1 ring-white/10">
-                      <Play
-                        size={14}
-                        fill="currentColor"
-                        className="text-white/70 transition group-hover:scale-110 group-hover:text-white"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-white">{ep.title}</div>
-                      <div className="truncate text-xs text-white/50">
-                        {overviewItem.title} • {ep.duration}
+                {episodes.map((ep) => {
+                  const isSelected = ep.number === selectedEpisode;
+                  return (
+                    <button
+                      key={ep.number}
+                      type="button"
+                      onClick={() => {
+                        setSelectedEpisode(ep.number);
+                        handlePlay();
+                      }}
+                      className={`group flex w-full items-center gap-4 px-4 py-3.5 text-left transition ${
+                        isSelected ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"
+                      }`}
+                    >
+                      <span
+                        className={`w-6 text-center text-sm font-semibold ${
+                          isSelected ? "text-amber-400" : "text-white/45 group-hover:text-white"
+                        }`}
+                      >
+                        {ep.number}
+                      </span>
+                      <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-black/50 ring-1 ring-white/10">
+                        <Play
+                          size={14}
+                          fill="currentColor"
+                          className="text-white/70 transition group-hover:scale-110 group-hover:text-white"
+                        />
                       </div>
-                    </div>
-                    <span className="text-xs text-white/45">{ep.duration}</span>
-                  </button>
-                ))}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-white">{ep.title}</div>
+                        <div className="truncate text-xs text-white/50">{ep.summary}</div>
+                      </div>
+                      <span className="text-xs text-white/45">{ep.duration}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
