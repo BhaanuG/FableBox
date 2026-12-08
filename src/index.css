@@ -410,7 +410,7 @@
       rgba(5, 7, 6, 0.57) 38%,
       rgba(5, 7, 6, 0.04) 78%
     ),
-    linear-gradient(0deg, var(--bg) 0%, rgba(8, 9, 10, 0.45) 17%, transparent 52%);
+    linear-gradient(0deg, var(--bg) 0%, rgba(8, 9, 10, 0.72) 22%, transparent 56%);
 }
 .hero-copy {
   position: relative;
