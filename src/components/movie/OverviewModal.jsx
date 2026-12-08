@@ -56,6 +56,16 @@ export default function OverviewModal() {
     )
     .slice(0, 6);
 
+  const episodeCountMatch = overviewItem.meta.match(/(\d+)\s*episodes?/i);
+  const episodeCount = isSeries ? Math.min(Number(episodeCountMatch?.[1] || 6), 6) : 0;
+  const episodes = isSeries
+    ? Array.from({ length: episodeCount }, (_, index) => ({
+        number: index + 1,
+        title: `Episode ${index + 1}`,
+        duration: `${42 + ((index * 7) % 14)}m`,
+      }))
+    : [];
+
   const handlePlay = () => {
     const target = overviewItem;
     closeOverview();
@@ -195,6 +205,43 @@ export default function OverviewModal() {
               </div>
             </div>
           </div>
+
+          {isSeries && episodes.length > 0 && (
+            <div className="border-t border-white/10 pt-6">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-white">Episodes</h2>
+                <span className="text-xs font-medium text-white/50">Season 1</span>
+              </div>
+              <div className="divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+                {episodes.map((ep) => (
+                  <button
+                    key={ep.number}
+                    type="button"
+                    onClick={handlePlay}
+                    className="group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-white/[0.05]"
+                  >
+                    <span className="w-6 text-center text-sm font-semibold text-white/45 group-hover:text-white">
+                      {ep.number}
+                    </span>
+                    <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-black/50 ring-1 ring-white/10">
+                      <Play
+                        size={14}
+                        fill="currentColor"
+                        className="text-white/70 transition group-hover:scale-110 group-hover:text-white"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-white">{ep.title}</div>
+                      <div className="truncate text-xs text-white/50">
+                        {overviewItem.title} • {ep.duration}
+                      </div>
+                    </div>
+                    <span className="text-xs text-white/45">{ep.duration}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {related.length > 0 && (
             <div className="border-t border-white/10 pt-6">
