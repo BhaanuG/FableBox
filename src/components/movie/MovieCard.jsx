@@ -1,4 +1,5 @@
 import Check from 'lucide-react/icons/check'
+import Info from 'lucide-react/icons/info'
 import Play from 'lucide-react/icons/play'
 import Plus from 'lucide-react/icons/plus'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -26,15 +27,14 @@ export default function MovieCard({ item }) {
           <img src={item.image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.closest('.card-art')?.classList.add('artwork-missing') }} />
           <span className="card-shade" />
         </button>
-        <button className="card-play" onClick={play} aria-label={`Open player for ${item.title}`}>
-          <Play size={18} fill="currentColor" />
-        </button>
+        <div className="card-actions" aria-label={`${item.title} actions`}>
+          <button className="card-action card-action-play" onClick={play} aria-label={`Play ${item.title}`}><Play size={15} fill="currentColor" /></button>
+          <button className="card-action" onClick={openDetails} aria-label={`Details for ${item.title}`}><Info size={16} /></button>
+          <button className={`card-action${listed ? ' active' : ''}`} onClick={() => toggleList(item.id)} aria-label={listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`} aria-pressed={listed}>{listed ? <Check size={16} /> : <Plus size={16} />}</button>
+        </div>
       </div>
       <div className="card-copy">
         <button onClick={openDetails} className="card-title">{item.title}</button>
-        <button className={`mini-add ${listed ? 'active' : ''}`} onClick={() => toggleList(item.id)} aria-label={listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`} aria-pressed={listed}>
-          {listed ? <Check size={15} /> : <Plus size={15} />}
-        </button>
         <p>{item.meta}</p>
       </div>
     </article>
