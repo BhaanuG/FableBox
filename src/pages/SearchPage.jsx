@@ -9,7 +9,7 @@ export default function SearchPage() {
 
   const { query, setQuery, searchResults } = useBingeo()
   const activeQuery = query.trim()
-  const suggestions = ['Mystery', 'Drama', 'Thriller', 'Comedy', 'Romance', 'Series']
+  const suggestions = ['Mystery', 'Drama', 'Thriller', 'Adventure', 'Romance', 'Telugu']
 
   return (
     <div className="search-page">
@@ -17,7 +17,7 @@ export default function SearchPage() {
         <span>Search</span>
         <label className="search-field">
           <Search size={22} />
-          <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles, genres or language" aria-label="Search titles, genres or language" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles, genres or language" aria-label="Search titles, genres or language" />
           {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear Search"><X size={19} /></button>}
         </label>
       </div>

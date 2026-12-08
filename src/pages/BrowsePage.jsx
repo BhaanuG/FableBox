@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
-import Search from 'lucide-react/icons/search'
+import Check from 'lucide-react/icons/check'
 import Info from 'lucide-react/icons/info'
 import Play from 'lucide-react/icons/play'
+import Plus from 'lucide-react/icons/plus'
+import Search from 'lucide-react/icons/search'
 import { useLocation, useNavigate } from 'react-router-dom'
 import MovieCard from '../components/movie/MovieCard'
 import { movieTitles, seriesTitles } from '../data/catalog'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useBingeo } from '../context/BingeoContext'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { mediaDetailsPath, mediaWatchPath } from '../utils/mediaRoutes'
 
 export default function BrowsePage({ type }) {
@@ -15,10 +17,11 @@ export default function BrowsePage({ type }) {
   const [genre, setGenre] = useState('All')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('Recently Added')
-  const { playTitle, setDetail } = useBingeo()
+  const { playTitle, setDetail, myList, toggleList } = useBingeo()
   const navigate = useNavigate()
   const location = useLocation()
-  const sourceTitles = type === 'Movies' ? movieTitles : seriesTitles
+  const isSeries = type === 'Series'
+  const sourceTitles = isSeries ? seriesTitles : movieTitles
   const genres = ['All', ...new Set(sourceTitles.flatMap((item) => item.genre.split(/\s+/)))].filter((item) => item === 'All' || item.length > 2)
   const filteredTitles = useMemo(() => sourceTitles
     .filter((item) => (genre === 'All' || item.genre.toLowerCase().includes(genre.toLowerCase()))
@@ -29,35 +32,56 @@ export default function BrowsePage({ type }) {
       return sort === 'Oldest First' ? year(a) - year(b) : year(b) - year(a)
     }), [sourceTitles, genre, query, sort])
   const featured = filteredTitles[0] || sourceTitles[0]
+  const featuredIsSaved = myList.includes(featured.id)
   const routeState = { state: { from: location.pathname } }
+  const openDetails = (item) => {
+    setDetail(item)
+    navigate(mediaDetailsPath(item), routeState)
+  }
+  const startTitle = (item) => {
+    playTitle(item)
+    navigate(mediaWatchPath(item), routeState)
+  }
 
   return (
-    <div className="browse-page">
-      <div className="browse-head">
-        <h1>{type}</h1>
-        <p>{`Browse Telugu ${type} And Find Your Next Watch.`}</p>
-      </div>
-      <section className="browse-feature">
-        <div className="browse-feature-copy">
-          <span>Featured {type === 'Movies' ? 'Movie' : 'Series'}</span>
+    <div className={`browse-page catalog-page ${isSeries ? 'series-catalog' : 'movies-catalog'}`}>
+      <header className="catalog-intro">
+        <div className="browse-head">
+          <span>{isSeries ? 'STORIES IN EPISODES' : 'THE FILM COLLECTION'}</span>
+          <h1>{type}</h1>
+          <p>{isSeries ? 'Find a series to follow, with every show gathered in one place.' : 'Choose a film for tonight, or browse the collection by genre.'}</p>
+        </div>
+        <label className="browse-search catalog-search"><Search size={17} /><input aria-label={`Search ${type}`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${type.toLowerCase()}`} /></label>
+      </header>
+
+      {filteredTitles.length > 0 && <section className="catalog-feature" aria-label={`Featured ${isSeries ? 'series' : 'movie'}`}>
+        <img src={featured.image} alt="" fetchPriority="high" />
+        <div className="catalog-feature-copy">
+          <span>{isSeries ? 'SERIES SPOTLIGHT' : 'A FILM TO START WITH'}</span>
           <h2>{featured.title}</h2>
-          <p>{featured.genre} · {featured.meta}</p>
-          <div>
-            <button className="primary-btn" onClick={() => { playTitle(featured); navigate(mediaWatchPath(featured), routeState) }}><Play size={17} fill="currentColor" /> Play Now</button>
-            <button className="secondary-btn" onClick={() => { setDetail(featured); navigate(mediaDetailsPath(featured), routeState) }}><Info size={17} /> Details</button>
+          <p className="catalog-feature-meta">{featured.genre}<i />{featured.meta}</p>
+          <p className="catalog-feature-note">{isSeries ? 'Explore this series and discover where its story begins.' : 'A place to begin in the Bingeo film collection.'}</p>
+          <div className="catalog-feature-actions">
+            <button className="primary-btn" onClick={() => startTitle(featured)}><Play size={17} fill="currentColor" /> Play Now</button>
+            <button className="secondary-btn" onClick={() => openDetails(featured)}><Info size={17} /> More Info</button>
+            <button className={`catalog-save${featuredIsSaved ? ' active' : ''}`} onClick={() => toggleList(featured.id)} aria-label={featuredIsSaved ? `Remove ${featured.title} from My List` : `Add ${featured.title} to My List`} aria-pressed={featuredIsSaved}>{featuredIsSaved ? <Check size={17} /> : <Plus size={17} />}<span>{featuredIsSaved ? 'In My List' : 'My List'}</span></button>
           </div>
         </div>
-        <img src={featured.image} alt="" fetchPriority="high" />
+      </section>}
+
+      <section className="catalog-results" aria-label={`${type} collection`}>
+        <div className="catalog-results-head">
+          <div><span>{isSeries ? 'BROWSE SERIES' : 'BROWSE FILMS'}</span><h2>{query || genre !== 'All' ? 'Your Matches' : isSeries ? 'All Series' : 'All Films'}</h2></div>
+          <span className="catalog-total">{filteredTitles.length} {filteredTitles.length === 1 ? 'title' : 'titles'}</span>
+        </div>
+        <div className="filter-row" aria-label="Filter collection by genre">
+          {genres.map((item) => <button className={genre === item ? 'active' : ''} aria-pressed={genre === item} onClick={() => setGenre(item)} key={item}>{item}</button>)}
+          <label className="sort-filter"><span className="sr-only">Sort titles</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option>Recently Added</option><option>Oldest First</option><option>Title A–Z</option></select></label>
+        </div>
+        {filteredTitles.length
+          ? <div className={`browse-grid ${isSeries ? 'series-grid' : 'movie-grid'}`}>{filteredTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>
+          : <div className="browse-empty"><h2>No {type} Match This Search</h2><p>Try another title or clear the current filters.</p><button onClick={() => { setQuery(''); setGenre('All') }}>Clear Search And Filters</button></div>}
       </section>
-      <div className="filter-row">
-        <label className="browse-search"><Search size={15} /><input aria-label={`Search ${type}`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${type.toLowerCase()}`} /></label>
-        {genres.map((item) => <button className={genre === item ? 'active' : ''} aria-pressed={genre === item} onClick={() => setGenre(item)} key={item}>{item}</button>)}
-        <span className="title-count">{filteredTitles.length} Titles</span>
-        <label className="sort-filter"><span className="sr-only">Sort titles</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option>Recently Added</option><option>Oldest First</option><option>Title A–Z</option></select></label>
-      </div>
-      {filteredTitles.length
-        ? <div className="browse-grid">{filteredTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>
-        : <div className="browse-empty"><h2>No {type} Match This Search</h2><p>Try another title or clear the current filters.</p><button onClick={() => { setQuery(''); setGenre('All') }}>Clear Search And Filters</button></div>}
     </div>
   )
 }
