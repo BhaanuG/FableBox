@@ -45,13 +45,13 @@ export default function HomePage() {
           showViewAll={false}
         />
         <ContentRail
-          title="Stories That Stay"
+          title="Movies"
           items={storyTitles}
           variant="poster"
           viewAllPath="/Movies"
         />
         <ContentRail
-          title="For The Long Run"
+          title="Series"
           items={seriesTitles.slice(1)}
           variant="poster"
           cardVariant="series"
