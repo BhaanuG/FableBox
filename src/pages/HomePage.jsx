@@ -1,5 +1,4 @@
 import ContentRail from '../components/movie/ContentRail'
-import GenreStrip from '../components/sections/GenreStrip'
 import HeroSection from '../components/sections/HeroSection'
 import SpotlightSection from '../components/sections/SpotlightSection'
 import { movieTitles, seriesTitles } from '../data/catalog'
@@ -19,7 +18,6 @@ export default function HomePage() {
         <ContentRail title="Mystery & Thriller" items={suspenseTitles} variant="poster" viewAllPath="/Movies" />
         <ContentRail title="Action & Other Worlds" items={speculativeTitles} variant="landscape" viewAllPath="/Movies" />
         <ContentRail title="Drama & Romance" items={storyTitles} variant="poster" viewAllPath="/Movies" />
-        <GenreStrip />
         <SpotlightSection />
         <ContentRail title="More Series" items={seriesTitles.slice(1)} variant="landscape" viewAllPath="/Series" />
       </div>
