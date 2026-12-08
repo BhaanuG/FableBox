@@ -1,6 +1,6 @@
 import Search from "lucide-react/icons/search";
 import X from "lucide-react/icons/x";
-import MovieCard from "../components/movie/MovieCard";
+import { SearchResultCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
@@ -42,7 +42,7 @@ export default function SearchPage() {
           {searchResults.length ? (
             <div className="browse-grid">
               {searchResults.map((item) => (
-                <MovieCard key={item.id} item={item} />
+                <SearchResultCard key={item.id} item={item} />
               ))}
             </div>
           ) : (

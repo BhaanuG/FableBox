@@ -2,19 +2,29 @@ import ChevronLeft from "lucide-react/icons/chevron-left";
 import ChevronRight from "lucide-react/icons/chevron-right";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import MovieCard from "./MovieCard";
+import { ContinueWatchingCard, LandscapeCard, PosterCard, SeriesCard } from "./MovieCard";
+
+const cardComponents = {
+  continue: ContinueWatchingCard,
+  landscape: LandscapeCard,
+  poster: PosterCard,
+  series: SeriesCard,
+};
 
 export default function ContentRail({
   title,
   subtitle,
   items,
   variant = "landscape",
+  cardVariant = variant,
+  progressById,
   viewAllPath = "/Movies",
   showViewAll = true,
 }) {
   const trackRef = useRef(null);
   const updateFrameRef = useRef(0);
   const trackId = useId();
+  const Card = cardComponents[cardVariant] || PosterCard;
   const [railState, setRailState] = useState({
     overflows: false,
     canScrollLeft: false,
@@ -124,7 +134,7 @@ export default function ContentRail({
         onKeyDown={handleRailKeyDown}
       >
         {items.map((item) => (
-          <MovieCard key={item.id} item={item} />
+          <Card key={item.id} item={item} progress={progressById?.[item.id]?.percent ?? null} />
         ))}
       </div>
     </section>

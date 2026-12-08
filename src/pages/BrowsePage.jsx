@@ -5,7 +5,7 @@ import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import Search from "lucide-react/icons/search";
 import { useLocation, useNavigate } from "react-router-dom";
-import MovieCard from "../components/movie/MovieCard";
+import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
 import { movieTitles, seriesTitles } from "../data/catalog";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -58,6 +58,7 @@ export default function BrowsePage({ type }) {
     playTitle(item);
     navigate(mediaWatchPath(item), routeState);
   };
+  const TitleCard = isSeries ? SeriesCard : PosterCard;
 
   return (
     <div className={`browse-page catalog-page ${isSeries ? "series-catalog" : "movies-catalog"}`}>
@@ -157,7 +158,7 @@ export default function BrowsePage({ type }) {
         {visibleTitles.length ? (
           <div className={`browse-grid ${isSeries ? "series-grid" : "movie-grid"}`}>
             {visibleTitles.map((item) => (
-              <MovieCard key={item.id} item={item} />
+              <TitleCard key={item.id} item={item} />
             ))}
           </div>
         ) : (

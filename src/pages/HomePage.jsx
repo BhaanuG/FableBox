@@ -1,7 +1,8 @@
 import ContentRail from "../components/movie/ContentRail";
 import HeroSection from "../components/sections/HeroSection";
 import SpotlightSection from "../components/sections/SpotlightSection";
-import { movieTitles, seriesTitles } from "../data/catalog";
+import { allTitles, movieTitles, seriesTitles } from "../data/catalog";
+import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const selectTitles = (titles) => {
@@ -25,11 +26,25 @@ const storyTitles = selectTitles([
 
 export default function HomePage() {
   useDocumentTitle("Bingeo");
+  const { watchProgress } = useBingeo();
+  const continueTitles = allTitles
+    .filter((item) => watchProgress[item.id]?.percent > 0)
+    .sort((a, b) => watchProgress[b.id].updatedAt - watchProgress[a.id].updatedAt);
 
   return (
     <>
       <HeroSection />
       <div className="home-content">
+        {continueTitles.length > 0 && (
+          <ContentRail
+            title="Continue Watching"
+            items={continueTitles}
+            variant="landscape"
+            cardVariant="continue"
+            progressById={watchProgress}
+            showViewAll={false}
+          />
+        )}
         <ContentRail
           title="Mysteries After Dark"
           items={suspenseTitles}
@@ -52,7 +67,8 @@ export default function HomePage() {
         <ContentRail
           title="More Series"
           items={seriesTitles.slice(1)}
-          variant="landscape"
+          variant="poster"
+          cardVariant="series"
           viewAllPath="/Series"
         />
       </div>
