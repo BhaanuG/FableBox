@@ -615,14 +615,17 @@
   gap: 10px;
   background: linear-gradient(0deg, rgba(5, 6, 7, 0.97), rgba(5, 6, 7, 0.68) 57%, transparent);
   opacity: 0;
+  visibility: hidden;
   transform: translateY(7px);
   pointer-events: none;
   transition:
     opacity 0.2s,
-    transform 0.22s;
+    transform 0.22s,
+    visibility 0s linear 0.22s;
 }
 .content-card:focus-within .card-preview {
   opacity: 1;
+  visibility: visible;
   transform: none;
   pointer-events: auto;
 }
@@ -633,6 +636,7 @@
 @media (hover: hover) and (pointer: fine) {
   .card-art:hover .card-preview {
     opacity: 1;
+    visibility: visible;
     transform: none;
     pointer-events: auto;
   }

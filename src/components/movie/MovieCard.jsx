@@ -51,7 +51,7 @@ export default function MovieCard({ item }) {
             </div>
             {item.description && <p>{item.description}</p>}
           </div>
-          <div className="card-actions" aria-label={`${item.title} actions`}>
+          <div className="card-actions" role="group" aria-label={`${item.title} actions`}>
             <button
               className="card-action card-action-play"
               onClick={play}
