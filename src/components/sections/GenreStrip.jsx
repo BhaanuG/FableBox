@@ -13,7 +13,7 @@ export default function GenreStrip() {
   }
   return (
     <section className="genre-section">
-      <div className="rail-heading"><div><h2>Explore By Genre</h2><p>Choose a tone and see where it leads</p></div></div>
+      <div className="rail-heading"><div><h2>Browse By Genre</h2><p>Choose a genre to filter the collection</p></div></div>
       <div className="discovery-groups">
         <div><h3>Genres</h3>{genres.map((label) => <button key={label} onClick={() => explore(label)}>{label}<span>{allTitles.filter((item) => item.genre.toLowerCase().includes(label.toLowerCase())).length}</span></button>)}</div>
         <div><h3>Browse By Format</h3><button onClick={() => navigate('/Movies')}>Films <span>01</span></button><button onClick={() => navigate('/Series')}>Series <span>02</span></button><button onClick={() => navigate('/Discover')}>All Collections <span>↗</span></button></div>

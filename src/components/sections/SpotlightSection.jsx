@@ -18,8 +18,8 @@ export default function SpotlightSection() {
       <div className="feature-copy">
         <span>SERIES SPOTLIGHT</span>
         <h2>{item.title}</h2>
-        <div className="feature-meta"><b>Telugu</b><span>{item.meta}</span></div>
-        <p>{item.genre} from the Bingeo series collection.</p>
+        <div className="feature-meta"><span>{item.meta}</span></div>
+        <p>{item.genre}</p>
         <div className="feature-actions">
           <button className="primary-btn" onClick={() => { setDetail(item); navigate(mediaDetailsPath(item), { state: { from: location.pathname } }) }}><Info size={17} /> View Details</button>
           <button className="icon-circle" aria-label={listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`} aria-pressed={listed} onClick={() => toggleList(item.id)}>{listed ? <Check size={19} /> : <Plus size={19} />}</button>
