@@ -4,11 +4,24 @@ import SpotlightSection from "../components/sections/SpotlightSection";
 import { movieTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
-const suspenseTitles = movieTitles.filter((item) => /crime|mystery|thriller/i.test(item.genre));
-const speculativeTitles = movieTitles.filter((item) => /sci-fi|adventure|action/i.test(item.genre));
-const storyTitles = movieTitles.filter(
-  (item) => !suspenseTitles.includes(item) && !speculativeTitles.includes(item),
-);
+const selectTitles = (titles) => {
+  const selected = new Set(titles);
+  return movieTitles.filter((item) => selected.has(item.title));
+};
+
+const suspenseTitles = selectTitles(["Virupaksha", "Evaru", "Kshanam", "Mangalavaaram"]);
+const speculativeTitles = selectTitles(["Antariksham", "Gaami", "Saindhav"]);
+const storyTitles = selectTitles([
+  "C/o Kancharapalem",
+  "Sita Ramam",
+  "Jersey",
+  "Hi Nanna",
+  "Mathu Vadalara",
+  "35 Chinna Katha Kaadu",
+  "Balagam",
+  "Month Of Madhu",
+  "Ustaad",
+]);
 
 export default function HomePage() {
   useDocumentTitle("Bingeo");
@@ -18,20 +31,20 @@ export default function HomePage() {
       <HeroSection />
       <div className="home-content">
         <ContentRail
-          title="Mystery & Thriller"
+          title="Mysteries After Dark"
           items={suspenseTitles}
           variant="poster"
           viewAllPath="/Movies"
         />
         <SpotlightSection />
         <ContentRail
-          title="Action & Other Worlds"
+          title="Big Journeys"
           items={speculativeTitles}
           variant="landscape"
           viewAllPath="/Movies"
         />
         <ContentRail
-          title="Drama & Romance"
+          title="Stories That Stay"
           items={storyTitles}
           variant="poster"
           viewAllPath="/Movies"
