@@ -9,7 +9,6 @@ const navigation = [
   ["Movies", "/Movies"],
   ["Series", "/Series"],
   ["My List", "/My-List"],
-  ["History", "/History"],
 ];
 
 export default function Header() {
@@ -123,14 +122,6 @@ export default function Header() {
               }}
             >
               Profile And Settings
-            </button>
-            <button
-              onClick={() => {
-                setProfileOpen(false);
-                navigate("/My-List");
-              }}
-            >
-              My List
             </button>
             <button
               onClick={() => {
