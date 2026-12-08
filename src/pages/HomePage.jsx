@@ -29,21 +29,20 @@ export default function HomePage() {
     .filter((item) => watchProgress[item.id]?.percent > 0)
     .sort((a, b) => watchProgress[b.id].updatedAt - watchProgress[a.id].updatedAt);
 
-  const continueItems =
-    continueTitles.length > 0 ? continueTitles : allTitles.slice(0, 6);
-
   return (
     <>
       <HeroSection />
       <div className="home-content">
-        <ContentRail
-          title="Continue Watching"
-          items={continueItems}
-          variant="landscape"
-          cardVariant="continue"
-          progressById={watchProgress}
-          showViewAll={false}
-        />
+        {continueTitles.length > 0 && (
+          <ContentRail
+            title="Continue Watching"
+            items={continueTitles}
+            variant="landscape"
+            cardVariant="continue"
+            progressById={watchProgress}
+            showViewAll={false}
+          />
+        )}
         <ContentRail
           title="Movies"
           items={movieTitles.slice(0, 10)}
