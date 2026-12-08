@@ -6,10 +6,10 @@ import { useAuth } from "../../context/AuthContext";
 
 const navigation = [
   ["Home", "/Home"],
-  ["Discover", "/Discover"],
   ["Movies", "/Movies"],
   ["Series", "/Series"],
   ["My List", "/My-List"],
+  ["History", "/History"],
 ];
 
 export default function Header() {
@@ -130,7 +130,15 @@ export default function Header() {
                 navigate("/My-List");
               }}
             >
-              My Watchlist
+              My List
+            </button>
+            <button
+              onClick={() => {
+                setProfileOpen(false);
+                navigate("/History");
+              }}
+            >
+              Watch History
             </button>
             <button
               onClick={() => {

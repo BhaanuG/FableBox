@@ -90,8 +90,8 @@ export default function LibraryPage() {
           <Brand compact />
           <h2>Your List Is Waiting</h2>
           <p>Save films and series as you explore, then return to them here.</p>
-          <button className="primary-btn" onClick={() => navigate("/Discover")}>
-            Explore Bingeo
+          <button className="primary-btn" onClick={() => navigate("/Movies")}>
+            Browse Movies
           </button>
         </div>
       )}

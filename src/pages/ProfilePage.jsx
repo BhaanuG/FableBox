@@ -54,10 +54,10 @@ export default function ProfilePage() {
         </Link>
       </section>
 
-      <section className="profile-quick-links" aria-label="Explore Bingeo">
-        <Link to="/Discover">
-          <span>01 / DISCOVER</span>
-          <b>Find a new direction</b>
+      <section className="profile-quick-links" aria-label="Account shortcuts">
+        <Link to="/History">
+          <span>01 / HISTORY</span>
+          <b>Return to what you watched</b>
           <ArrowUpRight size={17} />
         </Link>
         <Link to="/Search">

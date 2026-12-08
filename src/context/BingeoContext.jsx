@@ -4,6 +4,7 @@ import { allTitles } from "../data/catalog";
 const BingeoContext = createContext(null);
 const LIST_KEY = "bingeo-my-list";
 const PROGRESS_KEY = "bingeo-watch-progress";
+const HISTORY_KEY = "bingeo-watch-history";
 
 function readSavedTitles() {
   try {
@@ -23,10 +24,20 @@ function readWatchProgress() {
   }
 }
 
+function readWatchHistory() {
+  try {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "{}");
+    return history && typeof history === "object" && !Array.isArray(history) ? history : {};
+  } catch {
+    return {};
+  }
+}
+
 export function BingeoProvider({ children }) {
   const [playing, setPlaying] = useState(null);
   const [myList, setMyList] = useState(readSavedTitles);
   const [watchProgress, setWatchProgress] = useState(readWatchProgress);
+  const [watchHistory, setWatchHistory] = useState(readWatchHistory);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -40,6 +51,12 @@ export function BingeoProvider({ children }) {
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(watchProgress));
     } catch {}
   }, [watchProgress]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(watchHistory));
+    } catch {}
+  }, [watchHistory]);
 
   const searchResults = useMemo(
     () =>
@@ -66,11 +83,60 @@ export function BingeoProvider({ children }) {
 
   const playTitle = (item) => {
     setPlaying(item);
+    setWatchHistory((current) => ({
+      ...current,
+      [item.id]: {
+        ...(current[item.id] || {}),
+        lastWatchedAt: Date.now(),
+        percent: current[item.id]?.completed ? 0 : current[item.id]?.percent || 0,
+        completed: false,
+      },
+    }));
+  };
+
+  const removeFromHistory = (id) => {
+    setWatchHistory((current) => {
+      if (!(id in current)) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setWatchProgress((current) => {
+      if (!(id in current)) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const clearWatchHistory = () => {
+    setWatchHistory({});
+    setWatchProgress({});
+  };
+
+  const markTitleCompleted = (id) => {
+    setWatchProgress((current) => {
+      if (!(id in current)) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setWatchHistory((current) => ({
+      ...current,
+      [id]: {
+        ...(current[id] || {}),
+        lastWatchedAt: Date.now(),
+        percent: 100,
+        completed: true,
+      },
+    }));
   };
 
   const updateWatchProgress = (id, currentTime, duration) => {
+    if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(currentTime)) return;
+    const completed = currentTime >= duration * 0.96;
     setWatchProgress((current) => {
-      if (!duration || currentTime >= duration * 0.96) {
+      if (completed) {
         if (!(id in current)) return current;
         const next = { ...current };
         delete next[id];
@@ -82,6 +148,15 @@ export function BingeoProvider({ children }) {
       if (previous && Math.abs(previous.percent - percent) < 1) return current;
       return { ...current, [id]: { currentTime, duration, percent, updatedAt: Date.now() } };
     });
+    setWatchHistory((current) => ({
+      ...current,
+      [id]: {
+        ...(current[id] || {}),
+        lastWatchedAt: Date.now(),
+        percent: completed ? 100 : Math.min(95, Math.round((currentTime / duration) * 100)),
+        completed: completed || current[id]?.completed || false,
+      },
+    }));
   };
 
   return (
@@ -92,7 +167,11 @@ export function BingeoProvider({ children }) {
         myList,
         toggleList,
         watchProgress,
+        watchHistory,
         updateWatchProgress,
+        markTitleCompleted,
+        removeFromHistory,
+        clearWatchHistory,
         query,
         setQuery,
         searchResults,

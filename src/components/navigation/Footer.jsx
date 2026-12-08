@@ -5,10 +5,10 @@ export default function Footer() {
     <footer>
       <div className="footer-links">
         <Link to="/Home">Home</Link>
-        <Link to="/Discover">Discover</Link>
         <Link to="/Movies">Movies</Link>
         <Link to="/Series">Series</Link>
         <Link to="/My-List">My List</Link>
+        <Link to="/History">Watch History</Link>
       </div>
       <span>Bingeo</span>
     </footer>

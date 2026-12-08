@@ -21,7 +21,8 @@ function formatTime(time) {
 }
 
 export default function VideoPlayer() {
-  const { playing, setPlaying, watchProgress, updateWatchProgress } = useBingeo();
+  const { playing, setPlaying, watchProgress, updateWatchProgress, markTitleCompleted } =
+    useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const videoRef = useRef(null);
@@ -125,7 +126,7 @@ export default function VideoPlayer() {
               setCurrentTime(saved.currentTime);
             }
           }}
-          onEnded={() => updateWatchProgress(playing.id, 0, 0)}
+          onEnded={() => markTitleCompleted(playing.id)}
           onError={() => setPlaybackError(true)}
         />
       ) : (

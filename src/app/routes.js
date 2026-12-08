@@ -1,12 +1,12 @@
-import { createBrowserRouter, redirect } from 'react-router-dom'
-import AppLayout from '../layouts/AppLayout'
-import ProtectedRoute from '../layouts/ProtectedRoute'
-import SignInPage from '../pages/SignInPage'
-import RouteLoader from '../components/common/RouteLoader'
+import { createBrowserRouter, redirect } from "react-router-dom";
+import AppLayout from "../layouts/AppLayout";
+import ProtectedRoute from "../layouts/ProtectedRoute";
+import SignInPage from "../pages/SignInPage";
+import RouteLoader from "../components/common/RouteLoader";
 
 export const router = createBrowserRouter([
   {
-    path: '/Sign-In',
+    path: "/Sign-In",
     Component: SignInPage,
   },
   {
@@ -14,23 +14,60 @@ export const router = createBrowserRouter([
     HydrateFallback: RouteLoader,
     children: [
       {
-        path: '/',
+        path: "/",
         Component: AppLayout,
         children: [
-          { index: true, loader: () => redirect('/Home') },
-          { path: 'Home', lazy: async () => ({ Component: (await import('../pages/HomePage')).default }) },
-          { path: 'Discover', lazy: async () => ({ Component: (await import('../pages/DiscoverPage')).default }) },
-          { path: 'Movies', lazy: async () => ({ Component: (await import('../pages/CatalogPages')).MoviesPage }) },
-          { path: 'Series', lazy: async () => ({ Component: (await import('../pages/CatalogPages')).SeriesPage }) },
-          { path: 'Profile', lazy: async () => ({ Component: (await import('../pages/ProfilePage')).default }) },
-          { path: 'My-List', lazy: async () => ({ Component: (await import('../pages/LibraryPage')).default }) },
-          { path: 'Downloads', lazy: async () => ({ Component: (await import('../pages/DownloadsPage')).default }) },
-          { path: 'Search', lazy: async () => ({ Component: (await import('../pages/SearchPage')).default }) },
-          { path: 'Movie/:slug', lazy: async () => ({ Component: (await import('../pages/MediaRoutePage')).MovieRoutePage }) },
-          { path: 'Watch/:slug', lazy: async () => ({ Component: (await import('../pages/MediaRoutePage')).WatchRoutePage }) },
-          { path: '*', lazy: async () => ({ Component: (await import('../pages/NotFoundPage')).default }) },
+          { index: true, loader: () => redirect("/Home") },
+          {
+            path: "Home",
+            lazy: async () => ({ Component: (await import("../pages/HomePage")).default }),
+          },
+          {
+            path: "Movies",
+            lazy: async () => ({ Component: (await import("../pages/CatalogPages")).MoviesPage }),
+          },
+          {
+            path: "Series",
+            lazy: async () => ({ Component: (await import("../pages/CatalogPages")).SeriesPage }),
+          },
+          {
+            path: "Profile",
+            lazy: async () => ({ Component: (await import("../pages/ProfilePage")).default }),
+          },
+          {
+            path: "My-List",
+            lazy: async () => ({ Component: (await import("../pages/LibraryPage")).default }),
+          },
+          {
+            path: "History",
+            lazy: async () => ({ Component: (await import("../pages/HistoryPage")).default }),
+          },
+          {
+            path: "Downloads",
+            lazy: async () => ({ Component: (await import("../pages/DownloadsPage")).default }),
+          },
+          {
+            path: "Search",
+            lazy: async () => ({ Component: (await import("../pages/SearchPage")).default }),
+          },
+          {
+            path: "Movie/:slug",
+            lazy: async () => ({
+              Component: (await import("../pages/MediaRoutePage")).MovieRoutePage,
+            }),
+          },
+          {
+            path: "Watch/:slug",
+            lazy: async () => ({
+              Component: (await import("../pages/MediaRoutePage")).WatchRoutePage,
+            }),
+          },
+          {
+            path: "*",
+            lazy: async () => ({ Component: (await import("../pages/NotFoundPage")).default }),
+          },
         ],
       },
     ],
   },
-])
+]);

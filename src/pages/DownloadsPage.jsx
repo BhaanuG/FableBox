@@ -87,8 +87,8 @@ export default function DownloadsPage() {
           <Link className="downloads-list-link" to="/My-List">
             My List <b>{savedTitles.length}</b> <ArrowUpRight size={16} />
           </Link>
-          <Link className="downloads-discover-link" to="/Discover">
-            Explore Bingeo <ArrowUpRight size={16} />
+          <Link className="downloads-catalog-link" to="/Movies">
+            Browse Movies <ArrowUpRight size={16} />
           </Link>
         </div>
       </section>
