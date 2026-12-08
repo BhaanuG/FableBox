@@ -24,7 +24,6 @@ function readWatchProgress() {
 }
 
 export function BingeoProvider({ children }) {
-  const [detail, setDetail] = useState(null);
   const [playing, setPlaying] = useState(null);
   const [myList, setMyList] = useState(readSavedTitles);
   const [watchProgress, setWatchProgress] = useState(readWatchProgress);
@@ -53,11 +52,11 @@ export function BingeoProvider({ children }) {
   );
 
   useEffect(() => {
-    document.body.style.overflow = playing || detail ? "hidden" : "";
+    document.body.style.overflow = playing ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [playing, detail]);
+  }, [playing]);
 
   const toggleList = (id) => {
     setMyList((current) =>
@@ -66,7 +65,6 @@ export function BingeoProvider({ children }) {
   };
 
   const playTitle = (item) => {
-    setDetail(null);
     setPlaying(item);
   };
 
@@ -89,8 +87,6 @@ export function BingeoProvider({ children }) {
   return (
     <BingeoContext.Provider
       value={{
-        detail,
-        setDetail,
         playing,
         setPlaying,
         myList,

@@ -12,7 +12,7 @@ function getYear(item) {
 }
 
 export default function MovieCard({ item, variant = "poster", progress = null, progressLabel }) {
-  const { setDetail, playTitle, myList, toggleList } = useBingeo();
+  const { playTitle, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const listed = myList.includes(item.id);
@@ -21,7 +21,6 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   const routeState = { state: { from: location.pathname } };
 
   const openDetails = () => {
-    setDetail(item);
     navigate(mediaDetailsPath(item), routeState);
   };
   const play = () => {
@@ -116,7 +115,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
           {image}
           <span className="card-shade" />
         </button>
-        {isSeries && <span className="card-type">Series</span>}
+        {isSeries && variant !== "series" && <span className="card-type">Series</span>}
         {isSavedCard && (
           <span className="card-saved-mark" aria-label="Saved to My List">
             <Check size={13} />

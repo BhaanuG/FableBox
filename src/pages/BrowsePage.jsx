@@ -17,7 +17,7 @@ export default function BrowsePage({ type }) {
   const [genre, setGenre] = useState("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");
-  const { playTitle, setDetail, myList, toggleList } = useBingeo();
+  const { playTitle, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSeries = type === "Series";
@@ -51,7 +51,6 @@ export default function BrowsePage({ type }) {
   const featuredIsSaved = myList.includes(featured.id);
   const routeState = { state: { from: location.pathname } };
   const openDetails = (item) => {
-    setDetail(item);
     navigate(mediaDetailsPath(item), routeState);
   };
   const startTitle = (item) => {

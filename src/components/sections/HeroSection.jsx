@@ -8,7 +8,7 @@ import { useBingeo } from "../../context/BingeoContext";
 import { mediaDetailsPath, mediaWatchPath } from "../../utils/mediaRoutes";
 
 export default function HeroSection() {
-  const { playTitle, setDetail, myList, toggleList } = useBingeo();
+  const { playTitle, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const metadata = heroTitle.meta.split("•").map((item) => item.trim());
@@ -52,7 +52,6 @@ export default function HeroSection() {
           <button
             className="secondary-btn"
             onClick={() => {
-              setDetail(heroTitle);
               navigate(mediaDetailsPath(heroTitle), { state: { from: location.pathname } });
             }}
           >
