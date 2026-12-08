@@ -14,7 +14,7 @@ export default function HeroSection() {
       <img className="hero-backdrop" src={heroTitle.image} alt="A detective overlooking a harbor at night" fetchPriority="high" decoding="async" />
       <div className="hero-shade" />
       <div className="hero-copy">
-        <div className="original-label"><i /> From Your Cloud Library</div>
+        <div className="original-label"><i /> Bingeo Spotlight</div>
         <h1>Raathri Nagara</h1>
         <div className="hero-meta"><b>Telugu</b><span>2025</span><span>2h 14m</span><span className="rating">16+</span><span className="quality">4k</span></div>
         <p className="hero-description">A detective returns to the waterfront she escaped years ago—and finds every clue points back to her own family.</p>

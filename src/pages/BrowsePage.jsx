@@ -27,7 +27,7 @@ export default function BrowsePage({ type }) {
     <div className="browse-page">
       <div className="browse-head">
         <h1>{type}</h1>
-        <p>{`Browse Your Telugu ${type} Stored In The Cloud And Stream Them On This Device.`}</p>
+        <p>{`Browse Telugu ${type} And Find Your Next Watch.`}</p>
       </div>
       <section className="browse-feature">
         <div className="browse-feature-copy">

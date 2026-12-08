@@ -17,7 +17,7 @@ export default function RecommendationGrid() {
   return (
     <section className="recommendations">
       <div className="rail-heading">
-        <div><h2>More From Your Library</h2><p>Unwatched Telugu Movies Already Stored In Your Cloud</p></div>
+        <div><h2>More To Explore</h2><p>More Telugu Stories To Add To Your Watchlist</p></div>
       </div>
       <div className="recommendation-layout">
         <button className="recommendation-feature" onClick={() => openDetails(featured)}>

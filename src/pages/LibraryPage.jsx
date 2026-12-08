@@ -19,7 +19,7 @@ export default function LibraryPage() {
 
   return (
     <div className="library-page">
-      <div className="library-head"><span>Private Collection</span><h1>My List</h1><p>Telugu Movies And Series You Saved To Watch Later.</p></div>
+      <div className="library-head"><span>Private Collection</span><h1>My List</h1><p>Your Saved Telugu Movies And Series.</p></div>
       <div className="library-tabs">
         <button className={activeTab === 'list' ? 'active' : ''} onClick={() => setActiveTab('list')}><LayoutGrid size={17} /> My List <b>{listTitles.length}</b></button>
         <button className={activeTab === 'history' ? 'active' : ''} onClick={() => setActiveTab('history')}><Clock3 size={17} /> Watch History <b>{continueWatching.length}</b></button>

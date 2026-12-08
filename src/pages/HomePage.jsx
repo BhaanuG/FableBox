@@ -14,10 +14,10 @@ export default function HomePage() {
       <HeroSection />
       <div className="home-content">
         <ContentRail title="Continue Watching" subtitle="Pick Up Where You Left Off" items={continueWatching} variant="continue" />
-        <ContentRail title="Recently Added" subtitle="Latest Uploads To Your Cloud Library" items={rankedTitles} variant="ranked" ranked />
+        <ContentRail title="Recently Added" subtitle="New Titles In The Bingeo Collection" items={rankedTitles} variant="ranked" ranked />
         <GenreStrip />
         <SpotlightSection />
-        <ContentRail title="Telugu Movie Library" subtitle="Movies Stored In Your Library" items={titles.slice(0, 6)} variant="poster" />
+        <ContentRail title="Telugu Movie Collection" subtitle="More Films To Explore" items={titles.slice(0, 6)} variant="poster" />
         <RecommendationGrid />
       </div>
     </>
