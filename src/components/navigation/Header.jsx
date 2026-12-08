@@ -133,6 +133,14 @@ export default function Header() {
               My Watchlist
             </button>
             <button
+              onClick={() => {
+                setProfileOpen(false);
+                navigate("/Downloads");
+              }}
+            >
+              My Downloads
+            </button>
+            <button
               className="signout-button"
               onClick={() => {
                 setProfileOpen(false);
