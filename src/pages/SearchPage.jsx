@@ -8,30 +8,25 @@ export default function SearchPage() {
   useDocumentTitle('Search | Bingeo')
 
   const { query, setQuery, searchResults } = useBingeo()
+  const activeQuery = query.trim()
+  const suggestions = ['Mystery', 'Drama', 'Thriller', 'Comedy', 'Romance', 'Series']
 
   return (
     <div className="search-page">
       <div className="search-page-head">
         <span>Search</span>
-        <div className="search-field">
+        <label className="search-field">
           <Search size={22} />
-          <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Movies And Series" />
-          {query && <button onClick={() => setQuery('')} aria-label="Clear Search"><X size={19} /></button>}
-        </div>
+          <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles, genres or language" aria-label="Search titles, genres or language" />
+          {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear Search"><X size={19} /></button>}
+        </label>
       </div>
-      <div className="search-page-results">
-        <div className="search-result-heading">
-          <h1>{query ? `Results For “${query}”` : 'Your Telugu Library'}</h1>
-          <span>{searchResults.length} Titles</span>
+      {activeQuery ? <div className="search-page-results">
+          <div className="search-result-heading"><h1>Results For “{query.trim()}”</h1><span>{searchResults.length} Titles</span></div>
+          {searchResults.length ? <div className="browse-grid">{searchResults.map((item) => <MovieCard key={item.id} item={item} />)}</div>
+            : <div className="search-empty"><h2>No Titles Found</h2><p>Try another title, genre or language.</p><button onClick={() => setQuery('')}>Clear Search</button></div>}
         </div>
-        {searchResults.length ? (
-          <div className="browse-grid">
-            {searchResults.map((item) => <MovieCard key={item.id} item={item} />)}
-          </div>
-        ) : (
-          <div className="search-empty"><h2>No Titles Found</h2><p>Try A Different Movie, Series Or Genre.</p></div>
-        )}
-      </div>
+        : <section className="search-suggestions"><div><span>A FEW PLACES TO BEGIN</span><h2>Search by mood, title or format</h2><p>Your matches update as you type.</p></div><div className="search-suggestion-list">{suggestions.map((term, index) => <button key={term} onClick={() => setQuery(term)}><span>{String(index + 1).padStart(2, '0')}</span>{term}<Search size={14} /></button>)}</div></section>}
     </div>
   )
 }

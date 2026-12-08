@@ -1,11 +1,9 @@
-import Clock3 from 'lucide-react/icons/clock-3'
-import LayoutGrid from 'lucide-react/icons/layout-grid'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Brand from '../components/common/Brand'
 import MovieCard from '../components/movie/MovieCard'
 import { useBingeo } from '../context/BingeoContext'
-import { allTitles, continueWatching } from '../data/catalog'
+import { movieTitles, seriesTitles } from '../data/catalog'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function LibraryPage() {
@@ -13,20 +11,21 @@ export default function LibraryPage() {
 
   const navigate = useNavigate()
   const { myList } = useBingeo()
-  const [activeTab, setActiveTab] = useState('list')
-  const listTitles = allTitles.filter((item) => myList.includes(item.id))
-  const displayedTitles = activeTab === 'list' ? listTitles : continueWatching
+  const [activeType, setActiveType] = useState('All')
+  const listTitles = [...movieTitles, ...seriesTitles].filter((item) => myList.includes(item.id))
+  const displayedTitles = listTitles.filter((item) => activeType === 'All' || (activeType === 'Series' ? seriesTitles : movieTitles).includes(item))
 
   return (
     <div className="library-page">
       <div className="library-head"><span>Private Collection</span><h1>My List</h1><p>Your Saved Telugu Movies And Series.</p></div>
-      <div className="library-tabs">
-        <button className={activeTab === 'list' ? 'active' : ''} onClick={() => setActiveTab('list')}><LayoutGrid size={17} /> My List <b>{listTitles.length}</b></button>
-        <button className={activeTab === 'history' ? 'active' : ''} onClick={() => setActiveTab('history')}><Clock3 size={17} /> Watch History <b>{continueWatching.length}</b></button>
+      <div className="library-tabs" role="group" aria-label="Filter saved titles">
+        {['All', 'Movies', 'Series'].map((type) => <button key={type} className={activeType === type ? 'active' : ''} aria-pressed={activeType === type} onClick={() => setActiveType(type)}>{type}<b>{type === 'All' ? listTitles.length : listTitles.filter((item) => (type === 'Series' ? seriesTitles : movieTitles).includes(item)).length}</b></button>)}
       </div>
       {displayedTitles.length
         ? <div className="browse-grid">{displayedTitles.map((item) => <MovieCard key={item.id} item={item} />)}</div>
-        : <div className="empty-state"><Brand compact /><h2>Your List Is Waiting</h2><p>Add Films And Series To Build Your Personal Lineup.</p><button className="primary-btn" onClick={() => navigate('/Movies')}>Explore Movies</button></div>}
+        : listTitles.length
+          ? <div className="empty-state"><Brand compact /><h2>No {activeType} In Your List</h2><p>Save another title or switch the filter to see your collection.</p><button className="primary-btn" onClick={() => setActiveType('All')}>Show All Saved Titles</button></div>
+          : <div className="empty-state"><Brand compact /><h2>Your List Is Waiting</h2><p>Save films and series as you explore, then return to them here.</p><button className="primary-btn" onClick={() => navigate('/Discover')}>Explore Bingeo</button></div>}
     </div>
   )
 }

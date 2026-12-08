@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 
-const links = [['Home', '/Home'], ['Movies', '/Movies'], ['Series', '/Series'], ['My List', '/My-List'], ['Downloads', '/Downloads']]
+const links = [['Home', '/Home'], ['Discover', '/Discover'], ['Movies', '/Movies'], ['Series', '/Series'], ['My List', '/My-List']]
 
 export default function MobileNav() {
   return (

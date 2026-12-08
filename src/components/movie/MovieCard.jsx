@@ -22,18 +22,20 @@ export default function MovieCard({ item, rank }) {
   return (
     <article className={`content-card ${rank ? 'ranked-card' : ''}`}>
       {rank && <span className="rank">{rank}</span>}
-      <div className="card-art" onClick={openDetails}>
-        <img src={item.image} alt="" loading="lazy" decoding="async" />
-        <div className="card-shade" />
+      <div className="card-art">
+        <button className="card-open" onClick={openDetails} aria-label={`View details for ${item.title}`}>
+          <img src={item.image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.closest('.card-art')?.classList.add('artwork-missing') }} />
+          <span className="card-shade" />
+        </button>
         {item.badge && <span className="card-badge">{item.badge}</span>}
-        <button className="card-play" onClick={(event) => { event.stopPropagation(); play() }} aria-label={`Play ${item.title}`}>
+        <button className="card-play" onClick={play} aria-label={`Open player for ${item.title}`}>
           <Play size={18} fill="currentColor" />
         </button>
         {item.progress !== undefined && <div className="progress"><span style={{ width: `${item.progress}%` }} /></div>}
       </div>
       <div className="card-copy">
         <button onClick={openDetails} className="card-title">{item.title}</button>
-        <button className={`mini-add ${listed ? 'active' : ''}`} onClick={() => toggleList(item.id)} aria-label={listed ? 'Remove from list' : 'Add to list'}>
+        <button className={`mini-add ${listed ? 'active' : ''}`} onClick={() => toggleList(item.id)} aria-label={listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`} aria-pressed={listed}>
           {listed ? <Check size={15} /> : <Plus size={15} />}
         </button>
         <p>{item.meta}</p>

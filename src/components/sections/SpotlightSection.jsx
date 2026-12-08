@@ -1,26 +1,28 @@
+import Check from 'lucide-react/icons/check'
 import Info from 'lucide-react/icons/info'
-import Play from 'lucide-react/icons/play'
+import Plus from 'lucide-react/icons/plus'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { titles } from '../../data/catalog'
+import { seriesTitles } from '../../data/catalog'
 import { useBingeo } from '../../context/BingeoContext'
-import { mediaDetailsPath, mediaWatchPath } from '../../utils/mediaRoutes'
+import { mediaDetailsPath } from '../../utils/mediaRoutes'
 
 export default function SpotlightSection() {
-  const { playTitle } = useBingeo()
+  const { myList, toggleList, setDetail } = useBingeo()
   const navigate = useNavigate()
   const location = useLocation()
-  const item = titles[6]
+  const item = seriesTitles[0]
+  const listed = myList.includes(item.id)
   return (
     <section className="feature-banner">
-      <div className="feature-image" />
+      <div className="feature-image" style={{ backgroundImage: `url(${item.image})` }} />
       <div className="feature-copy">
-        <span>From Your Telugu Collection</span>
-        <h2>The World<br />Beneath</h2>
-        <div className="feature-meta"><b>Telugu Audio</b><span>5 Episodes</span><span>Uhd</span></div>
-        <p>A documentary series in the Bingeo collection, selected for your next watch.</p>
+        <span>SERIES SPOTLIGHT</span>
+        <h2>{item.title}</h2>
+        <div className="feature-meta"><b>Telugu</b><span>{item.meta}</span></div>
+        <p>{item.genre} from the Bingeo series collection.</p>
         <div className="feature-actions">
-          <button className="primary-btn" onClick={() => { playTitle(item); navigate(mediaWatchPath(item), { state: { from: location.pathname } }) }}><Play size={18} fill="currentColor" /> Watch Now</button>
-          <button className="icon-circle" aria-label="More information" onClick={() => navigate(mediaDetailsPath(item), { state: { from: location.pathname } })}><Info size={19} /></button>
+          <button className="primary-btn" onClick={() => { setDetail(item); navigate(mediaDetailsPath(item), { state: { from: location.pathname } }) }}><Info size={17} /> View Details</button>
+          <button className="icon-circle" aria-label={listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`} aria-pressed={listed} onClick={() => toggleList(item.id)}>{listed ? <Check size={19} /> : <Plus size={19} />}</button>
         </div>
       </div>
     </section>

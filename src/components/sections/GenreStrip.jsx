@@ -1,16 +1,22 @@
 import { useNavigate } from 'react-router-dom'
+import { useBingeo } from '../../context/BingeoContext'
+import { allTitles } from '../../data/catalog'
 
-const genres = ['Action', 'Drama', 'Comedy', 'Thriller', 'Family', 'Devotional']
-const collections = ['Recently Added', 'Not Watched', 'Favorites', '4k Movies', 'Downloaded']
+const genres = ['Drama', 'Thriller', 'Comedy', 'Mystery', 'Action', 'Romance', 'Family', 'Sci-Fi']
 
 export default function GenreStrip() {
   const navigate = useNavigate()
+  const { setQuery } = useBingeo()
+  const explore = (term) => {
+    setQuery(term)
+    navigate('/Search')
+  }
   return (
     <section className="genre-section">
-      <div className="rail-heading"><div><h2>Browse Your Library</h2><p>All Titles Are In Telugu</p></div></div>
+      <div className="rail-heading"><div><h2>Explore By Genre</h2><p>Choose a tone and see where it leads</p></div></div>
       <div className="discovery-groups">
-        <div><h3>Genres</h3>{genres.map((label) => <button key={label} onClick={() => navigate('/Movies')}>{label}</button>)}</div>
-        <div><h3>Collections</h3>{collections.map((label) => <button key={label} onClick={() => navigate(label === 'Downloaded' ? '/Downloads' : '/Movies')}>{label}</button>)}</div>
+        <div><h3>Genres</h3>{genres.map((label) => <button key={label} onClick={() => explore(label)}>{label}<span>{allTitles.filter((item) => item.genre.toLowerCase().includes(label.toLowerCase())).length}</span></button>)}</div>
+        <div><h3>Browse By Format</h3><button onClick={() => navigate('/Movies')}>Films <span>01</span></button><button onClick={() => navigate('/Series')}>Series <span>02</span></button><button onClick={() => navigate('/Discover')}>All Collections <span>↗</span></button></div>
       </div>
     </section>
   )

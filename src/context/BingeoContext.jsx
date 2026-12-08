@@ -2,15 +2,31 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { allTitles } from '../data/catalog'
 
 const BingeoContext = createContext(null)
+const LIST_KEY = 'bingeo-my-list'
+
+function readSavedTitles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LIST_KEY) || '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch {
+    return []
+  }
+}
 
 export function BingeoProvider({ children }) {
   const [detail, setDetail] = useState(null)
   const [playing, setPlaying] = useState(null)
-  const [myList, setMyList] = useState([2, 4, 9])
+  const [myList, setMyList] = useState(readSavedTitles)
   const [query, setQuery] = useState('')
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIST_KEY, JSON.stringify(myList))
+    } catch {}
+  }, [myList])
+
   const searchResults = useMemo(
-    () => allTitles.filter((item) => `${item.title} ${item.genre}`.toLowerCase().includes(query.toLowerCase())),
+    () => allTitles.filter((item) => `${item.title} ${item.genre} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())),
     [query],
   )
 

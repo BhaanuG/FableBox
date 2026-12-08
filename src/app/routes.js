@@ -19,8 +19,10 @@ export const router = createBrowserRouter([
         children: [
           { index: true, loader: () => redirect('/Home') },
           { path: 'Home', lazy: async () => ({ Component: (await import('../pages/HomePage')).default }) },
+          { path: 'Discover', lazy: async () => ({ Component: (await import('../pages/DiscoverPage')).default }) },
           { path: 'Movies', lazy: async () => ({ Component: (await import('../pages/CatalogPages')).MoviesPage }) },
           { path: 'Series', lazy: async () => ({ Component: (await import('../pages/CatalogPages')).SeriesPage }) },
+          { path: 'Profile', lazy: async () => ({ Component: (await import('../pages/ProfilePage')).default }) },
           { path: 'My-List', lazy: async () => ({ Component: (await import('../pages/LibraryPage')).default }) },
           { path: 'Downloads', lazy: async () => ({ Component: (await import('../pages/DownloadsPage')).default }) },
           { path: 'Search', lazy: async () => ({ Component: (await import('../pages/SearchPage')).default }) },
