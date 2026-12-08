@@ -29,22 +29,22 @@ export default function DiscoverPage() {
   return (
     <div className="discover-page">
       <header className="discover-head">
-        <div><span>THE BINGEO GUIDE</span><h1>Find Your Next Story</h1></div>
-        <p>Start with a feeling, a genre or a longer story. Follow the collection somewhere new.</p>
+        <div><h1>Discover</h1></div>
+        <p>Browse films and series by genre. Find the right story for your next watch.</p>
       </header>
 
       <section className="discover-feature" aria-label="Explore the Bingeo collection">
         <img src="/assets/neon-harbor.webp" alt="A night-time city beside the water" loading="lazy" decoding="async" />
         <div className="discover-feature-copy">
-          <span>A GOOD PLACE TO BEGIN</span>
-          <h2>What are you in the mood for?</h2>
-          <p>Search across films and series by title, genre or language.</p>
-          <button className="secondary-btn" onClick={() => search('Mystery')}>Explore Mystery <ArrowUpRight size={16} /></button>
+          <span>EXPLORE BY MOOD</span>
+          <h2>What Would You Like To Watch?</h2>
+          <p>Choose a genre and browse matching films and series.</p>
+          <button className="secondary-btn" onClick={() => search('Mystery')}>Browse Mystery <ArrowUpRight size={16} /></button>
         </div>
       </section>
 
       <section className="discover-themes" aria-labelledby="discover-themes-title">
-        <div className="rail-heading"><div><h2 id="discover-themes-title">Choose A Direction</h2><p>Browse by genre</p></div><span>{allTitles.length} titles in the collection</span></div>
+        <div className="rail-heading"><div><h2 id="discover-themes-title">Browse By Genre</h2><p>Pick a category to see matching titles</p></div><span>{allTitles.length} titles</span></div>
         <div className="discover-theme-grid">
           {themes.map((theme) => {
             const item = titleById.get(theme.imageId) || movieTitles[0]

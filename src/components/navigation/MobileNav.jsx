@@ -1,11 +1,22 @@
+import Bookmark from 'lucide-react/icons/bookmark'
+import Clapperboard from 'lucide-react/icons/clapperboard'
+import Compass from 'lucide-react/icons/compass'
+import House from 'lucide-react/icons/house'
+import Tv from 'lucide-react/icons/tv'
 import { NavLink } from 'react-router-dom'
 
-const links = [['Home', '/Home'], ['Discover', '/Discover'], ['Movies', '/Movies'], ['Series', '/Series'], ['My List', '/My-List']]
+const links = [
+  ['Home', '/Home', House],
+  ['Discover', '/Discover', Compass],
+  ['Movies', '/Movies', Clapperboard],
+  ['Series', '/Series', Tv],
+  ['My List', '/My-List', Bookmark],
+]
 
 export default function MobileNav() {
   return (
-    <nav className="mobile-nav">
-      {links.map(([label, path]) => <NavLink key={path} to={path} end={path === '/'}><i />{label}</NavLink>)}
+    <nav className="mobile-nav" aria-label="Primary">
+      {links.map(([label, path, Icon]) => <NavLink key={path} to={path} end={path === '/Home'}><Icon size={18} strokeWidth={1.8} /><span>{label}</span></NavLink>)}
     </nav>
   )
 }
