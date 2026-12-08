@@ -153,20 +153,6 @@ export default function OverviewModal() {
         <div className="space-y-8 p-6 pt-2 sm:p-8 sm:pt-3">
           <div className="grid gap-6 md:grid-cols-[1.6fr_1fr]">
             <div>
-              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-white/75">
-                {metadata.map((part) => (
-                  <span
-                    key={part}
-                    className="rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-medium"
-                  >
-                    {part}
-                  </span>
-                ))}
-                <span className="rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-medium">
-                  {overviewItem.genre}
-                </span>
-              </div>
-
               {overviewItem.description && (
                 <p className="text-base leading-relaxed text-white/85">{overviewItem.description}</p>
               )}
