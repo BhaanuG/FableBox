@@ -15,6 +15,7 @@ export default function VideoPlayer({ item }) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
+  const qualities = item.qualitySources ? Object.keys(item.qualitySources) : [];
   const [quality, setQuality] = useState('Auto');
   const hasSource = Boolean(item.videoSrc);
 
@@ -45,6 +46,11 @@ export default function VideoPlayer({ item }) {
     video.current.muted = Number(value) === 0;
   };
   const toggleMute = () => { if (video.current && hasSource) video.current.muted = !video.current.muted; };
+  const changeQuality = value => {
+    setQuality(value);
+    const source = value === 'Auto' ? item.videoSrc : item.qualitySources?.[value];
+    if (video.current && source) { const currentTime = video.current.currentTime; video.current.src = source; video.current.currentTime = currentTime; if (playing) video.current.play().catch(() => setPlaying(false)); }
+  };
   const fullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else (stage.current || video.current)?.requestFullscreen?.();
@@ -64,7 +70,7 @@ export default function VideoPlayer({ item }) {
           <div className="controls-spacer"/>
           <button onClick={toggleMute} aria-label={volume === 0 ? 'Unmute' : 'Mute'} disabled={!hasSource}>{volume === 0 ? <VolumeX/> : <Volume2/>}</button>
           <input className="player-volume" type="range" aria-label="Volume" min="0" max="1" step="0.05" value={volume} disabled={!hasSource} onChange={event => changeVolume(event.target.value)}/>
-          <label className="player-quality"><span className="sr-only">Quality</span><select aria-label="Quality" value={quality} onChange={event => setQuality(event.target.value)} disabled={!hasSource}><option>Auto</option><option>1080p</option><option>720p</option><option>480p</option></select></label>
+          {qualities.length > 0 && <label className="player-quality"><span className="sr-only">Quality</span><select aria-label="Quality" value={quality} onChange={event => changeQuality(event.target.value)}><option value="Auto">Auto</option>{qualities.map(option => <option key={option}>{option}</option>)}</select></label>}
           <button aria-label="Fullscreen" onClick={fullscreen}><Maximize/></button>
         </div>
       </div>

@@ -18,7 +18,7 @@ export default function MoviesPage() {
   const filtered = useMemo(() => movies.filter(item =>
     (genre === 'All' || item.genres.includes(genre)) &&
     (language === 'All' || item.language === language) &&
-    `${item.title} ${item.description} ${item.genres.join(' ')} ${item.cast.join(' ')} ${item.language}`.toLowerCase().includes(query.trim().toLowerCase())
+    `${item.title} ${item.description} ${item.genres.join(' ')} ${item.cast.join(' ')} ${item.director || ''} ${item.language}`.toLowerCase().includes(query.trim().toLowerCase())
   ).sort((a, b) => sort === 'Top Rated' ? Number(b.rating) - Number(a.rating) : sort === 'Newest' ? b.releaseYear - a.releaseYear : sort === 'Oldest' ? a.releaseYear - b.releaseYear : a.title.localeCompare(b.title)), [genre, language, query, sort]);
   const reset = () => { setQuery(''); setGenre('All'); setLanguage('All'); setSort('Featured'); };
 

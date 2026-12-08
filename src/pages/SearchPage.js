@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { catalog } from '../data/movies';
 import SearchBar from '../components/common/SearchBar';
@@ -7,13 +7,15 @@ import EmptyState from '../components/common/EmptyState';
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(params.get('q') || '');
+  const searchParam = params.get('q') || '';
+  const [query, setQuery] = useState(searchParam);
+  useEffect(() => setQuery(searchParam), [searchParam]);
   const normalized = query.trim().toLocaleLowerCase();
   const results = useMemo(() => normalized ? catalog.filter(item =>
-    `${item.title} ${item.description} ${item.genres.join(' ')} ${item.cast.join(' ')} ${item.language} ${item.releaseYear}`.toLocaleLowerCase().includes(normalized)
+    `${item.title} ${item.description} ${item.genres.join(' ')} ${item.cast.join(' ')} ${item.director || ''} ${item.language} ${item.releaseYear}`.toLocaleLowerCase().includes(normalized)
   ) : [], [normalized]);
   const update = value => { setQuery(value); setParams(value.trim() ? { q: value } : {}); };
-  const people = useMemo(() => normalized ? [...new Set(catalog.flatMap(item => item.cast).filter(name => name.toLocaleLowerCase().includes(normalized)))].slice(0, 8) : [], [normalized]);
+  const people = useMemo(() => normalized ? [...new Set(catalog.flatMap(item => [...item.cast, item.director].filter(Boolean)).filter(name => name.toLocaleLowerCase().includes(normalized)))].slice(0, 8) : [], [normalized]);
 
   return <main className="page-shell search-page search-experience">
     <header className="search-intro"><div className="eyebrow">Search The Collection</div><h1>Who Or What Are You In The Mood For?</h1><p>Search films, series, performers, genres and languages.</p></header>

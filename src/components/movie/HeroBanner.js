@@ -14,7 +14,7 @@ export default function HeroBanner({ item, showPoster = false }) {
       <p className="hero-description">{item.description}</p>
       <div className="hero-actions"><Link className="button button-light" to={watchPath(item)}><Play size={15} fill="currentColor"/> Watch Film</Link><Link className="spotlight-details" to={detailsPath(item)}>Film Details <ArrowUpRight size={15}/></Link></div>
     </div>
-    {showPoster && <figure className="hero-poster"><img src={item.poster} alt={`${item.title} theatrical poster`} width="500" height="750" loading="eager" decoding="async"/></figure>}
+    {showPoster && <figure className="hero-poster"><img src={item.poster} alt={`${item.title} theatrical poster`} width="500" height="750" loading="eager" decoding="async" onError={event => { const image = event.currentTarget; if(item.backdrop && !image.dataset.fallbackTried) { image.dataset.fallbackTried = 'true'; image.src = item.backdrop; } else { image.hidden = true; image.closest('figure')?.setAttribute('hidden',''); } }}/></figure>}
     <div className="spotlight-index" aria-hidden="true"><span>01</span><i/><span>SPOTLIGHT</span></div>
   </section>;
 }
