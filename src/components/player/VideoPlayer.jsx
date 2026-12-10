@@ -8,6 +8,7 @@ import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import Hls from "hls.js";
 import { useBingeo } from "../../context/BingeoContext";
 
 function formatTime(time) {
@@ -33,6 +34,8 @@ export default function VideoPlayer() {
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
+  const [source, setSource] = useState("");
+  const [sourceLoading, setSourceLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const toggleFullscreen = useCallback(async () => {
     try {
@@ -125,9 +128,37 @@ export default function VideoPlayer() {
     setSettingsOpen(false);
   }, [playing?.id]);
 
+  useEffect(() => {
+    if (!playing?.id) return;
+    let active = true;
+    setSource("");
+    setSourceLoading(true);
+    fetch(`/api/playback/${playing.id}`)
+      .then((response) => { if (!response.ok) throw new Error("Playback unavailable"); return response.json(); })
+      .then((data) => { if (active) setSource(data.videoSrc || ""); })
+      .catch(() => { if (active) setPlaybackError(true); })
+      .finally(() => { if (active) setSourceLoading(false); });
+    return () => { active = false; };
+  }, [playing?.id]);
+
+  const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
+  useEffect(() => {
+    if (!source || !isHls || !videoRef.current) return;
+    const video = videoRef.current;
+    if (Hls.isSupported()) {
+      const hls = new Hls();
+      hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
+      hls.loadSource(source);
+      hls.attachMedia(video);
+      return () => hls.destroy();
+    }
+    if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
+    else setPlaybackError(true);
+    return () => { video.removeAttribute("src"); video.load(); };
+  }, [source, isHls]);
+
   if (!playing) return null;
 
-  const source = playing.videoSrc;
   const close = () => {
     setPlaying(null);
     navigate(location.state?.from || "/Home");
@@ -166,7 +197,7 @@ export default function VideoPlayer() {
       {source ? (
         <video
           ref={videoRef}
-          src={source}
+          src={isHls ? undefined : source}
           className="player-video"
           autoPlay
           playsInline
@@ -213,7 +244,7 @@ export default function VideoPlayer() {
         </div>
       </header>
 
-      {!source && (
+      {!source && !sourceLoading && (
         <section className="player-unavailable" aria-live="polite">
           <CircleAlert size={24} strokeWidth={1.5} />
           <h2>Playback is unavailable</h2>

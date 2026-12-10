@@ -74,6 +74,10 @@ export const parseContent = (body) => {
 const publicContent = (item) => ({ id: item.id, title: item.title, type: item.type, meta: item.meta,
   description: item.description, genre: item.genre, image: item.image, videoSrc: item.videoSrc,
   published: item.published, showOnHome: item.showOnHome });
+const catalogContent = (item) => {
+  const { videoSrc, ...details } = publicContent(item);
+  return details;
+};
 
 export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
@@ -125,7 +129,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       if (path === "/catalog" && method === "GET") {
         const titles = await content.find({ published: true }).sort({ id: 1 }).toArray();
         const settings = await database.collection("settings").findOne({ _id: "catalog" });
-        return send(res, 200, { titles: titles.map(publicContent), featuredId: settings?.featuredId || null });
+        return send(res, 200, { titles: titles.map(catalogContent), featuredId: settings?.featuredId || null });
       }
       const token = req.headers.cookie?.split("; ").find((item) => item.startsWith(`${cookieName}=`))?.split("=")[1];
       const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: new Date() } });
@@ -159,6 +163,12 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         return send(res, 200, { ok: true });
       }
       if (!user) return send(res, 401, { error: "Sign in required" });
+      if (path.startsWith("/playback/") && method === "GET") {
+        const id = Number(path.slice("/playback/".length));
+        if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
+        const item = await content.findOne({ id, published: true }, { projection: { videoSrc: 1 } });
+        return item ? send(res, 200, { videoSrc: item.videoSrc || "" }) : send(res, 404, { error: "Title not found" });
+      }
       if (path.startsWith("/admin/") && user.role !== "admin") return send(res, 403, { error: "Admin access required" });
       if (path === "/admin/content" && method === "GET") {
         return send(res, 200, { titles: (await content.find({}).sort({ id: 1 }).toArray()).map(publicContent),
