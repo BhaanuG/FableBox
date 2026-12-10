@@ -8,9 +8,10 @@ Rotate the MongoDB password that was shared in chat before a public deployment. 
 
 ## 2. Configure Vercel
 
-Import the Bingeo GitHub repository as a Vite project. Set the build command to `npm run build` and output directory to `dist`. Copy `.env.example` to a private `.env` file, replace every placeholder, then import that file in Vercel's Environment Variables screen for Production and Preview. Vercel stores these values as project environment variables; it does not read the ignored local `.env` file from GitHub. Redeploy after changing them. The file contains these three server-side values:
+Import the Bingeo GitHub repository as a Vite project. Set the build command to `npm run build` and output directory to `dist`. Copy `.env.example` to a private `.env` file, replace every placeholder, then import that file in Vercel's Environment Variables screen for Production and Preview. Vercel stores these values as project environment variables; it does not read the ignored local `.env` file from GitHub. Redeploy after changing them. The file contains these server-side values:
 
 - `MONGODB_URI`: the Atlas connection string for IStrem.
+- `MONGODB_DB`: `bingeo`, the existing database name. This is optional because the API defaults to `bingeo`.
 - `BLOMP_ACCESS_KEY_ID`: the Blomp S3 access key.
 - `BLOMP_SECRET_ACCESS_KEY`: the Blomp S3 secret key.
 
