@@ -4,10 +4,10 @@ import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaWatchPath } from "../../utils/mediaRoutes";
+import { startWatch } from "../../utils/mediaRoutes";
 
 export default function HeroSection({ item: heroTitle }) {
-  const { playTitle, openOverview, myList, toggleList } = useBingeo();
+  const { showToast, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const metadata = heroTitle.meta.split("•").map((item) => item.trim());
@@ -37,8 +37,7 @@ export default function HeroSection({ item: heroTitle }) {
           <button
             className="primary-btn"
             onClick={() => {
-              playTitle(heroTitle);
-              navigate(mediaWatchPath(heroTitle), { state: { from: location.pathname } });
+              startWatch(heroTitle, navigate, location.pathname, showToast);
             }}
           >
             <Play size={19} fill="currentColor" /> Play Now

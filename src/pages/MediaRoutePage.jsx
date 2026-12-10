@@ -2,19 +2,19 @@ import ArrowLeft from "lucide-react/icons/arrow-left";
 import Check from "lucide-react/icons/check";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ContentRail from "../components/movie/ContentRail";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { getMediaBySlug, mediaWatchPath } from "../utils/mediaRoutes";
+import { getMediaBySlug, startWatch } from "../utils/mediaRoutes";
 
-export default function MediaRoutePage({ mode }) {
+export default function MediaRoutePage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { playTitle, setPlaying, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
+  const { setPlaying, showToast, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
   const item = getMediaBySlug(slug || "", allTitles);
   const episodes = item?.type === "Series" ? [...(item.episodes || [])].sort((a, b) => a.season - b.season || a.number - b.number) : [];
   const savedEpisode = watchProgress[item?.id]?.episodeKey;
@@ -31,11 +31,10 @@ export default function MediaRoutePage({ mode }) {
       return;
     }
 
-    if (mode === "watch") setPlaying(requestedEpisode ? { ...item, episode: requestedEpisode } : item);
-    else setPlaying(null);
-  }, [item?.id, requestedEpisode?.season, requestedEpisode?.number, catalogLoading, mode, navigate, setPlaying]);
+    setPlaying(null);
+  }, [item?.id, catalogLoading, navigate, setPlaying]);
 
-  if (mode === "watch" || !item) return null;
+  if (!item) return null;
 
   const metadata = item.meta.split("•").map((part) => part.trim());
   const isSeries = item.type === "Series";
@@ -80,8 +79,7 @@ export default function MediaRoutePage({ mode }) {
               <button
                 className="primary-btn"
                 onClick={() => {
-                  playTitle(requestedEpisode ? { ...item, episode: requestedEpisode } : item);
-                  navigate(mediaWatchPath(item, requestedEpisode), { state: { from: location.pathname } });
+                  startWatch(requestedEpisode ? { ...item, episode: requestedEpisode } : item, navigate, location.pathname, showToast);
                 }}
               >
                 <Play size={18} fill="currentColor" />
@@ -125,8 +123,7 @@ export default function MediaRoutePage({ mode }) {
         {isSeries && episodes.length > 0 && <section className="media-episodes" aria-labelledby="media-episodes-title">
           <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
           {episodes.map((episode) => <button type="button" key={`${episode.season}:${episode.number}`} className="media-episode" onClick={() => {
-            playTitle({ ...item, episode });
-            navigate(mediaWatchPath(item, episode), { state: { from: location.pathname } });
+            startWatch({ ...item, episode }, navigate, location.pathname, showToast);
           }}>
             <img src={episode.image || item.image} alt="" loading="lazy" />
             <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b>{episode.description && <span>{episode.description}</span>}</span>
@@ -150,9 +147,27 @@ export default function MediaRoutePage({ mode }) {
 }
 
 export function MovieRoutePage() {
-  return <MediaRoutePage mode="details" />;
+  return <MediaRoutePage />;
 }
 
 export function WatchRoutePage() {
-  return <MediaRoutePage mode="watch" />;
+  const { slug: code } = useParams();
+  const { allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
+  const redeemed = useRef(null);
+  const [error, setError] = useState("");
+  useDocumentTitle("Watching | Bingeo");
+  useEffect(() => {
+    if (catalogLoading || redeemed.current === code) return;
+    redeemed.current = code;
+    setPlaying(null);
+    fetch(`/api/watch-tickets/${encodeURIComponent(code)}`, { method: "POST" })
+      .then((response) => { if (!response.ok) throw new Error("This watch link expired or was already used."); return response.json(); })
+      .then((data) => {
+        const item = allTitles.find((entry) => entry.id === data.id);
+        if (!item) throw new Error("This title is no longer available.");
+        playTitle({ ...item, episode: data.episode, playbackSource: data.videoSrc });
+      })
+      .catch((cause) => setError(cause.message));
+  }, [code, catalogLoading, allTitles, playTitle, setPlaying]);
+  return error ? <main className="media-detail-page"><div className="media-detail-shell"><h1>Playback unavailable</h1><p>{error}</p><a href="/Home">Back to Home</a></div></main> : null;
 }

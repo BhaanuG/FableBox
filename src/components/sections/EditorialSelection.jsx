@@ -4,14 +4,14 @@ import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaWatchPath } from "../../utils/mediaRoutes";
+import { startWatch } from "../../utils/mediaRoutes";
 
 function yearOf(item) {
   return item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || "";
 }
 
 export default function EditorialSelection({ feature, selections, title, note }) {
-  const { playTitle, openOverview, myList, toggleList } = useBingeo();
+  const { showToast, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSaved = myList.includes(feature.id);
@@ -49,8 +49,7 @@ export default function EditorialSelection({ feature, selections, title, note })
               <button
                 className="editorial-play"
                 onClick={() => {
-                  playTitle(feature);
-                  navigate(mediaWatchPath(feature), { state: { from: location.pathname } });
+                  startWatch(feature, navigate, location.pathname, showToast);
                 }}
               >
                 <Play size={14} fill="currentColor" /> Play

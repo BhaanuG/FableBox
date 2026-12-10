@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { mediaWatchPath } from "../utils/mediaRoutes";
+import { startWatch } from "../utils/mediaRoutes";
 
 const formatViewedAt = (timestamp) => {
   if (!timestamp) return "Recently played";
@@ -18,7 +18,7 @@ export default function HistoryPage() {
   useDocumentTitle("Watch History | Bingeo");
   const navigate = useNavigate();
   const location = useLocation();
-  const { playTitle, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =
+  const { showToast, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =
     useBingeo();
   const [filter, setFilter] = useState("All");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -40,10 +40,8 @@ export default function HistoryPage() {
     if (filter === "In Progress") return !completed;
     return true;
   });
-  const routeState = { state: { from: location.pathname } };
   const startTitle = (item) => {
-    playTitle(item);
-    navigate(mediaWatchPath(item), routeState);
+    startWatch(item, navigate, location.pathname, showToast);
   };
   const isSeries = (item) => item.type === "Series";
 

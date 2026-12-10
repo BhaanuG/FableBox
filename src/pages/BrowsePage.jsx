@@ -8,14 +8,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { mediaWatchPath } from "../utils/mediaRoutes";
+import { startWatch } from "../utils/mediaRoutes";
 
 export default function BrowsePage({ type }) {
   useDocumentTitle(`${type} | Bingeo`);
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");
-  const { playTitle, openOverview, myList, toggleList, movieTitles, seriesTitles } = useBingeo();
+  const { showToast, openOverview, myList, toggleList, movieTitles, seriesTitles } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSeries = type === "Series";
@@ -42,13 +42,11 @@ export default function BrowsePage({ type }) {
     ? filteredTitles.filter((item) => item.id !== featured.id)
     : filteredTitles;
   const featuredIsSaved = featured ? myList.includes(featured.id) : false;
-  const routeState = { state: { from: location.pathname } };
   const openDetails = (item) => {
     openOverview(item);
   };
   const startTitle = (item) => {
-    playTitle(item);
-    navigate(mediaWatchPath(item), routeState);
+    startWatch(item, navigate, location.pathname, showToast);
   };
   const TitleCard = isSeries ? SeriesCard : PosterCard;
 

@@ -6,14 +6,13 @@ import X from "lucide-react/icons/x";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaDetailsPath, mediaWatchPath } from "../../utils/mediaRoutes";
+import { mediaDetailsPath, startWatch } from "../../utils/mediaRoutes";
 
 export default function OverviewModal() {
   const {
     overviewItem,
     openOverview,
     closeOverview,
-    playTitle,
     myList,
     toggleList,
     watchProgress,
@@ -55,8 +54,7 @@ export default function OverviewModal() {
   const handlePlay = () => {
     const target = overviewItem;
     closeOverview();
-    playTitle(target);
-    navigate(mediaWatchPath(target), { state: { from: location.pathname } });
+    startWatch(target, navigate, location.pathname, showToast);
   };
 
   return (

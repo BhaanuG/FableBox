@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { catalogContent, hashPassword, parseContent, readBody, verifyPassword } from "./api.js";
+import { catalogContent, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
+
+test("watch codes use 12 alphanumeric characters and differ across requests", () => {
+  const codes = Array.from({ length: 1000 }, newWatchCode);
+  assert.equal(new Set(codes).size, codes.length);
+  assert.ok(codes.every((code) => /^[A-Za-z0-9]{12}$/.test(code)));
+});
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",
   image: "https://example.com/poster.jpg", videoSrc: "", published: true, showOnHome: true };

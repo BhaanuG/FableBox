@@ -1,8 +1,10 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { MongoClient, ObjectId } from "mongodb";
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const attempts = new Map();
+const watchAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+export const newWatchCode = () => Array.from({ length: 12 }, () => watchAlphabet[randomInt(watchAlphabet.length)]).join("");
 
 export const hashPassword = (password) => {
   const salt = randomBytes(16);
@@ -18,7 +20,7 @@ export const verifyPassword = (password, stored) => {
 };
 
 const send = (res, status, body) => {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   res.end(JSON.stringify(body));
 };
 
@@ -124,6 +126,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("content").createIndex({ id: 1 }, { unique: true }),
+        database.collection("watchTickets").createIndex({ codeHash: 1 }, { unique: true }),
+        database.collection("watchTickets").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       ]);
     }
     return database;
@@ -181,20 +185,45 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         return send(res, 200, { ok: true });
       }
       if (!user) return send(res, 401, { error: "Sign in required" });
-      if (path.startsWith("/playback/") && method === "GET") {
-        const id = Number(path.slice("/playback/".length));
+      if (path === "/watch-tickets" && method === "POST") {
+        const body = await readBody(req);
+        const id = body?.id;
         if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
         const item = await content.findOne({ id, published: true }, { projection: { type: 1, videoSrc: 1, episodes: 1 } });
         if (!item) return send(res, 404, { error: "Title not found" });
+        let episode = null;
         if (item.type === "Series") {
           const episodes = seriesEpisodes(item);
-          const params = new URL(req.url, "http://localhost").searchParams;
-          const season = params.has("season") ? Number(params.get("season")) : episodes[0]?.season;
-          const number = params.has("episode") ? Number(params.get("episode")) : episodes[0]?.number;
-          const episode = episodes.find((entry) => entry.season === season && entry.number === number);
-          return episode ? send(res, 200, { videoSrc: episode.videoSrc || "", episode: { season, number, title: episode.title } }) : send(res, 404, { error: "Episode not found" });
+          const season = body.episode?.season ?? episodes[0]?.season;
+          const number = body.episode?.number ?? episodes[0]?.number;
+          if (!Number.isSafeInteger(season) || !Number.isSafeInteger(number)) return send(res, 400, { error: "Invalid episode" });
+          episode = episodes.find((entry) => entry.season === season && entry.number === number);
+          if (!episode) return send(res, 404, { error: "Episode not found" });
+        } else if (body.episode !== undefined) return send(res, 400, { error: "Invalid episode" });
+        const code = newWatchCode();
+        await database.collection("watchTickets").insertOne({
+          codeHash: createHash("sha256").update(code).digest("hex"), userId: user._id, sessionId: session._id,
+          id, episode: episode ? { season: episode.season, number: episode.number } : null,
+          expiresAt: new Date(Date.now() + 60000),
+        });
+        return send(res, 201, { code });
+      }
+      if (path.startsWith("/watch-tickets/") && method === "POST") {
+        const code = path.slice("/watch-tickets/".length);
+        if (!/^[A-Za-z0-9]{12}$/.test(code)) return send(res, 404, { error: "Watch link unavailable" });
+        const ticket = await database.collection("watchTickets").findOneAndDelete({
+          codeHash: createHash("sha256").update(code).digest("hex"), userId: user._id, sessionId: session._id,
+          expiresAt: { $gt: new Date() },
+        });
+        if (!ticket) return send(res, 404, { error: "Watch link expired or already used" });
+        const item = await content.findOne({ id: ticket.id, published: true }, { projection: { type: 1, videoSrc: 1, episodes: 1 } });
+        if (!item) return send(res, 404, { error: "Title not found" });
+        if (ticket.episode) {
+          const episode = seriesEpisodes(item).find((entry) => entry.season === ticket.episode.season && entry.number === ticket.episode.number);
+          if (!episode) return send(res, 404, { error: "Episode not found" });
+          return send(res, 200, { id: ticket.id, videoSrc: episode.videoSrc || "", episode: { season: episode.season, number: episode.number, title: episode.title } });
         }
-        return send(res, 200, { videoSrc: item.videoSrc || "" });
+        return send(res, 200, { id: ticket.id, videoSrc: item.videoSrc || "" });
       }
       if (path.startsWith("/admin/") && user.role !== "admin") return send(res, 403, { error: "Admin access required" });
       if (path === "/admin/content" && method === "GET") {

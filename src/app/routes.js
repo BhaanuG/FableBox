@@ -66,12 +66,6 @@ export const router = createBrowserRouter([
             }),
           },
           {
-            path: "Watch/:slug",
-            lazy: async () => ({
-              Component: (await import("../pages/MediaRoutePage")).WatchRoutePage,
-            }),
-          },
-          {
             path: "*",
             lazy: async () => ({ Component: (await import("../pages/NotFoundPage")).default }),
           },

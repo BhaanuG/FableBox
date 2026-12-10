@@ -21,6 +21,6 @@ createServer((req, res) => {
     return;
   }
   const file = existsSync(target) && statSync(target).isFile() ? target : path.join(root, "index.html");
-  res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": file.endsWith("index.html") ? "no-cache" : "public, max-age=86400" });
+  res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": file.endsWith("index.html") ? "no-cache" : "public, max-age=86400", "Referrer-Policy": "no-referrer" });
   createReadStream(file).pipe(res);
 }).listen(Number(process.env.PORT || 3000), () => console.log("Bingeo server ready"));

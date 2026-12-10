@@ -17,7 +17,20 @@ export function mediaDetailsPath(item) {
   return `/Movie/${item.id}-${titleToSlug(item.title)}`
 }
 
-export function mediaWatchPath(item, episode) {
-  const path = `/Play/${item.id}-${titleToSlug(item.title)}`
-  return episode ? `${path}?season=${episode.season}&episode=${episode.number}` : path
+export function mediaWatchPath(code) {
+  return `/Play/${code}`
+}
+
+export async function startWatch(item, navigate, from, showToast) {
+  try {
+    const response = await fetch('/api/watch-tickets', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: item.id, ...(item.episode ? { episode: { season: item.episode.season, number: item.episode.number } } : {}) }),
+    })
+    if (!response.ok) throw new Error('Could not start playback.')
+    const { code } = await response.json()
+    navigate(mediaWatchPath(code), { state: { from } })
+  } catch {
+    showToast('Could not start playback. Try again.')
+  }
 }

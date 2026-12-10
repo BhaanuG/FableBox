@@ -128,19 +128,9 @@ export default function VideoPlayer() {
   }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
 
   useEffect(() => {
-    if (!playing?.id) return;
-    let active = true;
-    setSource("");
-    setSourceLoading(true);
-    const episode = playing.episode;
-    const path = episode ? `/api/playback/${playing.id}?season=${episode.season}&episode=${episode.number}` : `/api/playback/${playing.id}`;
-    fetch(path)
-      .then((response) => { if (!response.ok) throw new Error("Playback unavailable"); return response.json(); })
-      .then((data) => { if (active) setSource(data.videoSrc || ""); })
-      .catch(() => { if (active) setPlaybackError(true); })
-      .finally(() => { if (active) setSourceLoading(false); });
-    return () => { active = false; };
-  }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
+    setSource(playing?.playbackSource || "");
+    setSourceLoading(false);
+  }, [playing?.playbackSource]);
 
   const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
   useEffect(() => {
