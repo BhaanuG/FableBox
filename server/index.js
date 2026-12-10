@@ -14,8 +14,10 @@ createServer((req, res) => {
     req.url = req.url.slice(4);
     return api(req, res);
   }
-  const pathname = new URL(req.url, "http://localhost").pathname;
-  const target = path.resolve(root, `.${decodeURIComponent(pathname)}`);
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
+  catch { res.writeHead(400).end(); return; }
+  const target = path.resolve(root, `.${pathname}`);
   if (!target.startsWith(`${root}${path.sep}`) && target !== root) {
     res.writeHead(403).end();
     return;
