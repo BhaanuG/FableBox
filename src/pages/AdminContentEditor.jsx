@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useBingeo } from "../context/BingeoContext";
+import AdminMediaUpload from "./AdminMediaUpload";
 
 const empty = { title: "", type: "Movie", meta: "", description: "", genre: "", image: "", videoSrc: "", episodes: [], published: false, showOnHome: false };
 
@@ -15,11 +16,13 @@ export default function AdminContentEditor() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [uploads, setUploads] = useState([]);
   const filtered = useMemo(() => items.filter((item) =>
     (type === "All" || item.type === type) && item.title.toLowerCase().includes(query.trim().toLowerCase()),
   ), [items, query, type]);
   const selected = items.find((item) => item.id === selectedId);
   const changed = JSON.stringify(form) !== JSON.stringify(selected || empty);
+  const uploadDisabled = !selected || changed || busy;
 
   const load = async (preferredId) => {
     const response = await fetch("/api/admin/content");
@@ -46,6 +49,21 @@ export default function AdminContentEditor() {
     const timer = window.setInterval(update, 15000);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
+  useEffect(() => {
+    if (!selectedId) { setUploads([]); return; }
+    let active = true;
+    const update = async () => {
+      try {
+        const response = await fetch(`/api/admin/uploads?contentId=${selectedId}`);
+        if (response.ok) { const data = await response.json(); if (active) setUploads(data.uploads); }
+      } catch { /* The next poll retries. */ }
+    };
+    update();
+    const timer = window.setInterval(update, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [selectedId]);
+  const latestUpload = (kind, episode) => uploads.find((upload) => upload.kind === kind &&
+    (!episode || (upload.episode?.season === episode.season && upload.episode?.number === episode.number)));
 
   const choose = (item) => {
     if (changed && !window.confirm("Discard unsaved edits?")) return;
@@ -114,8 +132,12 @@ export default function AdminContentEditor() {
           <label>Type<select value={form.type} onChange={(event) => changeType(event.target.value)}><option>Movie</option><option>Series</option></select></label>
           <label>{form.type === "Series" ? "Release and seasons" : "Release and runtime"}<input required maxLength={60} placeholder={form.type === "Series" ? "2026 • 2 seasons" : "2026 • 2h 10m"} value={form.meta} onChange={(event) => setForm({ ...form, meta: event.target.value })} /></label>
           <label>Description<textarea rows={4} maxLength={1000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
-          <label>Poster or backdrop URL<input type="url" maxLength={2048} placeholder="https://..." value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} /></label>
-          {form.type === "Movie" ? <label>Movie video URL<input type="url" maxLength={2048} placeholder="https://..." value={form.videoSrc} onChange={(event) => setForm({ ...form, videoSrc: event.target.value })} /></label> :
+          <label>Poster or backdrop {form.image.startsWith("/api/media/posters/") ? <input value="Stored privately in Blomp" readOnly /> :
+            <input type="url" maxLength={2048} placeholder="https://..." value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} />}</label>
+          <p className="admin-media-help">Save this title before uploading. Save any edits first.</p>
+          {selected && <AdminMediaUpload key={`${selected.id}-poster`} title={selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
+            onReady={async () => { await load(selected.id); await refreshCatalog(); }} />}
+          {form.type === "Movie" ? <p className="admin-media-help">{form.videoSrc.startsWith("bingeo:video:") ? "Movie video is stored privately in Blomp." : form.videoSrc ? "This external video must be reuploaded for private playback." : "Upload the movie file after saving this title."}</p> :
           <section className="admin-episodes" aria-labelledby="admin-episodes-title">
             <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Episodes</h3><p>Add each episode with its season, number, details, and video source.</p></div><button type="button" onClick={addEpisode}>Add episode</button></div>
             {form.episodes.length ? form.episodes.map((episode, index) => <fieldset className="admin-episode" key={index}>
@@ -126,10 +148,14 @@ export default function AdminContentEditor() {
                 <label className="admin-episode-wide">Episode title<input required maxLength={100} value={episode.title} onChange={(event) => updateEpisode(index, "title", event.target.value)} /></label>
                 <label className="admin-episode-wide">Description<textarea rows={2} maxLength={1000} value={episode.description} onChange={(event) => updateEpisode(index, "description", event.target.value)} /></label>
                 <label className="admin-episode-wide">Episode image URL<input type="url" maxLength={2048} placeholder="https://..." value={episode.image} onChange={(event) => updateEpisode(index, "image", event.target.value)} /></label>
-                <label className="admin-episode-wide">Episode video URL<input type="url" maxLength={2048} placeholder="https://..." value={episode.videoSrc} onChange={(event) => updateEpisode(index, "videoSrc", event.target.value)} /></label>
+                <p className="admin-media-help">{episode.videoSrc.startsWith("bingeo:video:") ? "Episode video is stored privately in Blomp." : episode.videoSrc ? "This external video must be reuploaded for private playback." : "Upload this episode after saving it."}</p>
+                {selected && <AdminMediaUpload key={`${selected.id}-${episode.season}-${episode.number}`} title={selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
+                  onReady={async () => { await load(selected.id); await refreshCatalog(); }} />}
               </div><button className="admin-episode-remove" type="button" onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
             </fieldset>) : <p className="admin-message">No episodes yet.</p>}
           </section>}
+          {form.type === "Movie" && selected && <AdminMediaUpload key={`${selected.id}-video`} title={selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
+            onReady={async () => { await load(selected.id); await refreshCatalog(); }} />}
           <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /> Publish to viewers</label>
           <label className="admin-cms-check"><input type="checkbox" checked={form.showOnHome} onChange={(event) => setForm({ ...form, showOnHome: event.target.checked })} /> Show in Home rows</label>
           <div className="admin-cms-form-actions"><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button>{selected && <button type="button" disabled={busy || !selected.published || !selected.showOnHome || featuredId === selected.id} onClick={feature}>{featuredId === selected.id ? "Featured on Home" : "Set as Home feature"}</button>}{selected && <button type="button" disabled={busy} onClick={remove}>Delete title</button>}</div>

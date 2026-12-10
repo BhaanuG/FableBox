@@ -35,3 +35,5 @@ logs/
 /.npm-cache/
 /.preview.cjs
 /.localize.cjs
+/worker-data/
+/worker-secrets/

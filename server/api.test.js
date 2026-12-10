@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { catalogContent, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
+import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
+import { isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 
 test("watch codes use 12 alphanumeric characters and differ across requests", () => {
   const codes = Array.from({ length: 1000 }, newWatchCode);
@@ -18,6 +19,23 @@ test("published content requires a valid image URL", () => {
   assert.equal(parseContent({ ...title, type: "Other" }), null);
   assert.equal(parseContent(title)?.title, "Example");
   assert.equal(parseContent({ ...title, image: "", published: false })?.published, false);
+});
+
+test("private media references accept only fixed UUID paths", () => {
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  assert.equal(isMediaRef(`bingeo:video:${id}`), true);
+  assert.equal(isPosterPath(`/api/media/posters/${id}`), true);
+  assert.equal(isMediaRef("bingeo:video:../../secret"), false);
+  assert.equal(isPosterPath("/api/media/posters/../secret"), false);
+  assert.equal(parseContent({ ...title, image: `/api/media/posters/${id}`, videoSrc: `bingeo:video:${id}` })?.videoSrc, `bingeo:video:${id}`);
+});
+
+test("HLS playlists stay on the authenticated stream route", () => {
+  const token = "a".repeat(64);
+  assert.match(rewritePlaylist("#EXTM3U\nv480/index.m3u8", token, "index.m3u8"), /\/api\/streams\/a{64}\/v480\/index\.m3u8/);
+  assert.match(rewritePlaylist("#EXTM3U\nseg_00000.ts", token, "v480/index.m3u8"), /\/api\/streams\/a{64}\/v480\/seg_00000\.ts/);
+  assert.throws(() => rewritePlaylist("https://example.com/video.ts", token, "v480/index.m3u8"));
+  assert.throws(() => rewritePlaylist('#EXT-X-KEY:URI="https://example.com/key"', token, "v480/index.m3u8"));
 });
 
 test("series episodes are validated and playback URLs stay out of the catalog", () => {
@@ -47,4 +65,25 @@ test("request bodies work in both Vercel and Node without bypassing the size lim
   assert.deepEqual(await readBody({ async *[Symbol.asyncIterator]() { yield '{"displayName":"User"}'; } }), { displayName: "User" });
   await assert.rejects(readBody({ body: { value: "x".repeat(65536) } }), { status: 413 });
   assert.equal((await readBody({ body: { value: "x".repeat(65536) } }, 1048576)).value.length, 65536);
+});
+
+test("catalog and upload routes enforce server-side account roles", async () => {
+  let account = null;
+  const collections = {
+    sessions: { async findOne() { return account ? { _id: "session", userId: "user" } : null; } },
+    users: { async findOne() { return account; } },
+  };
+  const client = { async connect() {}, db() { return { collection(name) { return {
+    async createIndex() {}, ...(collections[name] || {}),
+  }; } }; } };
+  const api = createApi({ MONGODB_URI: "mongodb://unused" }, client);
+  const call = async (url, method = "GET") => {
+    let status;
+    const response = { writeHead(code) { status = code; }, end() {} };
+    await api({ url, method, headers: { host: "bingeo.test", origin: "https://bingeo.test", cookie: "bingeo_session=example" } }, response);
+    return status;
+  };
+  assert.equal(await call("/catalog"), 401);
+  account = { _id: { toString: () => "user" }, role: "user" };
+  assert.equal(await call("/admin/uploads", "POST"), 403);
 });

@@ -1,0 +1,181 @@
+import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListPartsCommand, PutObjectCommand, UploadPartCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { bucket, chunkSize, maxPosterSize, maxVideoSize, storage } from "./storage.js";
+
+const mediaRef = (id) => `bingeo:video:${id}`;
+const posterPath = (id) => `/api/media/posters/${id}`;
+const mediaId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const streamToken = /^[0-9a-f]{64}$/;
+const maxDeliveryBytes = 4_000_000;
+
+async function smallObject(object) {
+  if ((object.ContentLength || 0) > maxDeliveryBytes) return null;
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of object.Body) {
+    length += chunk.length;
+    if (length > maxDeliveryBytes) { object.Body.destroy?.(); return null; }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, length);
+}
+
+export function rewritePlaylist(playlist, token, name) {
+  const prefix = `/api/streams/${token}/`;
+  const folder = name.includes("/") ? name.split("/")[0] + "/" : "";
+  return playlist.split(/\r?\n/).map((line) => {
+    if (!line) return line;
+    if (line.startsWith("#")) { if (/URI\s*=/.test(line)) throw new Error("Invalid stored playlist"); return line; }
+    if (name === "index.m3u8" ? !/^(?:v720|v480)\/index\.m3u8$/.test(line) : !/^seg_\d{5}\.ts$/.test(line))
+      throw new Error("Invalid stored playlist");
+    return prefix + folder + line;
+  }).join("\n");
+}
+
+export function isMediaRef(value) { return typeof value === "string" && mediaId.test(value.slice(13)) && value.startsWith("bingeo:video:"); }
+export function isPosterPath(value) { return typeof value === "string" && value.startsWith("/api/media/posters/") && mediaId.test(value.slice(19)); }
+
+export async function createStream(database, user, session, source, contentId, episode) {
+  if (!source) return null;
+  if (!isMediaRef(source)) return null;
+  const upload = await database.collection("uploads").findOne({ _id: source.slice(13), kind: "video", status: "ready", contentId, episode: episode || null });
+  if (!upload) return null;
+  const token = randomBytes(32).toString("hex");
+  await database.collection("streams").insertOne({
+    tokenHash: createHash("sha256").update(token).digest("hex"), userId: user._id, sessionId: session._id,
+    uploadId: upload._id, contentId: upload.contentId, episode: upload.episode,
+    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000),
+  });
+  return { videoSrc: `/api/streams/${token}/index.m3u8` };
+}
+
+export async function handleMedia(req, res, { database, user, session, content, path, method, send, readBody }) {
+  const uploads = database.collection("uploads");
+  if (path === "/admin/uploads" && method === "GET") {
+    const contentId = Number(new URL(req.url, "http://localhost").searchParams.get("contentId"));
+    if (!Number.isSafeInteger(contentId) || contentId < 1) return send(res, 400, { error: "Invalid title" });
+    const jobs = await uploads.find({ contentId }).sort({ createdAt: -1 }).limit(30).toArray();
+    return send(res, 200, { uploads: jobs.map(({ _id, kind, episode, status, error, createdAt }) => ({ id: _id, kind, episode, status, error, createdAt })) });
+  }
+  if (path === "/admin/uploads" && method === "POST") {
+    const body = await readBody(req);
+    const { kind, contentId, size, mime } = body || {};
+    if (!Number.isSafeInteger(contentId) || contentId < 1 || !Number.isSafeInteger(size) || size < 1 ||
+      !["poster", "video"].includes(kind) || size > (kind === "poster" ? maxPosterSize : maxVideoSize)) return send(res, 400, { error: "Invalid upload" });
+    const allowedPosters = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+    if (kind === "poster" ? !allowedPosters[mime] : !["video/mp4", "video/quicktime", "video/x-matroska"].includes(mime)) return send(res, 400, { error: "Unsupported file type" });
+    const title = await content.findOne({ id: contentId });
+    if (!title) return send(res, 404, { error: "Title not found" });
+    let episode = null;
+    if (kind === "video" && title.type === "Series") {
+      const { season, number } = body.episode || {};
+      if (!Number.isSafeInteger(season) || !Number.isSafeInteger(number)) return send(res, 400, { error: "Choose an episode" });
+      episode = title.episodes?.find((entry) => entry.season === season && entry.number === number);
+      if (!episode) return send(res, 404, { error: "Episode not found" });
+      episode = { season, number };
+    } else if (body.episode !== undefined) return send(res, 400, { error: "Invalid episode" });
+    const id = randomUUID();
+    const key = kind === "poster" ? `posters/${id}.${allowedPosters[mime]}` : `sources/${id}`;
+    const client = storage();
+    const record = { _id: id, kind, contentId, episode, size, mime, key, status: "uploading", createdAt: new Date() };
+    if (kind === "poster") {
+      await uploads.insertOne(record);
+      const url = await getSignedUrl(client, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: mime, ContentLength: size }), { expiresIn: 300 });
+      return send(res, 201, { id, url, chunkSize: size });
+    }
+    const started = await client.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: mime }));
+    record.multipartId = started.UploadId;
+    try { await uploads.insertOne(record); }
+    catch (error) { await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: started.UploadId })); throw error; }
+    return send(res, 201, { id, chunkSize });
+  }
+  const partMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})\/parts$/i);
+  if (partMatch && method === "POST" && mediaId.test(partMatch[1])) {
+    const upload = await uploads.findOne({ _id: partMatch[1], kind: "video", status: "uploading" });
+    if (!upload) return send(res, 404, { error: "Upload not found" });
+    const { start, count } = await readBody(req);
+    if (!Number.isSafeInteger(start) || start < 1 || !Number.isSafeInteger(count) || count < 1 || count > 8 ||
+      start + count - 1 > Math.ceil(upload.size / chunkSize)) return send(res, 400, { error: "Invalid parts" });
+    const parts = await Promise.all(Array.from({ length: count }, async (_, index) => ({
+      number: start + index,
+      url: await getSignedUrl(storage(), new UploadPartCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumber: start + index,
+        ContentLength: Math.min(chunkSize, upload.size - (start + index - 1) * chunkSize) }), { expiresIn: 300 }),
+    })));
+    return send(res, 200, { parts });
+  }
+  const cancelMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})$/i);
+  if (cancelMatch && method === "DELETE" && mediaId.test(cancelMatch[1])) {
+    const upload = await uploads.findOne({ _id: cancelMatch[1], status: "uploading" });
+    if (!upload) return send(res, 404, { error: "Upload not found" });
+    if (upload.kind === "video") await storage().send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId }));
+    else await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
+    await uploads.deleteOne({ _id: upload._id, status: "uploading" });
+    return send(res, 200, { ok: true });
+  }
+  const completeMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})\/complete$/i);
+  if (completeMatch && method === "POST" && mediaId.test(completeMatch[1])) {
+    const upload = await uploads.findOne({ _id: completeMatch[1], status: "uploading" });
+    if (!upload) return send(res, 404, { error: "Upload not found" });
+    const client = storage();
+    if (upload.kind === "video") {
+      const parts = [];
+      let marker;
+      do {
+        const page = await client.send(new ListPartsCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumberMarker: marker }));
+        parts.push(...(page.Parts || []));
+        marker = page.IsTruncated ? page.NextPartNumberMarker : undefined;
+      } while (marker);
+      if (parts.length !== Math.ceil(upload.size / chunkSize) || parts.some((part, index) => part.PartNumber !== index + 1) ||
+        parts.reduce((total, part) => total + (part.Size || 0), 0) !== upload.size) return send(res, 400, { error: "Upload is incomplete" });
+      await client.send(new CompleteMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId,
+        MultipartUpload: { Parts: parts.map(({ PartNumber, ETag }) => ({ PartNumber, ETag })) } }));
+    }
+    if (upload.kind === "poster") {
+      const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
+      if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });
+      const previous = await content.findOne({ id: upload.contentId });
+      if (!previous) { await uploads.updateOne({ _id: upload._id }, { $set: { status: "deleting" } }); return send(res, 404, { error: "Title not found" }); }
+      await content.updateOne({ id: upload.contentId }, { $set: { image: posterPath(upload._id), updatedAt: new Date() } });
+      await uploads.updateOne({ _id: upload._id }, { $set: { status: "ready", completedAt: new Date() } });
+      if (isPosterPath(previous.image) && previous.image !== posterPath(upload._id))
+        await uploads.updateOne({ _id: previous.image.slice(19), kind: "poster" }, { $set: { status: "deleting" } });
+      return send(res, 200, { image: posterPath(upload._id), status: "ready" });
+    }
+    await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { status: "queued", completedAt: new Date() } });
+    return send(res, 200, { status: "queued" });
+  }
+  const posterMatch = path.match(/^\/media\/posters\/([0-9a-f-]{36})$/i);
+  if (posterMatch && method === "GET" && mediaId.test(posterMatch[1])) {
+    const upload = await uploads.findOne({ _id: posterMatch[1], kind: "poster", status: "ready" });
+    if (!upload || !await content.findOne({ id: upload.contentId, image: posterPath(upload._id), ...(user.role === "admin" ? {} : { published: true }) })) return send(res, 404, { error: "Poster not found" });
+    const url = await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 60 });
+    res.writeHead(302, { Location: url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
+    res.end();
+    return;
+  }
+  const streamMatch = path.match(/^\/streams\/([0-9a-f]{64})\/(index\.m3u8|(?:v720|v480)\/(?:index\.m3u8|seg_\d{5}\.ts))$/);
+  if (streamMatch && method === "GET" && streamToken.test(streamMatch[1])) {
+    const grant = await database.collection("streams").findOne({ tokenHash: createHash("sha256").update(streamMatch[1]).digest("hex"),
+      userId: user._id, sessionId: session._id, expiresAt: { $gt: new Date() } });
+    if (!grant) return send(res, 403, { error: "Stream unavailable" });
+    const upload = await uploads.findOne({ _id: grant.uploadId, kind: "video", status: "ready" });
+    const title = await content.findOne({ id: grant.contentId, published: true });
+    const source = grant.episode ? title?.episodes?.find((entry) => entry.season === grant.episode.season && entry.number === grant.episode.number)?.videoSrc : title?.videoSrc;
+    if (!upload || source !== mediaRef(upload._id)) return send(res, 404, { error: "Stream unavailable" });
+    const name = streamMatch[2];
+    const object = await storage().send(new GetObjectCommand({ Bucket: bucket, Key: `${upload.outputPrefix}/${name}` }));
+    const bytes = await smallObject(object);
+    if (!bytes) return send(res, 502, { error: "Media segment exceeds delivery limit" });
+    if (name.endsWith(".m3u8")) {
+      const playlist = rewritePlaylist(bytes.toString("utf8"), streamMatch[1], name);
+      res.writeHead(200, { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
+      res.end(playlist);
+      return;
+    }
+    res.writeHead(200, { "Content-Type": "video/mp2t", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
+    res.end(bytes);
+    return;
+  }
+  return false;
+}

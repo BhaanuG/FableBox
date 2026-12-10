@@ -4232,3 +4232,10 @@
 .admin-password-form button[type="submit"], .profile-password-form button[type="submit"] { width: fit-content; border-color: #fff; background: #fff; color: #141414; }
 .admin-password-form button:disabled, .profile-password-form button:disabled { opacity: .6; cursor: not-allowed; }
 .profile-password-notice { margin: 0; color: #a9e3b7; font-size: 13px; }
+.admin-media-help { margin: 4px 0; color: #aeb0ae; font-size: 13px; line-height: 1.45; }
+.admin-media-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #d8ddd8; font-size: 13px; }
+.admin-media-upload input[type="file"] { max-width: 100%; min-height: 44px; padding: 9px; border: 1px solid #ffffff30; border-radius: 8px; background: #1f2421; color: #fff; }
+.admin-media-upload input[type="file"]:disabled { opacity: .55; cursor: not-allowed; }
+.admin-media-upload progress { width: min(160px, 100%); height: 8px; accent-color: #b7473d; }
+.admin-media-upload button { min-height: 44px; padding: 0 14px; border-radius: 6px; background: #353a36; color: #fff; }
+.admin-media-upload [role="alert"] { color: #ffb9b9; }
