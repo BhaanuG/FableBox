@@ -4177,16 +4177,27 @@
 .admin-cms-form .admin-cms-check { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 14px; }
 .admin-cms-form .admin-cms-check input { width: 18px; min-height: 18px; height: 18px; accent-color: #e50914; }
 .admin-cms-form-actions button:disabled { opacity: .45; cursor: not-allowed; }
-.admin-create-user { margin-bottom: 18px; padding: 20px; border-radius: 12px; background: #1d1d1d; }
-.admin-create-user h2 { margin: 0 0 4px; font-size: 19px; }
-.admin-create-user p { margin: 0 0 16px; color: #aaa; font-size: 13px; }
-.admin-create-user > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+.admin-head-actions { display: flex; align-items: center; gap: 18px; }
+.admin-head-actions strong { color: #ddd; font-size: 13px; font-weight: 500; }
+.admin-head-actions button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #111; font-weight: 700; cursor: pointer; }
+.admin-create-dialog { width: min(100% - 32px, 520px); max-height: min(90dvh, 680px); margin: auto; padding: 0; border: 1px solid #ffffff2b; border-radius: 16px; background: #202020; color: #fff; box-shadow: 0 24px 80px #000b; }
+.admin-create-dialog::backdrop { background: #000b; backdrop-filter: blur(5px); }
+.admin-create-user { padding: clamp(20px, 5vw, 30px); }
+.admin-create-head { display: flex; justify-content: space-between; gap: 20px; align-items: start; margin-bottom: 22px; }
+.admin-create-user h2 { margin: 0 0 4px; font-size: 24px; }
+.admin-create-user p { margin: 0; color: #aaa; font-size: 13px; }
+.admin-create-user .admin-error { margin-bottom: 16px; color: #fff; }
+.admin-create-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
 .admin-create-user label { display: grid; gap: 6px; color: #bcbcbc; font-size: 12px; }
-.admin-create-user input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #ffffff35; border-radius: 7px; background: #292929; color: #fff; }
-.admin-create-user button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 7px; background: #fff; color: #111; font-weight: 700; }
+.admin-create-user input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid #ffffff35; border-radius: 9px; outline: 0; background: #292929; color: #fff; font-size: 16px; }
+.admin-create-user input:focus { border-color: #fff; }
+.admin-create-user button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #fff; color: #111; font-weight: 700; cursor: pointer; }
+.admin-create-user button:disabled { opacity: .6; cursor: wait; }
+.admin-create-user .admin-create-close { width: 44px; padding: 0; flex: 0 0 44px; background: #343434; color: #fff; font-size: 26px; font-weight: 400; }
+.admin-create-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+.admin-create-actions button:first-child { background: #383838; color: #fff; }
 .admin-account-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 900px) { .admin-create-user > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 500px) { .admin-create-user > div { grid-template-columns: minmax(0, 1fr); } .admin-account-actions { width: 100%; } }
+@media (max-width: 500px) { .admin-head-actions { gap: 10px; } .admin-create-fields { grid-template-columns: minmax(0, 1fr); } .admin-account-actions { width: 100%; } }
 .admin-password-form, .profile-password-form { margin-top: 24px; padding-top: 22px; display: grid; gap: 12px; border-top: 1px solid #ffffff20; }
 .admin-password-form h3, .profile-password-form h3 { margin: 0; color: #fff; font-size: 18px; }
 .admin-password-form p { margin: 0; color: #aaa; font-size: 13px; }

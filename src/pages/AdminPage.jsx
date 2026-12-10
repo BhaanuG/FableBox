@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useBingeo } from "../context/BingeoContext";
@@ -19,6 +19,10 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [newAccount, setNewAccount] = useState({ displayName: "", email: "", password: "", confirmPassword: "" });
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const createDialog = useRef(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -41,6 +45,12 @@ export default function AdminPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [session?.role]);
+
+  useEffect(() => {
+    const dialog = createDialog.current;
+    if (createOpen && dialog && !dialog.open) dialog.showModal();
+    else if (!createOpen && dialog?.open) dialog.close();
+  }, [createOpen]);
 
   const filtered = useMemo(() => users.filter((user) =>
     `${user.displayName} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
@@ -68,15 +78,18 @@ export default function AdminPage() {
     } catch (reason) { setError(reason.message); }
   };
   const createUser = async (event) => {
-    event.preventDefault(); setError("");
-    if (newAccount.password !== newAccount.confirmPassword) { setError("Passwords do not match."); return; }
+    event.preventDefault(); setCreateError("");
+    if (newAccount.password !== newAccount.confirmPassword) { setCreateError("Passwords do not match."); return; }
+    setCreating(true);
     try {
       const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: newAccount.displayName, email: newAccount.email, password: newAccount.password }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create account.");
       setUsers((current) => [data.user, ...current]); setSelectedId(data.user.id);
       setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" });
-    } catch (reason) { setError(reason.message); }
+      setCreateOpen(false);
+    } catch (reason) { setCreateError(reason.message); }
+    finally { setCreating(false); }
   };
   const resetUserPassword = async (event) => {
     event.preventDefault();
@@ -113,21 +126,24 @@ export default function AdminPage() {
       </nav>
       <header className="admin-head">
         <div><span>BINGEO ADMIN</span><h1>{section}</h1><p>{section === "Content" ? "Manage the movie and series catalog" : "Accounts and viewing activity"}</p></div>
-        {section === "Users" && <strong>{users.length} accounts</strong>}
+        {section === "Users" && <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div>}
       </header>
       <div className="admin-tabs" role="group" aria-label="Admin sections">
         {["Content", "Users"].map((tab) => <NavLink key={tab} to={`/Admin/${tab}`} className={section === tab ? "active" : ""}>{tab}</NavLink>)}
       </div>
       {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
-      <form className="admin-create-user" onSubmit={createUser}>
-        <h2>Add a user</h2><p>Only admins can create Bingeo accounts.</p>
-        <div><label>Name<input required maxLength={40} value={newAccount.displayName} onChange={(event) => setNewAccount({ ...newAccount, displayName: event.target.value })} /></label>
-        <label>Email<input type="email" required value={newAccount.email} onChange={(event) => setNewAccount({ ...newAccount, email: event.target.value })} /></label>
-        <label>Password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.password} onChange={(event) => setNewAccount({ ...newAccount, password: event.target.value })} /></label>
-        <label>Confirm password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.confirmPassword} onChange={(event) => setNewAccount({ ...newAccount, confirmPassword: event.target.value })} /></label>
-        <button type="submit">Create account</button></div>
-      </form>
+      <dialog ref={createDialog} className="admin-create-dialog" aria-labelledby="admin-create-title" onClose={() => { setCreateOpen(false); setCreateError(""); setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" }); }}>
+        <form className="admin-create-user" onSubmit={createUser}>
+          <div className="admin-create-head"><div><h2 id="admin-create-title">Create user</h2><p>Only admins can create Bingeo accounts.</p></div><button type="button" className="admin-create-close" aria-label="Close" onClick={() => setCreateOpen(false)}>×</button></div>
+          {createError && <p className="admin-error" role="alert">{createError}</p>}
+          <div className="admin-create-fields"><label>Name<input required maxLength={40} autoFocus value={newAccount.displayName} onChange={(event) => setNewAccount({ ...newAccount, displayName: event.target.value })} /></label>
+          <label>Email<input type="email" required autoComplete="off" value={newAccount.email} onChange={(event) => setNewAccount({ ...newAccount, email: event.target.value })} /></label>
+          <label>Password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.password} onChange={(event) => setNewAccount({ ...newAccount, password: event.target.value })} /></label>
+          <label>Confirm password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.confirmPassword} onChange={(event) => setNewAccount({ ...newAccount, confirmPassword: event.target.value })} /></label></div>
+          <div className="admin-create-actions"><button type="button" onClick={() => setCreateOpen(false)}>Cancel</button><button type="submit" disabled={creating}>{creating ? "Creating..." : "Create user"}</button></div>
+        </form>
+      </dialog>
       <div className="admin-layout">
         <section className="admin-users" aria-label="User accounts">
           <label className="admin-search">
