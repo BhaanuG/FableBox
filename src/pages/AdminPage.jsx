@@ -18,7 +18,11 @@ export default function AdminPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [newAccount, setNewAccount] = useState({ displayName: "", email: "", password: "" });
+  const [newAccount, setNewAccount] = useState({ displayName: "", email: "", password: "", confirmPassword: "" });
+  const [resetOpen, setResetOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordNotice, setPasswordNotice] = useState("");
 
   useEffect(() => {
     if (session?.role !== "admin") return;
@@ -65,12 +69,28 @@ export default function AdminPage() {
   };
   const createUser = async (event) => {
     event.preventDefault(); setError("");
+    if (newAccount.password !== newAccount.confirmPassword) { setError("Passwords do not match."); return; }
     try {
-      const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newAccount) });
+      const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: newAccount.displayName, email: newAccount.email, password: newAccount.password }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create account.");
       setUsers((current) => [data.user, ...current]); setSelectedId(data.user.id);
-      setNewAccount({ displayName: "", email: "", password: "" });
+      setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" });
+    } catch (reason) { setError(reason.message); }
+  };
+  const resetUserPassword = async (event) => {
+    event.preventDefault();
+    if (!selected) return;
+    if (newPassword !== confirmPassword) { setError("Passwords do not match."); return; }
+    setError(""); setPasswordNotice("");
+    try {
+      const response = await fetch(`/api/admin/users/${selected.id}/password`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: newPassword }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not reset the password.");
+      setNewPassword(""); setConfirmPassword(""); setResetOpen(false);
+      setPasswordNotice(`${selected.displayName || selected.email} must sign in with the new password.`);
     } catch (reason) { setError(reason.message); }
   };
   const deleteUser = async () => {
@@ -81,7 +101,7 @@ export default function AdminPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not delete account.");
       const next = users.filter((account) => account.id !== selected.id);
-      setUsers(next); setSelectedId(next[0]?.id || null);
+      setUsers(next); setSelectedId(next[0]?.id || null); setResetOpen(false); setPasswordNotice("");
     } catch (reason) { setError(reason.message); }
   };
 
@@ -105,6 +125,7 @@ export default function AdminPage() {
         <div><label>Name<input required maxLength={40} value={newAccount.displayName} onChange={(event) => setNewAccount({ ...newAccount, displayName: event.target.value })} /></label>
         <label>Email<input type="email" required value={newAccount.email} onChange={(event) => setNewAccount({ ...newAccount, email: event.target.value })} /></label>
         <label>Password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.password} onChange={(event) => setNewAccount({ ...newAccount, password: event.target.value })} /></label>
+        <label>Confirm password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.confirmPassword} onChange={(event) => setNewAccount({ ...newAccount, confirmPassword: event.target.value })} /></label>
         <button type="submit">Create account</button></div>
       </form>
       <div className="admin-layout">
@@ -116,7 +137,7 @@ export default function AdminPage() {
           {loading ? <p className="admin-message">Loading accounts...</p> : filtered.length ? (
             <div className="admin-user-list">
               {filtered.map((user) => (
-                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setEditing(false); setError(""); }}>
+                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setEditing(false); setResetOpen(false); setPasswordNotice(""); setNewPassword(""); setConfirmPassword(""); setError(""); }}>
                   <span className="admin-user-avatar">{(user.displayName || user.email).charAt(0).toUpperCase()}</span>
                   <span><b>{user.displayName || user.email}</b><small>{user.email}</small></span>
                   {user.role === "admin" && <em>Admin</em>}
@@ -129,13 +150,20 @@ export default function AdminPage() {
           {selected ? <>
             <div className="admin-details-head">
               <div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div>
-              <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <button onClick={deleteUser}>Delete user</button>}</div>
+              <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <><button onClick={() => { setResetOpen((open) => !open); setPasswordNotice(""); }}>Reset password</button><button onClick={deleteUser}>Delete user</button></>}</div>
             </div>
             {editing && <form className="admin-name-form" onSubmit={saveName}>
               <label htmlFor="admin-name">Display name</label>
               <input id="admin-name" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} required />
               <div><button type="submit">Save</button><button type="button" onClick={() => setEditing(false)}>Cancel</button></div>
             </form>}
+            {resetOpen && <form className="admin-password-form" onSubmit={resetUserPassword}>
+              <h3>Set a new password</h3><p>The user will be signed out on all devices.</p>
+              <label>New password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+              <label>Confirm new password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
+              <div><button type="submit">Save new password</button><button type="button" onClick={() => { setResetOpen(false); setNewPassword(""); setConfirmPassword(""); }}>Cancel</button></div>
+            </form>}
+            {passwordNotice && <p className="admin-cms-notice" role="status">{passwordNotice}</p>}
             <div className="admin-stats"><div><b>{selected.myList.length}</b><span>Saved titles</span></div><div><b>{history.length}</b><span>Watched titles</span></div><div><b>{Object.keys(selected.watchProgress).length}</b><span>In progress</span></div></div>
             <div className="admin-activity"><h3>My List</h3>{selected.myList.length ? <ul>{selected.myList.map((id) => <li key={id}>{titleById.get(id) || `Title ${id}`}</li>)}</ul> : <p>No saved titles.</p>}</div>
             <div className="admin-activity"><h3>Watch history</h3>{history.length ? <ul>{history.map(([id, item]) => <li key={id}><span>{titleById.get(Number(id)) || `Title ${id}`}</span><small>{item.completed ? "Completed" : `${Math.round(item.percent || 0)}% watched`}</small></li>)}</ul> : <p>No viewing history.</p>}</div>

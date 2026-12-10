@@ -4183,10 +4183,21 @@
 .admin-create-user { margin-bottom: 18px; padding: 20px; border-radius: 12px; background: #1d1d1d; }
 .admin-create-user h2 { margin: 0 0 4px; font-size: 19px; }
 .admin-create-user p { margin: 0 0 16px; color: #aaa; font-size: 13px; }
-.admin-create-user > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+.admin-create-user > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
 .admin-create-user label { display: grid; gap: 6px; color: #bcbcbc; font-size: 12px; }
 .admin-create-user input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #ffffff35; border-radius: 7px; background: #292929; color: #fff; }
 .admin-create-user button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 7px; background: #fff; color: #111; font-weight: 700; }
 .admin-account-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 900px) { .admin-create-user > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 500px) { .admin-create-user > div { grid-template-columns: minmax(0, 1fr); } .admin-account-actions { width: 100%; } }
+.admin-password-form, .profile-password-form { margin-top: 24px; padding-top: 22px; display: grid; gap: 12px; border-top: 1px solid #ffffff20; }
+.admin-password-form h3, .profile-password-form h3 { margin: 0; color: #fff; font-size: 18px; }
+.admin-password-form p { margin: 0; color: #aaa; font-size: 13px; }
+.admin-password-form label, .profile-password-form label { display: grid; gap: 6px; color: #bcbcbc; font-size: 13px; }
+.admin-password-form input, .profile-password-form input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid #ffffff35; border-radius: 8px; outline: 0; background: #292929; color: #fff; font-size: 16px; }
+.admin-password-form input:focus, .profile-password-form input:focus { border-color: #fff; }
+.admin-password-form > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-password-form button, .profile-password-form button { min-height: 44px; padding: 0 16px; border: 1px solid #ffffff35; border-radius: 7px; background: #303030; color: #fff; font-weight: 700; }
+.admin-password-form button[type="submit"], .profile-password-form button[type="submit"] { width: fit-content; border-color: #fff; background: #fff; color: #141414; }
+.admin-password-form button:disabled, .profile-password-form button:disabled { opacity: .6; cursor: not-allowed; }
+.profile-password-notice { margin: 0; color: #a9e3b7; font-size: 13px; }

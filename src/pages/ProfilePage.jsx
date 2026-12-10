@@ -38,6 +38,10 @@ export default function ProfilePage() {
   const [draftName, setDraftName] = useState(displayName);
   const [nameError, setNameError] = useState("");
   const [sessionError, setSessionError] = useState("");
+  const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   const leave = async () => {
     if (await signOut()) navigate("/Sign-In", { replace: true });
@@ -58,6 +62,24 @@ export default function ProfilePage() {
     setDraftName(displayName);
     setNameError("");
     setEditingName(false);
+  };
+
+  const changePassword = async (event) => {
+    event.preventDefault();
+    setPasswordError(""); setPasswordNotice("");
+    if (passwords.newPassword !== passwords.confirmPassword) { setPasswordError("New passwords do not match."); return; }
+    setPasswordBusy(true);
+    try {
+      const response = await fetch("/api/me/password", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: passwords.currentPassword, newPassword: passwords.newPassword }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not change your password.");
+      setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setPasswordNotice("Password changed. Other devices need to sign in again.");
+    } catch (reason) { setPasswordError(reason.message); }
+    finally { setPasswordBusy(false); }
   };
 
   return (
@@ -119,6 +141,16 @@ export default function ProfilePage() {
             <div><dt>Email Address</dt><dd>{email}</dd></div>
             <div><dt>Member Since</dt><dd>{memberSince}</dd></div>
           </dl>
+
+          <form className="profile-password-form" onSubmit={changePassword}>
+            <h3>Change password</h3>
+            <label>Current password<input type="password" required autoComplete="current-password" value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} /></label>
+            <label>New password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} /></label>
+            <label>Confirm new password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={passwords.confirmPassword} onChange={(event) => setPasswords({ ...passwords, confirmPassword: event.target.value })} /></label>
+            {passwordError && <p className="signin-error" role="alert">{passwordError}</p>}
+            {passwordNotice && <p className="profile-password-notice" role="status">{passwordNotice}</p>}
+            <button type="submit" disabled={passwordBusy}>{passwordBusy ? "Saving..." : "Save new password"}</button>
+          </form>
 
           <div className="profile-session-row">
             <div><span>ACCOUNT ACCESS</span><p>Signed in on this device</p></div>

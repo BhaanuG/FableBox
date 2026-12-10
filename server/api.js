@@ -4,12 +4,12 @@ const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const attempts = new Map();
 
-const hashPassword = (password) => {
+export const hashPassword = (password) => {
   const salt = randomBytes(16);
   return `scrypt:${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`;
 };
 
-const verifyPassword = (password, stored) => {
+export const verifyPassword = (password, stored) => {
   const [method, salt, hash] = stored?.split(":") || [];
   if (method !== "scrypt" || !salt || !hash) return false;
   const expected = Buffer.from(hash, "hex");
@@ -190,6 +190,19 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         await users.updateOne({ _id: user._id }, { $set: { displayName, updatedAt: new Date() } });
         return send(res, 200, { user: publicUser({ ...user, displayName }) });
       }
+      if (path === "/me/password" && method === "PUT") {
+        const body = await readBody(req);
+        if (typeof body?.currentPassword !== "string" || typeof body?.newPassword !== "string" ||
+          body.newPassword.length < 8 || body.newPassword.length > 128)
+          return send(res, 400, { error: "Enter your current password and a new password of 8 to 128 characters." });
+        if (!verifyPassword(body.currentPassword, user.passwordHash))
+          return send(res, 401, { error: "Current password is incorrect." });
+        if (body.currentPassword === body.newPassword)
+          return send(res, 400, { error: "Choose a different new password." });
+        await users.updateOne({ _id: user._id }, { $set: { passwordHash: hashPassword(body.newPassword), updatedAt: new Date() } });
+        await sessions.deleteMany({ userId: user._id, _id: { $ne: session._id } });
+        return send(res, 200, { ok: true });
+      }
       if (path === "/me/activity" && method === "PUT") {
         const body = await readBody(req);
         if (body.ownerId !== user._id.toString()) return send(res, 403, { error: "Wrong account" });
@@ -216,10 +229,21 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         catch (error) { if (error.code === 11000) return send(res, 409, { error: "Account already exists." }); throw error; }
       }
       if (path.startsWith("/admin/users/") && user.role === "admin") {
-        const id = path.slice("/admin/users/".length);
+        const [id, action, extra] = path.slice("/admin/users/".length).split("/");
+        if (extra || (action && action !== "password")) return send(res, 404, { error: "Not found" });
         if (!ObjectId.isValid(id)) return send(res, 400, { error: "Invalid user" });
         const account = await users.findOne({ _id: new ObjectId(id) });
         if (!account) return send(res, 404, { error: "User not found" });
+        if (action === "password") {
+          if (method !== "PUT") return send(res, 405, { error: "Method not allowed" });
+          if (account._id.equals(user._id)) return send(res, 400, { error: "Change your own password from Profile." });
+          const body = await readBody(req);
+          if (typeof body?.password !== "string" || body.password.length < 8 || body.password.length > 128)
+            return send(res, 400, { error: "Enter a new password of 8 to 128 characters." });
+          await users.updateOne({ _id: account._id }, { $set: { passwordHash: hashPassword(body.password), updatedAt: new Date() } });
+          await sessions.deleteMany({ userId: account._id });
+          return send(res, 200, { ok: true });
+        }
         if (method === "GET") return send(res, 200, { user: publicUser(account) });
         if (method === "PATCH") {
           const body = await readBody(req);
