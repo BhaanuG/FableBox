@@ -4021,11 +4021,7 @@
 }
 
 /* Sign in */
-.signin-page {
-  background: linear-gradient(90deg, #090909e8, #0909099c),
-    linear-gradient(0deg, #141414, transparent 55%),
-    url('/assets/neon-harbor.webp') 70% center / cover;
-}
+.signin-page { background: radial-gradient(circle at 70% 25%, #54211d52, transparent 48%), #141414; }
 .signin-panel {
   width: min(440px, 100%);
   padding: clamp(24px, 4vw, 40px);
@@ -4105,8 +4101,8 @@
 }
 .admin-tabs, .admin-cms-actions, .admin-cms-filter, .admin-cms-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .admin-tabs { margin: -8px 0 24px; border-bottom: 1px solid #ffffff26; }
-.admin-tabs button { min-height: 44px; margin-bottom: -1px; padding: 0 20px; border: 0; border-bottom: 2px solid transparent; background: none; color: #aaa; font-weight: 650; }
-.admin-tabs button.active { border-bottom-color: #e50914; color: #fff; }
+.admin-tabs a { min-height: 44px; margin-bottom: -1px; padding: 0 20px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; color: #aaa; font-weight: 650; text-decoration: none; }
+.admin-tabs a.active { border-bottom-color: #e50914; color: #fff; }
 .admin-cms-note { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: 10px; background: #28231e; color: #d6c6b5; font-size: 13px; }
 .admin-cms-note strong { color: #fff; white-space: nowrap; }
 .admin-cms-actions { margin: 18px 0; }
@@ -4132,7 +4128,7 @@
 .admin-cms-form textarea { resize: vertical; }
 .admin-cms-form-actions { margin-top: 6px; }
 .admin-cms-actions button:hover, .admin-cms-form-actions button:hover { filter: brightness(.88); }
-.admin-cms-actions button:focus-visible, .admin-cms-form-actions button:focus-visible, .admin-tabs button:focus-visible, .admin-cms-filter button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.admin-cms-actions button:focus-visible, .admin-cms-form-actions button:focus-visible, .admin-tabs a:focus-visible, .admin-cms-filter button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 750px) {
   .admin-cms-note { align-items: start; flex-direction: column; }
   .admin-cms-actions span { width: 100%; margin-left: 0; }
@@ -4178,3 +4174,19 @@
   .poster .rail-track { grid-auto-columns: 76vw; }
   .browse-grid, .series-grid, .search-page-results .search-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.home-empty { min-height: min(90dvh, 760px); padding: 100px 5vw 50px; display: grid; align-content: center; background: #141414; }
+.home-empty h1 { max-width: 700px; margin: 0 0 12px; font-size: clamp(34px, 6vw, 72px); letter-spacing: -.05em; }
+.home-empty p { margin: 0; color: #bcbcbc; }
+.admin-cms-form .admin-cms-check { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 14px; }
+.admin-cms-form .admin-cms-check input { width: 18px; min-height: 18px; height: 18px; accent-color: #e50914; }
+.admin-cms-form-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.admin-create-user { margin-bottom: 18px; padding: 20px; border-radius: 12px; background: #1d1d1d; }
+.admin-create-user h2 { margin: 0 0 4px; font-size: 19px; }
+.admin-create-user p { margin: 0 0 16px; color: #aaa; font-size: 13px; }
+.admin-create-user > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+.admin-create-user label { display: grid; gap: 6px; color: #bcbcbc; font-size: 12px; }
+.admin-create-user input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #ffffff35; border-radius: 7px; background: #292929; color: #fff; }
+.admin-create-user button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 7px; background: #fff; color: #111; font-weight: 700; }
+.admin-account-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 900px) { .admin-create-user > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 500px) { .admin-create-user > div { grid-template-columns: minmax(0, 1fr); } .admin-account-actions { width: 100%; } }

@@ -6,7 +6,6 @@ import Plus from "lucide-react/icons/plus";
 import Search from "lucide-react/icons/search";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
-import { movieTitles, seriesTitles } from "../data/catalog";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { mediaWatchPath } from "../utils/mediaRoutes";
@@ -16,7 +15,7 @@ export default function BrowsePage({ type }) {
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");
-  const { playTitle, openOverview, myList, toggleList } = useBingeo();
+  const { playTitle, openOverview, myList, toggleList, movieTitles, seriesTitles } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSeries = type === "Series";
@@ -42,7 +41,7 @@ export default function BrowsePage({ type }) {
   const visibleTitles = showFeature
     ? filteredTitles.filter((item) => item.id !== featured.id)
     : filteredTitles;
-  const featuredIsSaved = myList.includes(featured.id);
+  const featuredIsSaved = featured ? myList.includes(featured.id) : false;
   const routeState = { state: { from: location.pathname } };
   const openDetails = (item) => {
     openOverview(item);
@@ -86,8 +85,6 @@ export default function BrowsePage({ type }) {
             <span>{isSeries ? "SERIES SPOTLIGHT" : "FEATURED FILM"}</span>
             <h2>{featured.title}</h2>
             <p className="catalog-feature-meta">
-              {featured.genre}
-              <i />
               {featured.meta}
             </p>
             {featured.description && <p className="catalog-feature-note">{featured.description}</p>}
@@ -146,15 +143,15 @@ export default function BrowsePage({ type }) {
           </div>
         ) : (
           <div className="browse-empty">
-            <h2>No {type} Match This Search</h2>
-            <p>Try another title or clear the search.</p>
-            <button
+            <h2>{query ? `No ${type} Match This Search` : `No ${type} Yet`}</h2>
+            <p>{query ? "Try another title or clear the search." : "Check back soon for new titles."}</p>
+            {query && <button
               onClick={() => {
                 setQuery("");
               }}
             >
               Clear Search
-            </button>
+            </button>}
           </div>
         )}
       </section>

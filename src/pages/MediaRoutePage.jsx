@@ -6,7 +6,6 @@ import { useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ContentRail from "../components/movie/ContentRail";
 import { useBingeo } from "../context/BingeoContext";
-import { allTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getMediaBySlug, mediaWatchPath } from "../utils/mediaRoutes";
 
@@ -14,12 +13,13 @@ export default function MediaRoutePage({ mode }) {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { playTitle, setPlaying, myList, toggleList, watchProgress } = useBingeo();
-  const item = getMediaBySlug(slug || "");
+  const { playTitle, setPlaying, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
+  const item = getMediaBySlug(slug || "", allTitles);
 
   useDocumentTitle(item ? `${item.title} | Bingeo` : "Movie Not Found | Bingeo");
 
   useEffect(() => {
+    if (catalogLoading) return;
     if (!item) {
       navigate("/Movies", { replace: true });
       return;
@@ -27,22 +27,18 @@ export default function MediaRoutePage({ mode }) {
 
     if (mode === "watch") setPlaying(item);
     else setPlaying(null);
-  }, [item, mode, navigate, setPlaying]);
+  }, [item?.id, catalogLoading, mode, navigate, setPlaying]);
 
   if (mode === "watch" || !item) return null;
 
   const metadata = item.meta.split("•").map((part) => part.trim());
-  const isSeries = /episodes?|seasons?/i.test(item.meta);
+  const isSeries = item.type === "Series";
   const listed = myList.includes(item.id);
   const progress = watchProgress[item.id];
   const related = allTitles
     .filter(
       (candidate) =>
-        candidate.id !== item.id &&
-        candidate.genre
-          .toLowerCase()
-          .split(/\s+/)
-          .some((genre) => item.genre.toLowerCase().split(/\s+/).includes(genre)),
+        candidate.id !== item.id && candidate.type === item.type,
     )
     .slice(0, 8);
   const returnTo = location.state?.from || "/Home";
@@ -73,7 +69,6 @@ export default function MediaRoutePage({ mode }) {
               {metadata.map((part) => (
                 <span key={part}>{part}</span>
               ))}
-              <span>{item.genre}</span>
             </div>
             <div className="media-detail-actions">
               <button
@@ -115,10 +110,6 @@ export default function MediaRoutePage({ mode }) {
                   <b>{metadata[1]}</b>
                 </div>
               )}
-              <div>
-                <span>Genres</span>
-                <b>{item.genre}</b>
-              </div>
             </div>
             {item.description && <p className="media-detail-description">{item.description}</p>}
             </div>

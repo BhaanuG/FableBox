@@ -16,7 +16,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   const navigate = useNavigate();
   const location = useLocation();
   const listed = myList.includes(item.id);
-  const isSeries = variant === "series" || /episodes?|seasons?/i.test(item.meta);
+  const isSeries = item.type === "Series" || variant === "series";
   const year = getYear(item);
   const routeState = { state: { from: location.pathname } };
 
@@ -57,7 +57,6 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
         <div className="compact-card-copy">
           <div className="compact-card-heading">
             <h2>{item.title}</h2>
-            <span>{item.genre}</span>
             <small>{item.meta}</small>
           </div>
           {item.description && <p>{item.description}</p>}
@@ -87,13 +86,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   const isContinue = variant === "continue";
   const isSavedCard = variant === "saved";
   const isLandscape = variant === "landscape" || isContinue;
-  const captionMeta = isContinue
-    ? progressLabel || item.meta
-    : isSeries
-      ? item.meta
-      : variant === "landscape"
-        ? [year, item.genre].filter(Boolean).join(" · ")
-        : year || item.genre;
+  const captionMeta = isContinue ? progressLabel || item.meta : isSeries ? item.meta : year;
   const cardClass = [
     "content-card",
     `card-${variant}`,
@@ -137,7 +130,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             <div className="card-preview-info">
               <b>{item.title}</b>
               <span>
-                {item.genre} <i>·</i> {item.meta}
+                {item.meta}
               </span>
             </div>
             {item.description && <p>{item.description}</p>}

@@ -3,14 +3,13 @@ import { useNavigate } from "react-router-dom";
 import Brand from "../components/common/Brand";
 import { SavedTitleCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
-import { allTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function LibraryPage() {
   useDocumentTitle("My List | Bingeo");
 
   const navigate = useNavigate();
-  const { myList } = useBingeo();
+  const { myList, allTitles } = useBingeo();
   const [activeType, setActiveType] = useState("All");
   const [sort, setSort] = useState("saved");
   const listTitles = useMemo(
@@ -23,7 +22,7 @@ export default function LibraryPage() {
         .filter(
           (item) =>
             activeType === "All" ||
-            (activeType === "Series" ? seriesTitles.includes(item) : !seriesTitles.includes(item)),
+            (activeType === "Series" ? item.type === "Series" : item.type === "Movie"),
         )
         .sort((a, b) =>
           sort === "title"
@@ -54,7 +53,7 @@ export default function LibraryPage() {
                 {type === "All"
                   ? listTitles.length
                   : listTitles.filter((item) =>
-                      (type === "Series" ? seriesTitles.includes(item) : !seriesTitles.includes(item)),
+                      (type === "Series" ? item.type === "Series" : item.type === "Movie"),
                     ).length}
               </b>
             </button>

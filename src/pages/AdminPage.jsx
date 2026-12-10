@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, NavLink, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { allTitles } from "../data/catalog";
+import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import AdminContentEditor from "./AdminContentEditor";
-
-const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
 
 export default function AdminPage() {
   useDocumentTitle("Admin | Bingeo");
   const { session } = useAuth();
-  const [section, setSection] = useState("Content");
+  const section = useLocation().pathname.endsWith("/Users") ? "Users" : "Content";
+  const { allTitles } = useBingeo();
+  const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
   const [users, setUsers] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState("");
@@ -18,6 +18,7 @@ export default function AdminPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [newAccount, setNewAccount] = useState({ displayName: "", email: "", password: "" });
 
   useEffect(() => {
     if (session?.role !== "admin") return;
@@ -62,6 +63,27 @@ export default function AdminPage() {
       setError("");
     } catch (reason) { setError(reason.message); }
   };
+  const createUser = async (event) => {
+    event.preventDefault(); setError("");
+    try {
+      const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newAccount) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not create account.");
+      setUsers((current) => [data.user, ...current]); setSelectedId(data.user.id);
+      setNewAccount({ displayName: "", email: "", password: "" });
+    } catch (reason) { setError(reason.message); }
+  };
+  const deleteUser = async () => {
+    if (!selected || !window.confirm(`Delete ${selected.email} and their viewing data?`)) return;
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${selected.id}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete account.");
+      const next = users.filter((account) => account.id !== selected.id);
+      setUsers(next); setSelectedId(next[0]?.id || null);
+    } catch (reason) { setError(reason.message); }
+  };
 
   return (
     <div className="admin-page">
@@ -74,10 +96,17 @@ export default function AdminPage() {
         {section === "Users" && <strong>{users.length} accounts</strong>}
       </header>
       <div className="admin-tabs" role="group" aria-label="Admin sections">
-        {["Content", "Users"].map((tab) => <button key={tab} type="button" className={section === tab ? "active" : ""} aria-pressed={section === tab} onClick={() => setSection(tab)}>{tab}</button>)}
+        {["Content", "Users"].map((tab) => <NavLink key={tab} to={`/Admin/${tab}`} className={section === tab ? "active" : ""}>{tab}</NavLink>)}
       </div>
       {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
+      <form className="admin-create-user" onSubmit={createUser}>
+        <h2>Add a user</h2><p>Only admins can create Bingeo accounts.</p>
+        <div><label>Name<input required maxLength={40} value={newAccount.displayName} onChange={(event) => setNewAccount({ ...newAccount, displayName: event.target.value })} /></label>
+        <label>Email<input type="email" required value={newAccount.email} onChange={(event) => setNewAccount({ ...newAccount, email: event.target.value })} /></label>
+        <label>Password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.password} onChange={(event) => setNewAccount({ ...newAccount, password: event.target.value })} /></label>
+        <button type="submit">Create account</button></div>
+      </form>
       <div className="admin-layout">
         <section className="admin-users" aria-label="User accounts">
           <label className="admin-search">
@@ -100,7 +129,7 @@ export default function AdminPage() {
           {selected ? <>
             <div className="admin-details-head">
               <div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div>
-              {!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}
+              <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <button onClick={deleteUser}>Delete user</button>}</div>
             </div>
             {editing && <form className="admin-name-form" onSubmit={saveName}>
               <label htmlFor="admin-name">Display name</label>

@@ -6,7 +6,6 @@ import Trash2 from "lucide-react/icons/trash-2";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../context/BingeoContext";
-import { allTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { mediaWatchPath } from "../utils/mediaRoutes";
 
@@ -19,7 +18,7 @@ export default function HistoryPage() {
   useDocumentTitle("Watch History | Bingeo");
   const navigate = useNavigate();
   const location = useLocation();
-  const { playTitle, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory } =
+  const { playTitle, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =
     useBingeo();
   const [filter, setFilter] = useState("All");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -33,7 +32,7 @@ export default function HistoryPage() {
         }))
         .filter(({ item }) => item)
         .sort((a, b) => (b.record.lastWatchedAt || 0) - (a.record.lastWatchedAt || 0)),
-    [watchHistory],
+    [watchHistory, allTitles],
   );
   const shownHistory = history.filter(({ item, record }) => {
     const completed = record.completed;
@@ -46,7 +45,7 @@ export default function HistoryPage() {
     playTitle(item);
     navigate(mediaWatchPath(item), routeState);
   };
-  const isSeries = (item) => seriesTitles.some((series) => series.id === item.id);
+  const isSeries = (item) => item.type === "Series";
 
   return (
     <div className="history-page">
@@ -136,7 +135,7 @@ export default function HistoryPage() {
                   </div>
                   <h2>{item.title}</h2>
                   <p>
-                    {item.genre} <i>·</i> {item.meta}
+                    {item.meta}
                   </p>
                   <span className="history-date">
                     <Clock3 size={13} /> Last played {formatViewedAt(record.lastWatchedAt)}

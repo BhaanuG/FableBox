@@ -1,8 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { MongoClient, ObjectId } from "mongodb";
-import { allTitles } from "../src/data/catalog.js";
-
-const titleIds = new Set(allTitles.map((item) => item.id));
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const attempts = new Map();
@@ -42,20 +39,41 @@ const publicUser = (user) => ({
 });
 
 const validActivity = ({ myList, watchProgress, watchHistory }) => {
-  if (!Array.isArray(myList) || myList.length > 100 || myList.some((id) => !titleIds.has(id))) return false;
+  if (!Array.isArray(myList) || myList.length > 100 || myList.some((id) => !Number.isSafeInteger(id) || id < 1)) return false;
   if (!watchProgress || typeof watchProgress !== "object" || Array.isArray(watchProgress)) return false;
   if (!watchHistory || typeof watchHistory !== "object" || Array.isArray(watchHistory)) return false;
   if (Object.keys(watchProgress).length > 100 || Object.keys(watchHistory).length > 100) return false;
   for (const [id, value] of Object.entries(watchProgress)) {
-    if (!titleIds.has(Number(id)) || !value || typeof value !== "object" ||
+    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1 || !value || typeof value !== "object" ||
       !Number.isFinite(value.percent) || value.percent < 0 || value.percent > 100) return false;
   }
   for (const [id, value] of Object.entries(watchHistory)) {
-    if (!titleIds.has(Number(id)) || !value || typeof value !== "object" ||
+    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1 || !value || typeof value !== "object" ||
       !Number.isFinite(value.lastWatchedAt) || value.lastWatchedAt < 0) return false;
   }
   return true;
 };
+
+const contentFields = ["title", "type", "meta", "description", "genre", "image", "videoSrc", "published", "showOnHome"];
+const validUrl = (value) => !value || (() => { try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } })();
+export const parseContent = (body) => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const item = Object.fromEntries(contentFields.map((key) => [key, body[key]]));
+  for (const key of ["title", "meta", "description", "genre", "image", "videoSrc"]) {
+    if (typeof item[key] !== "string") return null;
+    item[key] = item[key].trim();
+  }
+  if (!item.title || item.title.length > 100 || !item.meta || item.meta.length > 60 ||
+    item.description.length > 1000 || item.genre.length > 80 ||
+    item.image.length > 2048 || item.videoSrc.length > 2048 ||
+    !validUrl(item.image) || !validUrl(item.videoSrc) || (item.published && !item.image) ||
+    !["Movie", "Series"].includes(item.type) ||
+    typeof item.published !== "boolean" || typeof item.showOnHome !== "boolean") return null;
+  return item;
+};
+const publicContent = (item) => ({ id: item.id, title: item.title, type: item.type, meta: item.meta,
+  description: item.description, genre: item.genre, image: item.image, videoSrc: item.videoSrc,
+  published: item.published, showOnHome: item.showOnHome });
 
 export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
@@ -68,6 +86,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       await Promise.all([
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        database.collection("content").createIndex({ id: 1 }, { unique: true }),
       ]);
     }
     return database;
@@ -77,7 +96,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
     try {
       const path = new URL(req.url, "http://localhost").pathname;
       const method = req.method;
-      if (!["GET", "POST", "PUT", "PATCH"].includes(method)) return send(res, 405, { error: "Method not allowed" });
+      if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) return send(res, 405, { error: "Method not allowed" });
       if (method !== "GET") {
         const origin = req.headers.origin;
         const host = req.headers["x-forwarded-host"] || req.headers.host;
@@ -87,6 +106,12 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       const database = await db();
       const users = database.collection("users");
       const sessions = database.collection("sessions");
+      const content = database.collection("content");
+      if (path === "/catalog" && method === "GET") {
+        const titles = await content.find({ published: true }).sort({ id: 1 }).toArray();
+        const settings = await database.collection("settings").findOne({ _id: "catalog" });
+        return send(res, 200, { titles: titles.map(publicContent), featuredId: settings?.featuredId || null });
+      }
       const token = req.headers.cookie?.split("; ").find((item) => item.startsWith(`${cookieName}=`))?.split("=")[1];
       const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: new Date() } });
       const user = session && await users.findOne({ _id: session.userId });
@@ -105,13 +130,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         if (account && !verifyPassword(password, account.passwordHash)) {
           return send(res, 401, { error: "Invalid email or password." });
         }
-        if (!account) {
-          const now = new Date();
-          const draft = { email, displayName: email.split("@")[0], role: "user", passwordHash: hashPassword(password),
-            myList: [], watchProgress: {}, watchHistory: {}, createdAt: now, updatedAt: now };
-          try { const result = await users.insertOne(draft); account = { ...draft, _id: result.insertedId }; }
-          catch (error) { if (error.code === 11000) return send(res, 409, { error: "Account already exists. Sign in again." }); throw error; }
-        }
+        if (!account) return send(res, 401, { error: "Invalid email or password." });
         const newToken = randomBytes(32).toString("hex");
         await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), expiresAt: new Date(Date.now() + sessionLength) });
         const secure = req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
@@ -125,6 +144,45 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         return send(res, 200, { ok: true });
       }
       if (!user) return send(res, 401, { error: "Sign in required" });
+      if (path.startsWith("/admin/") && user.role !== "admin") return send(res, 403, { error: "Admin access required" });
+      if (path === "/admin/content" && method === "GET") {
+        return send(res, 200, { titles: (await content.find({}).sort({ id: 1 }).toArray()).map(publicContent),
+          featuredId: (await database.collection("settings").findOne({ _id: "catalog" }))?.featuredId || null });
+      }
+      if (path === "/admin/content" && method === "POST") {
+        const item = parseContent(await readBody(req));
+        if (!item) return send(res, 400, { error: "Enter valid title details and HTTP image or video URLs." });
+        await database.collection("counters").updateOne({ _id: "content" }, { $max: { value: 1000000 } }, { upsert: true });
+        const counter = await database.collection("counters").findOneAndUpdate({ _id: "content" }, { $inc: { value: 1 } }, { returnDocument: "after" });
+        const record = { ...item, id: counter.value, createdAt: new Date(), updatedAt: new Date() };
+        await content.insertOne(record);
+        return send(res, 201, { title: publicContent(record) });
+      }
+      if (path.startsWith("/admin/content/")) {
+        const id = Number(path.slice("/admin/content/".length));
+        if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
+        if (method === "PUT") {
+          const item = parseContent(await readBody(req));
+          if (!item) return send(res, 400, { error: "Enter valid title details and HTTP image or video URLs." });
+          const result = await content.findOneAndUpdate({ id }, { $set: { ...item, updatedAt: new Date() } }, { returnDocument: "after" });
+          if (!result) return send(res, 404, { error: "Title not found" });
+          if (!item.published || !item.showOnHome) await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
+          return send(res, 200, { title: publicContent(result) });
+        }
+        if (method === "DELETE") {
+          const result = await content.deleteOne({ id });
+          if (!result.deletedCount) return send(res, 404, { error: "Title not found" });
+          await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
+          return send(res, 200, { ok: true });
+        }
+      }
+      if (path === "/admin/featured" && method === "PUT") {
+        const { id } = await readBody(req);
+        if (id !== null && (!Number.isSafeInteger(id) || !await content.findOne({ id, published: true, showOnHome: true })))
+          return send(res, 400, { error: "Choose a published Home title." });
+        await database.collection("settings").updateOne({ _id: "catalog" }, { $set: { featuredId: id } }, { upsert: true });
+        return send(res, 200, { featuredId: id });
+      }
       if (path === "/me" && method === "PATCH") {
         const body = await readBody(req);
         const displayName = String(body.displayName || "").trim().replace(/\s+/g, " ");
@@ -143,6 +201,20 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         const list = await users.find({}, { projection: { passwordHash: 0 } }).sort({ createdAt: -1 }).limit(500).toArray();
         return send(res, 200, { users: list.map(publicUser) });
       }
+      if (path === "/admin/users" && method === "POST") {
+        const body = await readBody(req);
+        const email = String(body.email || "").trim().toLowerCase();
+        const displayName = String(body.displayName || "").trim();
+        const password = body.password;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+          !displayName || displayName.length > 40 || typeof password !== "string" || password.length < 8 || password.length > 128)
+          return send(res, 400, { error: "Enter a valid email, name, and password of at least 8 characters." });
+        const now = new Date();
+        const account = { email, displayName, role: "user", passwordHash: hashPassword(password),
+          myList: [], watchProgress: {}, watchHistory: {}, createdAt: now, updatedAt: now };
+        try { const result = await users.insertOne(account); return send(res, 201, { user: publicUser({ ...account, _id: result.insertedId }) }); }
+        catch (error) { if (error.code === 11000) return send(res, 409, { error: "Account already exists." }); throw error; }
+      }
       if (path.startsWith("/admin/users/") && user.role === "admin") {
         const id = path.slice("/admin/users/".length);
         if (!ObjectId.isValid(id)) return send(res, 400, { error: "Invalid user" });
@@ -155,6 +227,12 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
           if (!displayName || displayName.length > 40) return send(res, 400, { error: "Enter a name under 40 characters." });
           await users.updateOne({ _id: account._id }, { $set: { displayName, updatedAt: new Date() } });
           return send(res, 200, { user: publicUser({ ...account, displayName }) });
+        }
+        if (method === "DELETE") {
+          if (account._id.equals(user._id)) return send(res, 400, { error: "You cannot delete your own admin account." });
+          await users.deleteOne({ _id: account._id });
+          await sessions.deleteMany({ userId: account._id });
+          return send(res, 200, { ok: true });
         }
       }
       return send(res, 404, { error: "Not found" });

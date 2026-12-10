@@ -3,17 +3,16 @@ import X from "lucide-react/icons/x";
 import { useState } from "react";
 import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
-import { allTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function SearchPage() {
   useDocumentTitle("Search | Bingeo");
-  const { query, setQuery, searchResults } = useBingeo();
+  const { query, setQuery, searchResults, allTitles } = useBingeo();
   const [type, setType] = useState("Movies");
   const activeQuery = query.trim();
   const results = activeQuery ? searchResults : allTitles;
   const visible = results.filter((item) =>
-    (type === "Movies" ? !seriesTitles.includes(item) : seriesTitles.includes(item)),
+    (type === "Movies" ? item.type === "Movie" : item.type === "Series"),
   );
 
   return (
@@ -47,7 +46,7 @@ export default function SearchPage() {
         </div>
         {visible.length ? (
           <div className="browse-grid search-grid">
-            {visible.map((item) => seriesTitles.includes(item)
+            {visible.map((item) => item.type === "Series"
               ? <SeriesCard key={item.id} item={item} />
               : <PosterCard key={item.id} item={item} />)}
           </div>

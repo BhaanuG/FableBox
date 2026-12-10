@@ -4,12 +4,11 @@ import WifiOff from "lucide-react/icons/wifi-off";
 import { Link } from "react-router-dom";
 import ContentRail from "../components/movie/ContentRail";
 import { useBingeo } from "../context/BingeoContext";
-import { allTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function DownloadsPage() {
   useDocumentTitle("Downloads | Bingeo");
-  const { myList } = useBingeo();
+  const { myList, allTitles } = useBingeo();
   const offlineTitles = allTitles.filter((item) => Boolean(item.offlineSrc));
   const savedTitles = allTitles.filter((item) => myList.includes(item.id));
   const availableCount = String(offlineTitles.length).padStart(2, "0");

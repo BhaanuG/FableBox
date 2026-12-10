@@ -216,11 +216,8 @@ export default function VideoPlayer() {
       {!source && (
         <section className="player-unavailable" aria-live="polite">
           <CircleAlert size={24} strokeWidth={1.5} />
-          <h2>Playback Is Not Available</h2>
-          <p>
-            This title has no video source in the current preview. The player controls are ready for
-            a connected video source.
-          </p>
+          <h2>Playback is unavailable</h2>
+          <p>This title does not have a video source yet.</p>
         </section>
       )}
       {playbackError && source && (
@@ -307,7 +304,7 @@ export default function VideoPlayer() {
         </div>
         {!source && (
           <p className="player-connection-note">
-            Video playback will appear here when a local video source is connected.
+            Video playback is unavailable for this title.
           </p>
         )}
       </section>

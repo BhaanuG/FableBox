@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
       const data = await response.json();
       if (!response.ok) return { ok: false, error: data.error || "Sign in failed." };
       setSession(data.user);
-      return { ok: true };
+      return { ok: true, user: data.user };
     } catch {
       return { ok: false, error: "Unable to reach the server. Try again." };
     }

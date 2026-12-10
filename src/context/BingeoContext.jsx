@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { allTitles } from "../data/catalog";
 import { mediaDetailsPath } from "../utils/mediaRoutes";
 import { useAuth } from "./AuthContext";
 
@@ -16,6 +15,32 @@ export function BingeoProvider({ children }) {
   const saveChain = useRef(Promise.resolve());
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
+  const [catalog, setCatalog] = useState({ titles: [], featuredId: null, loading: true, error: "" });
+  const refreshCatalog = async () => {
+    try {
+      const response = await fetch("/api/catalog");
+      if (!response.ok) throw new Error("Catalog unavailable");
+      const data = await response.json();
+      setCatalog((current) => JSON.stringify(current.titles) === JSON.stringify(data.titles) &&
+        current.featuredId === data.featuredId && !current.loading && !current.error
+        ? current : { titles: data.titles, featuredId: data.featuredId, loading: false, error: "" });
+    } catch {
+      setCatalog((current) => current.error ? current : { ...current, loading: false, error: "Catalog unavailable" });
+    }
+  };
+
+  useEffect(() => {
+    const update = () => { if (document.visibilityState === "visible") refreshCatalog(); };
+    refreshCatalog();
+    const timer = window.setInterval(update, 15000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
+  }, []);
+  const allTitles = catalog.titles;
+  const movieTitles = allTitles.filter((item) => item.type === "Movie");
+  const seriesTitles = allTitles.filter((item) => item.type === "Series");
+  const heroTitle = allTitles.find((item) => item.id === catalog.featuredId);
 
   useEffect(() => {
     setMyList(session?.myList || []);
@@ -45,7 +70,7 @@ export function BingeoProvider({ children }) {
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
       ),
-    [query],
+    [query, allTitles],
   );
 
   useEffect(() => {
@@ -188,6 +213,13 @@ export function BingeoProvider({ children }) {
     <BingeoContext.Provider
       value={{
         playing,
+        allTitles,
+        movieTitles,
+        seriesTitles,
+        heroTitle,
+        catalogLoading: catalog.loading,
+        catalogError: catalog.error,
+        refreshCatalog,
         setPlaying,
         overviewItem,
         openOverview,

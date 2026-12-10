@@ -1,7 +1,3 @@
-import { allTitles } from '../data/catalog'
-
-const mediaCatalog = allTitles
-
 export function titleToSlug(title) {
   return title
     .trim()
@@ -12,14 +8,15 @@ export function titleToSlug(title) {
     .join('-')
 }
 
-export function getMediaBySlug(slug) {
-  return mediaCatalog.find((item) => titleToSlug(item.title).toLowerCase() === slug.toLowerCase())
+export function getMediaBySlug(slug, titles) {
+  const id = Number(slug.match(/^(\d+)-/)?.[1]);
+  return titles.find((item) => id ? item.id === id : titleToSlug(item.title).toLowerCase() === slug.toLowerCase())
 }
 
 export function mediaDetailsPath(item) {
-  return `/Movie/${titleToSlug(item.title)}`
+  return `/Movie/${item.id}-${titleToSlug(item.title)}`
 }
 
 export function mediaWatchPath(item) {
-  return `/Play/${titleToSlug(item.title)}`
+  return `/Play/${item.id}-${titleToSlug(item.title)}`
 }

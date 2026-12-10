@@ -21,7 +21,7 @@ export default function SignInPage() {
   useDocumentTitle("Sign In | Bingeo");
 
   if (authLoading) return <RouteLoader />;
-  if (session) return <Navigate to="/Home" replace />;
+  if (session) return <Navigate to={session.role === "admin" ? "/Admin/Content" : "/Home"} replace />;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -33,7 +33,7 @@ export default function SignInPage() {
       setError(result.error);
       return;
     }
-    navigate(location.state?.from || "/Home", { replace: true });
+    navigate(location.state?.from || (result.user.role === "admin" ? "/Admin/Content" : "/Home"), { replace: true });
   };
 
   return (
@@ -43,7 +43,7 @@ export default function SignInPage() {
           <Brand />
           <div className="signin-copy">
             <h1>Sign In</h1>
-            <p>New to Bingeo? Enter an email and password to create an account.</p>
+            <p>Sign in with the account provided by the Bingeo admin.</p>
           </div>
           <form onSubmit={submit} className="signin-form">
             <label>

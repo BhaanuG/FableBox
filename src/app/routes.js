@@ -13,10 +13,9 @@ export const router = createBrowserRouter([
     Component: ProtectedRoute,
     HydrateFallback: RouteLoader,
     children: [
-      {
-        path: "/Admin",
-        lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }),
-      },
+      { path: "/Admin", loader: () => redirect("/Admin/Content") },
+      { path: "/Admin/Content", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Users", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
       {
         path: "/",
         Component: AppLayout,

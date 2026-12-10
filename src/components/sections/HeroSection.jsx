@@ -3,11 +3,10 @@ import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import { useLocation, useNavigate } from "react-router-dom";
-import { heroTitle } from "../../data/catalog";
 import { useBingeo } from "../../context/BingeoContext";
 import { mediaWatchPath } from "../../utils/mediaRoutes";
 
-export default function HeroSection() {
+export default function HeroSection({ item: heroTitle }) {
   const { playTitle, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -18,7 +17,7 @@ export default function HeroSection() {
       <img
         className="hero-backdrop"
         src={heroTitle.image}
-        alt="A detective overlooking a harbor at night"
+        alt=""
         fetchPriority="high"
         decoding="async"
       />
@@ -34,11 +33,6 @@ export default function HeroSection() {
           ))}
         </div>
         <p className="hero-description">{heroTitle.description}</p>
-        <div className="hero-tags">
-          {heroTitle.genre.split(" ").map((genre) => (
-            <span key={genre}>{genre}</span>
-          ))}
-        </div>
         <div className="hero-actions">
           <button
             className="primary-btn"
