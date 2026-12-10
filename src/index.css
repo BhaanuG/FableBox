@@ -4141,6 +4141,13 @@
 }
 
 /* Wide catalog artwork */
+.admin-page { padding-top: 118px; }
+.admin-topbar { position: absolute; inset: 0 0 auto; min-height: 72px; padding: 0 4vw; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #ffffff1c; background: #191919; }
+.admin-topbar strong { color: #fff; font-size: 19px; letter-spacing: -.04em; }
+.admin-topbar strong span { color: #a9a9a9; font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.admin-topbar a { min-height: 44px; display: inline-flex; align-items: center; color: #fff; font-size: 13px; text-decoration: none; }
+.admin-topbar a:hover { text-decoration: underline; }
+.admin-topbar a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .card-poster .card-art, .card-series .card-art, .card-saved .card-art, .browse-grid .card-art { aspect-ratio: 16 / 9; }
 .card-poster .card-art, .card-series .card-art, .card-saved .card-art,
 .card-poster .card-open, .card-series .card-open, .card-saved .card-open,
@@ -4166,6 +4173,8 @@
   .browse-grid, .series-grid, .search-page-results .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 499px) {
+  .admin-page { padding-top: 104px; }
+  .admin-topbar { min-height: 64px; padding-inline: 5vw; }
   .poster .rail-track { grid-auto-columns: 76vw; }
   .browse-grid, .series-grid, .search-page-results .search-grid { grid-template-columns: minmax(0, 1fr); }
 }

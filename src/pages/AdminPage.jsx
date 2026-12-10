@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { allTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -65,6 +65,10 @@ export default function AdminPage() {
 
   return (
     <div className="admin-page">
+      <nav className="admin-topbar" aria-label="Admin navigation">
+        <strong>Bingeo <span>Admin</span></strong>
+        <Link to="/Home">Back to Bingeo</Link>
+      </nav>
       <header className="admin-head">
         <div><span>BINGEO ADMIN</span><h1>{section}</h1><p>{section === "Content" ? "Manage the movie and series catalog" : "Accounts and viewing activity"}</p></div>
         {section === "Users" && <strong>{users.length} accounts</strong>}
