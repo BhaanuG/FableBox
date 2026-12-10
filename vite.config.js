@@ -64,7 +64,6 @@ function figmaSiteConfiguration(config) {
   function replaceHtmlCommentSlot(html, slotName, content) {
     return html.replace(`<!-- ${slotName} -->`, content);
   }
-  const title = config.title ?? "Figma Make App";
   const description = config.description ?? "";
   const favicon = config.icons?.icon ?? "/favicon.png";
   const socialImage = config.openGraph?.image ?? "";
@@ -95,6 +94,7 @@ function figmaSiteConfiguration(config) {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
+        const title = JSON.parse(fs.readFileSync(new URL("./.figma/make/site.json", import.meta.url), "utf8")).title ?? "Figma Make App";
         let result = html;
         result = replaceHtmlCommentSlot(result, "figma:lang", language);
         result = replaceHtmlCommentSlot(result, "figma:title", escapeHtmlText(title));
