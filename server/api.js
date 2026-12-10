@@ -122,7 +122,7 @@ export const catalogContent = (item) => {
 
 export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppliedClient) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
-  const client = suppliedClient || new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+  const client = suppliedClient || new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   let databasePromise;
   const db = () => {
     if (!databasePromise) databasePromise = (async () => {
@@ -169,11 +169,12 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         if (!validOrigin) return send(res, 403, { error: "Invalid origin" });
         if (req.headers["sec-fetch-site"] === "cross-site") return send(res, 403, { error: "Invalid origin" });
       }
+      const token = req.headers.cookie?.split("; ").find((item) => item.startsWith(`${cookieName}=`))?.split("=")[1];
+      if (path === "/me" && method === "GET" && !token) return send(res, 401, { error: "Sign in required" });
       const database = await db();
       const users = database.collection("users");
       const sessions = database.collection("sessions");
       const content = database.collection("content");
-      const token = req.headers.cookie?.split("; ").find((item) => item.startsWith(`${cookieName}=`))?.split("=")[1];
       const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: new Date() } });
       const user = session && await users.findOne({ _id: session.userId });
 

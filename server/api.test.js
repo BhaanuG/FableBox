@@ -67,6 +67,13 @@ test("request bodies work in both Vercel and Node without bypassing the size lim
   assert.equal((await readBody({ body: { value: "x".repeat(65536) } }, 1048576)).value.length, 65536);
 });
 
+test("signed-out session check does not wait for MongoDB", async () => {
+  const api = createApi({ MONGODB_URI: "mongodb://unused" }, { async connect() { throw new Error("MongoDB should not be contacted"); } });
+  let status;
+  await api({ url: "/me", method: "GET", headers: {} }, { writeHead(code) { status = code; }, end() {} });
+  assert.equal(status, 401);
+});
+
 test("catalog and upload routes enforce server-side account roles", async () => {
   let account = null;
   const collections = {
