@@ -11,7 +11,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { startWatch } from "../utils/mediaRoutes";
 
 export default function BrowsePage({ type }) {
-  useDocumentTitle(`${type} | Bingeo`);
+  useDocumentTitle(`${type} | IStrem`);
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");

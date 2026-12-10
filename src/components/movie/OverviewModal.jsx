@@ -93,7 +93,7 @@ export default function OverviewModal() {
             <div className="mb-2 flex items-center gap-3 text-xs font-semibold tracking-[0.18em] text-amber-400/90 uppercase">
               <span>{isSeries ? "SERIES" : "FEATURE FILM"}</span>
               <span className="text-white/30">•</span>
-              <span className="text-white/60">BINGEO COLLECTION</span>
+              <span className="text-white/60">ISTREM COLLECTION</span>
             </div>
 
             <h1

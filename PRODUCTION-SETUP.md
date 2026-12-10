@@ -1,6 +1,6 @@
 # Production setup
 
-Bingeo uses Vercel for the web app and API, MongoDB Atlas for accounts and catalog data, Blomp for private media objects, and one Docker worker for FFmpeg. The worker needs outbound access to Atlas and Blomp. The app does not put movies or posters in Git.
+IStrem uses Vercel for the web app and API, MongoDB Atlas for accounts and catalog data, Blomp for private media objects, and one Docker worker for FFmpeg. The worker needs outbound access to Atlas and Blomp. The app does not put movies or posters in Git.
 
 ## 1. Rotate existing credentials
 
@@ -10,7 +10,7 @@ Rotate the MongoDB password that was shared in chat before a public deployment. 
 
 Import the Bingeo GitHub repository as a Vite project. Set the build command to `npm run build` and output directory to `dist`. Copy `.env.example` to a private `.env` file, replace every placeholder, then import that file in Vercel's Environment Variables screen for Production and Preview. Vercel stores these values as project environment variables; it does not read the ignored local `.env` file from GitHub. Redeploy after changing them. The file contains these three server-side values:
 
-- `MONGODB_URI`: the Atlas connection string for Bingeo.
+- `MONGODB_URI`: the Atlas connection string for IStrem.
 - `BLOMP_ACCESS_KEY_ID`: the Blomp S3 access key.
 - `BLOMP_SECRET_ACCESS_KEY`: the Blomp S3 secret key.
 
@@ -20,14 +20,14 @@ The example file deliberately has no working credentials. Replace the MongoDB pa
 
 ## 3. Prepare Blomp
 
-Keep the bucket private. The browser uploads directly to Blomp using five-minute signed URLs created by the Bingeo API. Set bucket CORS for the exact Vercel production origin and any preview origin you test. Allow `PUT` and the `content-type` header. The app proxies HLS playlists and segments through its authenticated API, so playback does not need bucket CORS. Check Blomp's S3 compatibility and CORS support with a small test upload before uploading a movie.
+Keep the bucket private. The browser uploads directly to Blomp using five-minute signed URLs created by the IStrem API. Set bucket CORS for the exact Vercel production origin and any preview origin you test. Allow `PUT` and the `content-type` header. The app proxies HLS playlists and segments through its authenticated API, so playback does not need bucket CORS. Check Blomp's S3 compatibility and CORS support with a small test upload before uploading a movie.
 
-A working object key does not establish browser upload access. A live check with the current key succeeded for object read, write, delete, and multipart upload, but `PutBucketCors` and browser preflight returned 403. Ask Blomp whether CORS can be enabled for this bucket through its dashboard or support. Until the browser preflight returns an `Access-Control-Allow-Origin` header for the Bingeo site, admin file uploads will fail. If Blomp cannot provide bucket CORS, the direct browser upload design needs a separate upload gateway on the worker host.
+A working object key does not establish browser upload access. A live check with the current key succeeded for object read, write, delete, and multipart upload, but `PutBucketCors` and browser preflight returned 403. Ask Blomp whether CORS can be enabled for this bucket through its dashboard or support. Until the browser preflight returns an `Access-Control-Allow-Origin` header for the IStrem site, admin file uploads will fail. If Blomp cannot provide bucket CORS, the direct browser upload design needs a separate upload gateway on the worker host.
 
 Suggested CORS rule, with the actual site origin substituted:
 
 ```json
-[{"AllowedOrigins":["https://your-bingeo-domain.example"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type"],"MaxAgeSeconds":300}]
+[{"AllowedOrigins":["https://your-istrem-domain.example"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type"],"MaxAgeSeconds":300}]
 ```
 
 ## 4. Start the worker

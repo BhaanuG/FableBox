@@ -231,12 +231,12 @@ export default function VideoPlayer() {
           ref={backButtonRef}
           className="player-back"
           onClick={close}
-          aria-label="Back to Bingeo"
+          aria-label="Back to IStrem"
         >
           <ArrowLeft size={22} />
         </button>
         <div className="player-title-block">
-          <span>BINGEO · NOW PLAYING</span>
+          <span>ISTREM · NOW PLAYING</span>
           <h1 id="player-dialog-title">{playing.title}</h1>
           <p>{playing.episode ? `Season ${playing.episode.season} · Episode ${playing.episode.number} · ${playing.episode.title}` : meta}</p>
         </div>

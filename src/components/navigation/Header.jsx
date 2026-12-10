@@ -110,7 +110,7 @@ export default function Header() {
             id="profile-menu"
             aria-label="Profile menu"
           >
-            <b>My Bingeo</b>
+            <b>My IStrem</b>
             <span>{session?.email || "Personal Collection"}</span>
             <hr />
             <button

@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function nameFromEmail(email) {
-  if (!email || email === "Bingeo Member") return "Bingeo Member";
+  if (!email || email === "IStrem Member") return "IStrem Member";
   return email
     .split("@")[0]
     .split(/[._-]+/)
@@ -18,10 +18,10 @@ function nameFromEmail(email) {
 }
 
 export default function ProfilePage() {
-  useDocumentTitle("Profile | Bingeo");
+  useDocumentTitle("Profile | IStrem");
   const navigate = useNavigate();
   const { session, signOut, updateDisplayName } = useAuth();
-  const email = session?.email || "Bingeo Member";
+  const email = session?.email || "IStrem Member";
   const displayName = session?.displayName || nameFromEmail(email);
   const initials = displayName
     .split(/\s+/)
@@ -87,7 +87,7 @@ export default function ProfilePage() {
       <header className="profile-head">
         <span>YOUR ACCOUNT</span>
         <h1>Profile</h1>
-        <p>Manage the details connected to your Bingeo profile.</p>
+        <p>Manage the details connected to your IStrem profile.</p>
       </header>
 
       <div className="profile-layout">

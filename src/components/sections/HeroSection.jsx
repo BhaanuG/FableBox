@@ -24,7 +24,7 @@ export default function HeroSection({ item: heroTitle }) {
       <div className="hero-shade" />
       <div className="hero-copy">
         <div className="original-label">
-          <i /> Bingeo Spotlight
+          <i /> IStrem Spotlight
         </div>
         <h1>{heroTitle.title}</h1>
         <div className="hero-meta">

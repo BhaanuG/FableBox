@@ -22,7 +22,7 @@ export default function MediaRoutePage() {
     ? episodes.find((episode) => episode.season === Number(searchParams.get("season")) && episode.number === Number(searchParams.get("episode")))
     : episodes.find((episode) => `${episode.season}:${episode.number}` === savedEpisode) || episodes[0];
 
-  useDocumentTitle(item ? `${item.title} | Bingeo` : "Movie Not Found | Bingeo");
+  useDocumentTitle(item ? `${item.title} | IStrem` : "Movie Not Found | IStrem");
 
   useEffect(() => {
     if (catalogLoading) return;
@@ -64,7 +64,7 @@ export default function MediaRoutePage() {
               fetchPriority="high"
               decoding="async"
             />
-            <figcaption>BINGEO COLLECTION</figcaption>
+            <figcaption>ISTREM COLLECTION</figcaption>
           </figure>
 
           <div className="media-detail-copy">
@@ -155,7 +155,7 @@ export function WatchRoutePage() {
   const { allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
   const redeemed = useRef(null);
   const [error, setError] = useState("");
-  useDocumentTitle("Watching | Bingeo");
+  useDocumentTitle("Watching | IStrem");
   useEffect(() => {
     if (catalogLoading || redeemed.current === code) return;
     redeemed.current = code;

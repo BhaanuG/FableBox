@@ -15,7 +15,7 @@ const formatViewedAt = (timestamp) => {
 };
 
 export default function HistoryPage() {
-  useDocumentTitle("Watch History | Bingeo");
+  useDocumentTitle("Watch History | IStrem");
   const navigate = useNavigate();
   const location = useLocation();
   const { showToast, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =

@@ -22,7 +22,7 @@ export default function EditorialSelection({ feature, selections, title, note })
     <section className="editorial-selection" aria-labelledby="editorial-selection-title">
       <header className="editorial-selection-head">
         <div>
-          <span>THE BINGEO CUT / 01</span>
+          <span>THE ISTREM CUT / 01</span>
           <h2 id="editorial-selection-title">{title}</h2>
         </div>
         <p>{note}</p>

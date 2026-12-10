@@ -6,7 +6,7 @@ import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function LibraryPage() {
-  useDocumentTitle("My List | Bingeo");
+  useDocumentTitle("My List | IStrem");
 
   const navigate = useNavigate();
   const { myList, allTitles } = useBingeo();

@@ -1,7 +1,7 @@
 {
   "id": "/Home",
-  "name": "Bingeo",
-  "short_name": "Bingeo",
+  "name": "IStrem",
+  "short_name": "IStrem",
   "start_url": "/Home",
   "scope": "/",
   "display": "standalone",

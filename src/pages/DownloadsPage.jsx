@@ -7,7 +7,7 @@ import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function DownloadsPage() {
-  useDocumentTitle("Downloads | Bingeo");
+  useDocumentTitle("Downloads | IStrem");
   const { myList, allTitles } = useBingeo();
   const offlineTitles = allTitles.filter((item) => Boolean(item.offlineSrc));
   const savedTitles = allTitles.filter((item) => myList.includes(item.id));
