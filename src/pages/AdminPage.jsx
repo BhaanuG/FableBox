@@ -3,12 +3,14 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { allTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import AdminContentEditor from "./AdminContentEditor";
 
 const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
 
 export default function AdminPage() {
   useDocumentTitle("Admin | Bingeo");
   const { session } = useAuth();
+  const [section, setSection] = useState("Content");
   const [users, setUsers] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState("");
@@ -64,9 +66,13 @@ export default function AdminPage() {
   return (
     <div className="admin-page">
       <header className="admin-head">
-        <div><span>BINGEO ADMIN</span><h1>Users</h1><p>Accounts and viewing activity</p></div>
-        <strong>{users.length} accounts</strong>
+        <div><span>BINGEO ADMIN</span><h1>{section}</h1><p>{section === "Content" ? "Manage the movie and series catalog" : "Accounts and viewing activity"}</p></div>
+        {section === "Users" && <strong>{users.length} accounts</strong>}
       </header>
+      <div className="admin-tabs" role="group" aria-label="Admin sections">
+        {["Content", "Users"].map((tab) => <button key={tab} type="button" className={section === tab ? "active" : ""} aria-pressed={section === tab} onClick={() => setSection(tab)}>{tab}</button>)}
+      </div>
+      {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
       <div className="admin-layout">
         <section className="admin-users" aria-label="User accounts">
@@ -103,6 +109,7 @@ export default function AdminPage() {
           </> : <p className="admin-message">Select a user to view their account.</p>}
         </section>
       </div>
+      </>}
     </div>
   );
 }
