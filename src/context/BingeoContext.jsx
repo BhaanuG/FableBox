@@ -30,13 +30,14 @@ export function BingeoProvider({ children }) {
   };
 
   useEffect(() => {
+    if (!session?.id) return;
     const update = () => { if (document.visibilityState === "visible") refreshCatalog(); };
     refreshCatalog();
     const timer = window.setInterval(update, 15000);
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
-  }, []);
+  }, [session?.id]);
   const allTitles = catalog.titles;
   const movieTitles = allTitles.filter((item) => item.type === "Movie");
   const seriesTitles = allTitles.filter((item) => item.type === "Series");

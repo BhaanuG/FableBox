@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 
 import { MongoClient, ObjectId } from "mongodb";
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
-const attempts = new Map();
+const loginWindow = 15 * 60 * 1000;
 const watchAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export const newWatchCode = () => Array.from({ length: 12 }, () => watchAlphabet[randomInt(watchAlphabet.length)]).join("");
 
@@ -10,6 +10,7 @@ export const hashPassword = (password) => {
   const salt = randomBytes(16);
   return `scrypt:${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`;
 };
+const dummyPasswordHash = hashPassword("bingeo-invalid-account");
 
 export const verifyPassword = (password, stored) => {
   const [method, salt, hash] = stored?.split(":") || [];
@@ -20,7 +21,7 @@ export const verifyPassword = (password, stored) => {
 };
 
 const send = (res, status, body) => {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
   res.end(JSON.stringify(body));
 };
 
@@ -63,7 +64,7 @@ const validActivity = ({ myList, watchProgress, watchHistory }) => {
 };
 
 const contentFields = ["title", "type", "meta", "description", "genre", "image", "videoSrc", "episodes", "published", "showOnHome"];
-const validUrl = (value) => !value || (() => { try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } })();
+const validUrl = (value) => !value || (() => { try { return new URL(value).protocol === "https:"; } catch { return false; } })();
 const seriesEpisodes = (item) => item.episodes || (item.type === "Series" && item.videoSrc ? [{ season: 1, number: 1, title: "Episode 1", description: "", image: "", videoSrc: item.videoSrc }] : []);
 export const parseContent = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -114,7 +115,7 @@ export const catalogContent = (item) => {
   return details;
 };
 
-export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
+export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
   const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
   let database;
@@ -125,12 +126,24 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       await Promise.all([
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        database.collection("loginAttempts").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("content").createIndex({ id: 1 }, { unique: true }),
         database.collection("watchTickets").createIndex({ codeHash: 1 }, { unique: true }),
         database.collection("watchTickets").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       ]);
     }
     return database;
+  };
+  const recordAttempt = async (database, key, limit = 10) => {
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + loginWindow);
+    const attempt = await database.collection("loginAttempts").findOneAndUpdate({ _id: key }, [
+      { $set: {
+        count: { $cond: [{ $gt: ["$expiresAt", now] }, { $add: [{ $ifNull: ["$count", 0] }, 1] }, 1] },
+        expiresAt: { $cond: [{ $gt: ["$expiresAt", now] }, "$expiresAt", expiresAt] },
+      } },
+    ], { upsert: true, returnDocument: "after" });
+    return attempt.count <= limit;
   };
 
   return async (req, res, next) => {
@@ -140,19 +153,16 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) return send(res, 405, { error: "Method not allowed" });
       if (method !== "GET") {
         const origin = req.headers.origin;
-        const host = req.headers["x-forwarded-host"] || req.headers.host;
-        if (origin && new URL(origin).host !== host) return send(res, 403, { error: "Invalid origin" });
+        const host = req.headers.host;
+        let validOrigin = false;
+        try { validOrigin = Boolean(origin && host && new URL(origin).host === host); } catch {}
+        if (!validOrigin) return send(res, 403, { error: "Invalid origin" });
         if (req.headers["sec-fetch-site"] === "cross-site") return send(res, 403, { error: "Invalid origin" });
       }
       const database = await db();
       const users = database.collection("users");
       const sessions = database.collection("sessions");
       const content = database.collection("content");
-      if (path === "/catalog" && method === "GET") {
-        const titles = await content.find({ published: true }).sort({ id: 1 }).toArray();
-        const settings = await database.collection("settings").findOne({ _id: "catalog" });
-        return send(res, 200, { titles: titles.map(catalogContent), featuredId: settings?.featuredId || null });
-      }
       const token = req.headers.cookie?.split("; ").find((item) => item.startsWith(`${cookieName}=`))?.split("=")[1];
       const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: new Date() } });
       const user = session && await users.findOne({ _id: session.userId });
@@ -163,15 +173,15 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         const password = body.password;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
           typeof password !== "string" || password.length < 8 || password.length > 128) return send(res, 400, { error: "Enter a valid email and a password of at least 8 characters." });
-        const key = req.socket.remoteAddress || "unknown";
-        const recent = (attempts.get(key) || []).filter((time) => Date.now() - time < 900000);
-        if (recent.length >= 10) return send(res, 429, { error: "Try again later." });
-        attempts.set(key, [...recent, Date.now()]);
-        let account = await users.findOne({ email });
-        if (account && !verifyPassword(password, account.passwordHash)) {
+        // Vercel overwrites this header with the client IP; local Node uses the socket address.
+        const address = VERCEL ? req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] : req.socket.remoteAddress;
+        if (typeof address !== "string" || !address || address.length > 128) return send(res, 503, { error: "Sign in unavailable" });
+        const attemptKey = `login:${createHash("sha256").update(address).digest("hex")}`;
+        if (!await recordAttempt(database, attemptKey, 30)) return send(res, 429, { error: "Try again later." });
+        const account = await users.findOne({ email });
+        if (!verifyPassword(password, account?.passwordHash || dummyPasswordHash) || !account) {
           return send(res, 401, { error: "Invalid email or password." });
         }
-        if (!account) return send(res, 401, { error: "Invalid email or password." });
         const newToken = randomBytes(32).toString("hex");
         await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), expiresAt: new Date(Date.now() + sessionLength) });
         const secure = req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
@@ -185,6 +195,11 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         return send(res, 200, { ok: true });
       }
       if (!user) return send(res, 401, { error: "Sign in required" });
+      if (path === "/catalog" && method === "GET") {
+        const titles = await content.find({ published: true }).sort({ id: 1 }).toArray();
+        const settings = await database.collection("settings").findOne({ _id: "catalog" });
+        return send(res, 200, { titles: titles.map(catalogContent), featuredId: settings?.featuredId || null });
+      }
       if (path === "/watch-tickets" && method === "POST") {
         const body = await readBody(req);
         const id = body?.id;
@@ -232,7 +247,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       }
       if (path === "/admin/content" && method === "POST") {
         const item = parseContent(await readBody(req, 1048576));
-        if (!item) return send(res, 400, { error: "Enter valid title details and HTTP image or video URLs." });
+        if (!item) return send(res, 400, { error: "Enter valid title details and HTTPS image or video URLs." });
         await database.collection("counters").updateOne({ _id: "content" }, { $max: { value: 1000000 } }, { upsert: true });
         const counter = await database.collection("counters").findOneAndUpdate({ _id: "content" }, { $inc: { value: 1 } }, { returnDocument: "after" });
         const record = { ...item, id: counter.value, createdAt: new Date(), updatedAt: new Date() };
@@ -244,7 +259,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
         if (method === "PUT") {
           const item = parseContent(await readBody(req, 1048576));
-          if (!item) return send(res, 400, { error: "Enter valid title details and HTTP image or video URLs." });
+          if (!item) return send(res, 400, { error: "Enter valid title details and HTTPS image or video URLs." });
           const result = await content.findOneAndUpdate({ id }, { $set: { ...item, updatedAt: new Date() } }, { returnDocument: "after" });
           if (!result) return send(res, 404, { error: "Title not found" });
           if (!item.published || !item.showOnHome) await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
@@ -276,12 +291,15 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         if (typeof body?.currentPassword !== "string" || typeof body?.newPassword !== "string" ||
           body.newPassword.length < 8 || body.newPassword.length > 128)
           return send(res, 400, { error: "Enter your current password and a new password of 8 to 128 characters." });
+        const attemptKey = `password:${session._id}`;
+        if (!await recordAttempt(database, attemptKey)) return send(res, 429, { error: "Try again later." });
         if (!verifyPassword(body.currentPassword, user.passwordHash))
           return send(res, 401, { error: "Current password is incorrect." });
         if (body.currentPassword === body.newPassword)
           return send(res, 400, { error: "Choose a different new password." });
         await users.updateOne({ _id: user._id }, { $set: { passwordHash: hashPassword(body.newPassword), updatedAt: new Date() } });
         await sessions.deleteMany({ userId: user._id, _id: { $ne: session._id } });
+        await database.collection("loginAttempts").deleteOne({ _id: attemptKey });
         return send(res, 200, { ok: true });
       }
       if (path === "/me/activity" && method === "PUT") {

@@ -29,3 +29,9 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+/.chrome-preview/
+/.edge-cdp2/
+/.edge-preview/
+/.npm-cache/
+/.preview.cjs
+/.localize.cjs
