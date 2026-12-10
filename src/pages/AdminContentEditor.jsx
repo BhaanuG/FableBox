@@ -33,18 +33,18 @@ export default function AdminContentEditor() {
   };
   useEffect(() => { load().catch((reason) => setError(reason.message)).finally(() => setLoading(false)); }, []);
   useEffect(() => {
-    if (!("EventSource" in window)) return;
     let active = true;
-    const stream = new EventSource("/api/catalog/events");
-    stream.onmessage = async () => {
+    const update = async () => {
+      if (document.visibilityState !== "visible") return;
       try {
         const response = await fetch("/api/admin/content");
         if (!response.ok) return;
         const data = await response.json();
         if (active) { setItems(data.titles); setFeaturedId(data.featuredId); }
-      } catch { /* The next event or page visit will retry. */ }
+      } catch { /* The next poll or page visit will retry. */ }
     };
-    return () => { active = false; stream.close(); };
+    const timer = window.setInterval(update, 15000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   const choose = (item) => {

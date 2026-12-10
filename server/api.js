@@ -22,11 +22,17 @@ const send = (res, status, body) => {
   res.end(JSON.stringify(body));
 };
 
-const readBody = async (req) => {
+export const readBody = async (req) => {
+  if (req.body !== undefined) {
+    const text = typeof req.body === "string" ? req.body : Buffer.isBuffer(req.body) ? req.body.toString("utf8") : JSON.stringify(req.body);
+    if (Buffer.byteLength(text) > 65536) throw Object.assign(new Error("Request too large"), { status: 413 });
+    try { return JSON.parse(text || "{}"); }
+    catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+  }
   let text = "";
   for await (const chunk of req) {
     text += chunk;
-    if (text.length > 65536) throw Object.assign(new Error("Request too large"), { status: 413 });
+    if (Buffer.byteLength(text) > 65536) throw Object.assign(new Error("Request too large"), { status: 413 });
   }
   try { return JSON.parse(text || "{}"); }
   catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
@@ -83,13 +89,6 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
   const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
   let database;
-  const catalogListeners = new Set();
-  const announceCatalogChange = () => {
-    for (const response of catalogListeners) {
-      try { response.write("data: changed\n\n"); }
-      catch { catalogListeners.delete(response); }
-    }
-  };
   const db = async () => {
     if (!database) {
       await client.connect();
@@ -118,14 +117,6 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       const users = database.collection("users");
       const sessions = database.collection("sessions");
       const content = database.collection("content");
-      if (path === "/catalog/events" && method === "GET") {
-        res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", Connection: "keep-alive" });
-        res.write(": connected\n\n");
-        catalogListeners.add(res);
-        const keepAlive = setInterval(() => { if (!res.destroyed) res.write(": keepalive\n\n"); }, 25000);
-        res.on("close", () => { clearInterval(keepAlive); catalogListeners.delete(res); });
-        return;
-      }
       if (path === "/catalog" && method === "GET") {
         const titles = await content.find({ published: true }).sort({ id: 1 }).toArray();
         const settings = await database.collection("settings").findOne({ _id: "catalog" });
@@ -181,7 +172,6 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         const counter = await database.collection("counters").findOneAndUpdate({ _id: "content" }, { $inc: { value: 1 } }, { returnDocument: "after" });
         const record = { ...item, id: counter.value, createdAt: new Date(), updatedAt: new Date() };
         await content.insertOne(record);
-        announceCatalogChange();
         return send(res, 201, { title: publicContent(record) });
       }
       if (path.startsWith("/admin/content/")) {
@@ -193,14 +183,12 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
           const result = await content.findOneAndUpdate({ id }, { $set: { ...item, updatedAt: new Date() } }, { returnDocument: "after" });
           if (!result) return send(res, 404, { error: "Title not found" });
           if (!item.published || !item.showOnHome) await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
-          announceCatalogChange();
           return send(res, 200, { title: publicContent(result) });
         }
         if (method === "DELETE") {
           const result = await content.deleteOne({ id });
           if (!result.deletedCount) return send(res, 404, { error: "Title not found" });
           await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
-          announceCatalogChange();
           return send(res, 200, { ok: true });
         }
       }
@@ -209,7 +197,6 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         if (id !== null && (!Number.isSafeInteger(id) || !await content.findOne({ id, published: true, showOnHome: true })))
           return send(res, 400, { error: "Choose a published Home title." });
         await database.collection("settings").updateOne({ _id: "catalog" }, { $set: { featuredId: id } }, { upsert: true });
-        announceCatalogChange();
         return send(res, 200, { featuredId: id });
       }
       if (path === "/me" && method === "PATCH") {
