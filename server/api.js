@@ -381,7 +381,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       return send(res, 404, { error: "Not found" });
     } catch (error) {
       if (error.status) return send(res, error.status, { error: error.message });
-      console.error("API error", error.name);
+      const serverError = [...(error.reason?.servers?.values() || [])].find((server) => server.error)?.error;
+      console.error("API error", error.name, error.code || serverError?.code || serverError?.cause?.code || "unknown");
       return send(res, 503, { error: "Database unavailable" });
     }
   };
