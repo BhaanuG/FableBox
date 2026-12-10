@@ -32,6 +32,20 @@ export default function AdminContentEditor() {
     setForm(next || empty);
   };
   useEffect(() => { load().catch((reason) => setError(reason.message)).finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    if (!("EventSource" in window)) return;
+    let active = true;
+    const stream = new EventSource("/api/catalog/events");
+    stream.onmessage = async () => {
+      try {
+        const response = await fetch("/api/admin/content");
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active) { setItems(data.titles); setFeaturedId(data.featuredId); }
+      } catch { /* The next event or page visit will retry. */ }
+    };
+    return () => { active = false; stream.close(); };
+  }, []);
 
   const choose = (item) => {
     if (changed && !window.confirm("Discard unsaved edits?")) return;
@@ -70,7 +84,6 @@ export default function AdminContentEditor() {
   };
 
   return <>
-    <div className="admin-cms-note"><strong>Published catalog</strong><span>Saved changes appear on viewer pages. Add image and video URLs until Bloomp uploads are connected.</span></div>
     <div className="admin-cms-actions"><button type="button" onClick={() => choose(null)}>Add title</button><span>{items.length} titles · {items.filter((item) => item.published).length} published</span></div>
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
     <div className="admin-layout admin-cms-layout">

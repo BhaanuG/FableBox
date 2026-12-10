@@ -33,9 +33,11 @@ export function BingeoProvider({ children }) {
     const update = () => { if (document.visibilityState === "visible") refreshCatalog(); };
     refreshCatalog();
     const timer = window.setInterval(update, 15000);
+    const stream = "EventSource" in window ? new EventSource("/api/catalog/events") : null;
+    if (stream) stream.onmessage = update;
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
+    return () => { window.clearInterval(timer); stream?.close(); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
   }, []);
   const allTitles = catalog.titles;
   const movieTitles = allTitles.filter((item) => item.type === "Movie");
