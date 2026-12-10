@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Brand from "../components/common/Brand";
 import { SavedTitleCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
-import { movieTitles, seriesTitles } from "../data/catalog";
+import { allTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function LibraryPage() {
@@ -14,7 +14,7 @@ export default function LibraryPage() {
   const [activeType, setActiveType] = useState("All");
   const [sort, setSort] = useState("saved");
   const listTitles = useMemo(
-    () => [...movieTitles, ...seriesTitles].filter((item) => myList.includes(item.id)),
+    () => allTitles.filter((item) => myList.includes(item.id)),
     [myList],
   );
   const displayedTitles = useMemo(
@@ -23,7 +23,7 @@ export default function LibraryPage() {
         .filter(
           (item) =>
             activeType === "All" ||
-            (activeType === "Series" ? seriesTitles : movieTitles).includes(item),
+            (activeType === "Series" ? seriesTitles.includes(item) : !seriesTitles.includes(item)),
         )
         .sort((a, b) =>
           sort === "title"
@@ -54,7 +54,7 @@ export default function LibraryPage() {
                 {type === "All"
                   ? listTitles.length
                   : listTitles.filter((item) =>
-                      (type === "Series" ? seriesTitles : movieTitles).includes(item),
+                      (type === "Series" ? seriesTitles.includes(item) : !seriesTitles.includes(item)),
                     ).length}
               </b>
             </button>

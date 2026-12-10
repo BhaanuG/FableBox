@@ -75,8 +75,6 @@ export default function MediaRoutePage({ mode }) {
               ))}
               <span>{item.genre}</span>
             </div>
-            {item.description && <p className="media-detail-description">{item.description}</p>}
-
             <div className="media-detail-actions">
               <button
                 className="primary-btn"
@@ -99,6 +97,7 @@ export default function MediaRoutePage({ mode }) {
             </div>
 
             <div className="media-detail-rule" />
+            <div className="media-detail-information">
             <div className="media-detail-facts">
               <div>
                 <span>Format</span>
@@ -120,6 +119,8 @@ export default function MediaRoutePage({ mode }) {
                 <span>Genres</span>
                 <b>{item.genre}</b>
               </div>
+            </div>
+            {item.description && <p className="media-detail-description">{item.description}</p>}
             </div>
           </div>
         </section>

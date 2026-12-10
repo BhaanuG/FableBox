@@ -1,10 +1,12 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import fs from "node:fs";
 import path from "node:path";
 import siteConfiguration from "./.figma/make/site.json" with { type: "json" };
+import { createApi } from "./server/api.js";
 var vite_config_default = defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
   const emitSourcemaps = mode === "development";
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : "/",
@@ -13,6 +15,13 @@ var vite_config_default = defineConfig(({ mode }) => {
       minify: !emitSourcemaps
     },
     plugins: [
+      {
+        name: "bingeo-api",
+        apply: "serve",
+        configureServer(server) {
+          server.middlewares.use("/api", createApi(env));
+        }
+      },
       react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -36,7 +45,7 @@ var vite_config_default = defineConfig(({ mode }) => {
       strictPort: true,
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
-        ignored: ["**/.figma/**"]
+        ignored: ["**/.figma/**", "**/.chrome-preview/**", "**/.edge-preview/**", "**/.edge-cdp2/**"]
       }
     },
     preview: {

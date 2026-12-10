@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { allTitles } from "../data/catalog";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+
+const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
+
+export default function AdminPage() {
+  useDocumentTitle("Admin | Bingeo");
+  const { session } = useAuth();
+  const [users, setUsers] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [query, setQuery] = useState("");
+  const [name, setName] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (session?.role !== "admin") return;
+    let active = true;
+    fetch("/api/admin/users")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load accounts.");
+        return response.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        setUsers(data.users);
+        setSelectedId(data.users[0]?.id || null);
+      })
+      .catch((reason) => { if (active) setError(reason.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [session?.role]);
+
+  const filtered = useMemo(() => users.filter((user) =>
+    `${user.displayName} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
+  ), [users, query]);
+  const selected = users.find((user) => user.id === selectedId);
+  const history = selected ? Object.entries(selected.watchHistory).sort((a, b) =>
+    b[1].lastWatchedAt - a[1].lastWatchedAt,
+  ) : [];
+
+  if (session?.role !== "admin") return <Navigate to="/Home" replace />;
+
+  const saveName = async (event) => {
+    event.preventDefault();
+    if (!selected) return;
+    try {
+      const response = await fetch(`/api/admin/users/${selected.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: name }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save the name.");
+      setUsers((current) => current.map((user) => user.id === selected.id ? data.user : user));
+      setEditing(false);
+      setError("");
+    } catch (reason) { setError(reason.message); }
+  };
+
+  return (
+    <div className="admin-page">
+      <header className="admin-head">
+        <div><span>BINGEO ADMIN</span><h1>Users</h1><p>Accounts and viewing activity</p></div>
+        <strong>{users.length} accounts</strong>
+      </header>
+      {error && <p className="admin-error" role="alert">{error}</p>}
+      <div className="admin-layout">
+        <section className="admin-users" aria-label="User accounts">
+          <label className="admin-search">
+            <span className="sr-only">Search users</span>
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users" />
+          </label>
+          {loading ? <p className="admin-message">Loading accounts...</p> : filtered.length ? (
+            <div className="admin-user-list">
+              {filtered.map((user) => (
+                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setEditing(false); setError(""); }}>
+                  <span className="admin-user-avatar">{(user.displayName || user.email).charAt(0).toUpperCase()}</span>
+                  <span><b>{user.displayName || user.email}</b><small>{user.email}</small></span>
+                  {user.role === "admin" && <em>Admin</em>}
+                </button>
+              ))}
+            </div>
+          ) : <p className="admin-message">No matching users.</p>}
+        </section>
+        <section className="admin-details" aria-label="Selected account">
+          {selected ? <>
+            <div className="admin-details-head">
+              <div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div>
+              {!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}
+            </div>
+            {editing && <form className="admin-name-form" onSubmit={saveName}>
+              <label htmlFor="admin-name">Display name</label>
+              <input id="admin-name" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} required />
+              <div><button type="submit">Save</button><button type="button" onClick={() => setEditing(false)}>Cancel</button></div>
+            </form>}
+            <div className="admin-stats"><div><b>{selected.myList.length}</b><span>Saved titles</span></div><div><b>{history.length}</b><span>Watched titles</span></div><div><b>{Object.keys(selected.watchProgress).length}</b><span>In progress</span></div></div>
+            <div className="admin-activity"><h3>My List</h3>{selected.myList.length ? <ul>{selected.myList.map((id) => <li key={id}>{titleById.get(id) || `Title ${id}`}</li>)}</ul> : <p>No saved titles.</p>}</div>
+            <div className="admin-activity"><h3>Watch history</h3>{history.length ? <ul>{history.map(([id, item]) => <li key={id}><span>{titleById.get(Number(id)) || `Title ${id}`}</span><small>{item.completed ? "Completed" : `${Math.round(item.percent || 0)}% watched`}</small></li>)}</ul> : <p>No viewing history.</p>}</div>
+          </> : <p className="admin-message">Select a user to view their account.</p>}
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,75 +1,64 @@
 import Search from "lucide-react/icons/search";
 import X from "lucide-react/icons/x";
-import { SearchResultCard } from "../components/movie/MovieCard";
+import { useState } from "react";
+import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
+import { allTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function SearchPage() {
   useDocumentTitle("Search | Bingeo");
-
   const { query, setQuery, searchResults } = useBingeo();
+  const [type, setType] = useState("Movies");
   const activeQuery = query.trim();
-  const suggestions = ["Mystery", "Drama", "Thriller", "Adventure", "Romance", "Sci-Fi"];
+  const results = activeQuery ? searchResults : allTitles;
+  const visible = results.filter((item) =>
+    (type === "Movies" ? !seriesTitles.includes(item) : seriesTitles.includes(item)),
+  );
 
   return (
     <div className="search-page">
       <div className="search-page-head">
-        <span>Search</span>
+        <h1>Find something to watch</h1>
         <label className="search-field">
-          <Search size={22} />
+          <Search size={22} aria-hidden="true" />
           <input
             autoFocus
+            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search titles or genres"
-            aria-label="Search titles or genres"
+            onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
+            placeholder="Search titles, genres, or years"
+            aria-label="Search titles, genres, or years"
           />
-          {query && (
-            <button type="button" onClick={() => setQuery("")} aria-label="Clear Search">
-              <X size={19} />
-            </button>
-          )}
+          {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={19} /></button>}
         </label>
       </div>
-      {activeQuery ? (
-        <div className="search-page-results">
-          <div className="search-result-heading">
-            <h1>Results For “{query.trim()}”</h1>
-            <span aria-live="polite" aria-atomic="true">
-              {searchResults.length} Titles
-            </span>
-          </div>
-          {searchResults.length ? (
-            <div className="browse-grid">
-              {searchResults.map((item) => (
-                <SearchResultCard key={item.id} item={item} />
-              ))}
-            </div>
-          ) : (
-            <div className="search-empty">
-              <h2>No Titles Found</h2>
-              <p>Try another title, genre or format.</p>
-              <button onClick={() => setQuery("")}>Clear Search</button>
-            </div>
-          )}
+
+      <section className="search-page-results" aria-label="Search results">
+        <div className="search-result-heading">
+          <h2>{activeQuery ? `Results for "${activeQuery}"` : "Explore titles"}</h2>
+          <span aria-live="polite">{visible.length} {visible.length === 1 ? "title" : "titles"}</span>
         </div>
-      ) : (
-        <section className="search-suggestions">
-          <div>
-            <span>QUICK SEARCHES</span>
-            <h2>Search by title or genre</h2>
-            <p>Choose a genre to see its matches.</p>
+        <div className="search-type-tabs" role="group" aria-label="Filter by type">
+          {["Movies", "Series"].map((option) => (
+            <button key={option} className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option}</button>
+          ))}
+        </div>
+        {visible.length ? (
+          <div className="browse-grid search-grid">
+            {visible.map((item) => seriesTitles.includes(item)
+              ? <SeriesCard key={item.id} item={item} />
+              : <PosterCard key={item.id} item={item} />)}
           </div>
-          <div className="search-suggestion-list">
-            {suggestions.map((term) => (
-              <button key={term} onClick={() => setQuery(term)}>
-                {term}
-                <Search size={14} />
-              </button>
-            ))}
+        ) : (
+          <div className="search-empty">
+            <h2>No titles found</h2>
+            <p>Try a different title, genre, or year.</p>
+            <button onClick={() => { setQuery(""); setType("Movies"); }}>Show movies</button>
           </div>
-        </section>
-      )}
+        )}
+      </section>
     </div>
   );
 }

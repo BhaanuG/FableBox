@@ -1,48 +1,16 @@
 import ContentRail from "../components/movie/ContentRail";
 import HeroSection from "../components/sections/HeroSection";
-import { allTitles, movieTitles, seriesTitles } from "../data/catalog";
-import { useBingeo } from "../context/BingeoContext";
+import { movieTitles, seriesTitles } from "../data/catalog";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-
-const selectTitles = (titles) => {
-  const selected = new Set(titles);
-  return movieTitles.filter((item) => selected.has(item.title));
-};
-
-const suspenseTitles = selectTitles(["Virupaksha", "Evaru", "Kshanam", "Mangalavaaram"]);
-const storyTitles = selectTitles([
-  "C/o Kancharapalem",
-  "Sita Ramam",
-  "Jersey",
-  "Hi Nanna",
-  "Mathu Vadalara",
-  "35 Chinna Katha Kaadu",
-  "Balagam",
-  "Month Of Madhu",
-  "Ustaad",
-]);
 
 export default function HomePage() {
   useDocumentTitle("Bingeo");
-  const { watchProgress } = useBingeo();
-  const continueTitles = allTitles
-    .filter((item) => watchProgress[item.id]?.percent > 0)
-    .sort((a, b) => watchProgress[b.id].updatedAt - watchProgress[a.id].updatedAt);
-
   return (
     <>
-      <HeroSection />
+      <section className="home-feature" aria-label="Featured titles">
+        <HeroSection />
+      </section>
       <div className="home-content">
-        {continueTitles.length > 0 && (
-          <ContentRail
-            title="Continue Watching"
-            items={continueTitles}
-            variant="landscape"
-            cardVariant="continue"
-            progressById={watchProgress}
-            showViewAll={false}
-          />
-        )}
         <ContentRail
           title="Movies"
           items={movieTitles.slice(0, 10)}

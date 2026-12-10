@@ -1,66 +1,42 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { allTitles } from "../data/catalog";
 import { mediaDetailsPath } from "../utils/mediaRoutes";
+import { useAuth } from "./AuthContext";
 
 const BingeoContext = createContext(null);
-const LIST_KEY = "bingeo-my-list";
-const PROGRESS_KEY = "bingeo-watch-progress";
-const HISTORY_KEY = "bingeo-watch-history";
-
-function readSavedTitles() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LIST_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-function readWatchProgress() {
-  try {
-    const progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
-    return progress && typeof progress === "object" && !Array.isArray(progress) ? progress : {};
-  } catch {
-    return {};
-  }
-}
-
-function readWatchHistory() {
-  try {
-    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "{}");
-    return history && typeof history === "object" && !Array.isArray(history) ? history : {};
-  } catch {
-    return {};
-  }
-}
-
 export function BingeoProvider({ children }) {
+  const { session } = useAuth();
   const [playing, setPlaying] = useState(null);
   const [overviewItem, setOverviewItem] = useState(null);
   const overviewReturnUrlRef = useRef(null);
-  const [myList, setMyList] = useState(readSavedTitles);
-  const [watchProgress, setWatchProgress] = useState(readWatchProgress);
-  const [watchHistory, setWatchHistory] = useState(readWatchHistory);
+  const [myList, setMyList] = useState([]);
+  const [watchProgress, setWatchProgress] = useState({});
+  const [watchHistory, setWatchHistory] = useState({});
+  const [activityUserId, setActivityUserId] = useState(null);
+  const saveChain = useRef(Promise.resolve());
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LIST_KEY, JSON.stringify(myList));
-    } catch {}
-  }, [myList]);
+    setMyList(session?.myList || []);
+    setWatchProgress(session?.watchProgress || {});
+    setWatchHistory(session?.watchHistory || {});
+    setActivityUserId(session?.id || null);
+  }, [session?.id]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(watchProgress));
-    } catch {}
-  }, [watchProgress]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(watchHistory));
-    } catch {}
-  }, [watchHistory]);
+    if (!session || activityUserId !== session.id) return;
+    const timer = window.setTimeout(() => {
+      const body = JSON.stringify({ ownerId: session.id, myList, watchProgress, watchHistory });
+      saveChain.current = saveChain.current.then(async () => {
+        const response = await fetch("/api/me/activity", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body,
+        });
+        if (!response.ok) throw new Error("Save failed");
+      }).catch(() => showToast("Could not save your viewing activity."));
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [session?.id, activityUserId, myList, watchProgress, watchHistory]);
 
   const searchResults = useMemo(
     () =>

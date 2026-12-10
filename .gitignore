@@ -4,6 +4,15 @@ dist/
 build/
 .cache/
 .env*
+/public/assets/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.svg
+*.gif
+*.avif
+*.mp4
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo

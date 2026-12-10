@@ -3,6 +3,7 @@ import Search from "lucide-react/icons/search";
 import { NavLink, useNavigate } from "react-router-dom";
 import Brand from "../common/Brand";
 import { useAuth } from "../../context/AuthContext";
+import { useBingeo } from "../../context/BingeoContext";
 
 const navigation = [
   ["Home", "/Home"],
@@ -13,12 +14,12 @@ const navigation = [
 
 export default function Header() {
   const [profileOpen, setProfileOpen] = useState(false);
-  const [headerVisible, setHeaderVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const profileArea = useRef(null);
   const profileMenu = useRef(null);
   const profileButton = useRef(null);
   const { session, signOut } = useAuth();
+  const { showToast } = useBingeo();
   const navigate = useNavigate();
   const initials = (session?.displayName || session?.email?.split("@")[0] || "AK")
     .split(/[\s._-]+/)
@@ -63,45 +64,15 @@ export default function Header() {
   }, [profileOpen]);
 
   useEffect(() => {
-    let previousScrollY = window.scrollY;
-    let latestScrollY = previousScrollY;
-    let frameId = 0;
-    setIsScrolled(previousScrollY > 24);
-
-    const updateHeader = () => {
-      const delta = latestScrollY - previousScrollY;
-      setIsScrolled(latestScrollY > 24);
-      if (latestScrollY <= 24) setHeaderVisible(true);
-      else if (delta > 7) setHeaderVisible(false);
-      else if (delta < -7) setHeaderVisible(true);
-      previousScrollY = latestScrollY;
-      frameId = 0;
-    };
-
-    const onScroll = () => {
-      latestScrollY = window.scrollY;
-      if (!frameId) {
-        frameId = window.requestAnimationFrame(updateHeader);
-      }
-    };
-
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    const revealForKeyboard = (event) => {
-      if (event.key === "Tab") setHeaderVisible(true);
-    };
-    window.addEventListener("keydown", revealForKeyboard);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("keydown", revealForKeyboard);
-      if (frameId) window.cancelAnimationFrame(frameId);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
     <header
-      className={`side-rail${headerVisible ? " is-visible" : " is-hidden"}${isScrolled ? " is-scrolled" : ""}`}
-      aria-hidden={!headerVisible}
-      inert={!headerVisible}
+      className={`side-rail${isScrolled ? " is-scrolled" : ""}`}
     >
       <div className="rail-brand">
         <Brand />
@@ -150,6 +121,7 @@ export default function Header() {
             >
               Profile And Settings
             </button>
+            {session?.role === "admin" && <button onClick={() => { setProfileOpen(false); navigate("/Admin"); }}>Admin Dashboard</button>}
             <button
               onClick={() => {
                 setProfileOpen(false);
@@ -168,9 +140,9 @@ export default function Header() {
             </button>
             <button
               className="signout-button"
-              onClick={() => {
-                setProfileOpen(false);
-                signOut();
+              onClick={async () => {
+                if (await signOut()) setProfileOpen(false);
+                else showToast("Could not sign out. Try again.");
               }}
             >
               Sign Out

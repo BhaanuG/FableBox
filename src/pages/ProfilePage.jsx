@@ -37,16 +37,17 @@ export default function ProfilePage() {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(displayName);
   const [nameError, setNameError] = useState("");
+  const [sessionError, setSessionError] = useState("");
 
-  const leave = () => {
-    signOut();
-    navigate("/Sign-In", { replace: true });
+  const leave = async () => {
+    if (await signOut()) navigate("/Sign-In", { replace: true });
+    else setSessionError("Could not sign out. Try again.");
   };
 
-  const saveName = (event) => {
+  const saveName = async (event) => {
     event.preventDefault();
-    if (!updateDisplayName(draftName)) {
-      setNameError("Enter a name to save.");
+    if (!(await updateDisplayName(draftName))) {
+      setNameError("Could not save this name. Check it and try again.");
       return;
     }
     setNameError("");
@@ -121,8 +122,10 @@ export default function ProfilePage() {
 
           <div className="profile-session-row">
             <div><span>ACCOUNT ACCESS</span><p>Signed in on this device</p></div>
+            {session?.role === "admin" && <button className="profile-edit-button" onClick={() => navigate("/Admin")}>Admin Dashboard</button>}
             <button className="profile-signout" onClick={leave}><LogOut size={15} aria-hidden="true" /> Sign Out</button>
           </div>
+          {sessionError && <p className="signin-error" role="alert">{sessionError}</p>}
         </section>
       </div>
     </main>

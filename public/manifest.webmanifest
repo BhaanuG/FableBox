@@ -1,0 +1,14 @@
+{
+  "id": "/Home",
+  "name": "Bingeo",
+  "short_name": "Bingeo",
+  "start_url": "/Home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [
+    { "src": "/bingeo-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/bingeo-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

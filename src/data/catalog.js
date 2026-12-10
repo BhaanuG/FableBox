@@ -1,31 +1,31 @@
 export const movieTitles = [
-  { id: 1, title: 'Antariksham', meta: '2018  •  2h 20m', genre: 'Sci-Fi Adventure', image: 'https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?auto=format&fit=crop&w=600&q=75' },
-  { id: 2, title: 'Gaami', meta: '2024  •  2h 18m', genre: 'Adventure Drama', image: 'https://images.unsplash.com/photo-1520769669658-f07657f5a307?auto=format&fit=crop&w=600&q=75' },
-  { id: 3, title: 'Saindhav', meta: '2025  •  1h 56m', genre: 'Action', image: 'https://images.unsplash.com/photo-1533130061792-64b345e4a833?auto=format&fit=crop&w=600&q=75' },
-  { id: 4, title: 'C/o Kancharapalem', meta: '2024  •  2h 14m', genre: 'Drama', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=75' },
-  { id: 5, title: 'Virupaksha', meta: '2023  •  2h 26m', genre: 'Thriller', image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=600&q=75' },
-  { id: 6, title: 'Evaru', meta: '2023  •  1h 48m', genre: 'Crime Mystery', image: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=600&q=75' },
-  { id: 7, title: 'Sita Ramam', meta: '2025  •  2h 43m', genre: 'Romance', image: 'https://images.unsplash.com/photo-1483347756197-71ef80e95f73?auto=format&fit=crop&w=600&q=75' },
-  { id: 8, title: 'Kshanam', meta: '2016  •  1h 50m', genre: 'Crime Mystery', image: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=600&q=75' },
-  { id: 9, title: 'Jersey', meta: '2019  •  2h 40m', genre: 'Sports Drama', image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=600&q=75' },
-  { id: 10, title: 'Hi Nanna', meta: '2023  •  2h 35m', genre: 'Family Drama', image: 'https://images.unsplash.com/photo-1470770903676-69b98201ea1c?auto=format&fit=crop&w=600&q=75' },
-  { id: 11, title: 'Mathu Vadalara', meta: '2019  •  2h 10m', genre: 'Crime Comedy', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=600&q=75' },
-  { id: 12, title: '35 Chinna Katha Kaadu', meta: '2024  •  2h 25m', genre: 'Family Drama', image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=600&q=75' },
-  { id: 13, title: 'Balagam', meta: '2023  •  2h 09m', genre: 'Family Drama', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=600&q=75' },
-  { id: 14, title: 'Mangalavaaram', meta: '2023  •  2h 23m', genre: 'Thriller', image: 'https://images.unsplash.com/photo-1473445361085-b9a07f55608b?auto=format&fit=crop&w=600&q=75' },
-  { id: 15, title: 'Month Of Madhu', meta: '2023  •  2h 20m', genre: 'Drama', image: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=600&q=75' },
-  { id: 16, title: 'Ustaad', meta: '2023  •  2h 04m', genre: 'Drama', image: 'https://images.unsplash.com/photo-1539635278303-d4002c07eae3?auto=format&fit=crop&w=600&q=75' },
+  { id: 1, title: 'Antariksham', meta: '2018  •  2h 20m', genre: 'Sci-Fi Adventure', image: '/assets/posters/1.jpg' },
+  { id: 2, title: 'Gaami', meta: '2024  •  2h 18m', genre: 'Adventure Drama', image: '/assets/posters/2.jpg' },
+  { id: 3, title: 'Saindhav', meta: '2025  •  1h 56m', genre: 'Action', description: 'A father is pulled back into a violent past as he fights to save his daughter.', image: '/assets/posters/3.jpg' },
+  { id: 4, title: 'C/o Kancharapalem', meta: '2024  •  2h 14m', genre: 'Drama', image: '/assets/posters/4.jpg' },
+  { id: 5, title: 'Virupaksha', meta: '2023  •  2h 26m', genre: 'Thriller', image: '/assets/posters/5.jpg' },
+  { id: 6, title: 'Evaru', meta: '2023  •  1h 48m', genre: 'Crime Mystery', image: '/assets/posters/6.jpg' },
+  { id: 7, title: 'Sita Ramam', meta: '2025  •  2h 43m', genre: 'Romance', image: '/assets/posters/7.jpg' },
+  { id: 8, title: 'Kshanam', meta: '2016  •  1h 50m', genre: 'Crime Mystery', image: '/assets/posters/8.jpg' },
+  { id: 9, title: 'Jersey', meta: '2019  •  2h 40m', genre: 'Sports Drama', image: '/assets/posters/9.jpg' },
+  { id: 10, title: 'Hi Nanna', meta: '2023  •  2h 35m', genre: 'Family Drama', image: '/assets/posters/10.jpg' },
+  { id: 11, title: 'Mathu Vadalara', meta: '2019  •  2h 10m', genre: 'Crime Comedy', image: '/assets/posters/11.jpg' },
+  { id: 12, title: '35 Chinna Katha Kaadu', meta: '2024  •  2h 25m', genre: 'Family Drama', image: '/assets/posters/12.jpg' },
+  { id: 13, title: 'Balagam', meta: '2023  •  2h 09m', genre: 'Family Drama', image: '/assets/posters/13.jpg' },
+  { id: 14, title: 'Mangalavaaram', meta: '2023  •  2h 23m', genre: 'Thriller', image: '/assets/posters/14.jpg' },
+  { id: 15, title: 'Month Of Madhu', meta: '2023  •  2h 20m', genre: 'Drama', image: '/assets/posters/15.jpg' },
+  { id: 16, title: 'Ustaad', meta: '2023  •  2h 04m', genre: 'Drama', image: '/assets/posters/16.jpg' },
 ]
 
 export const seriesTitles = [
-  { id: 21, title: 'Dhootha', meta: '2023  •  8 Episodes', genre: 'Supernatural Thriller', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=600&q=75' },
-  { id: 22, title: 'Brinda', meta: '2024  •  8 Episodes', genre: 'Crime Drama', image: 'https://images.unsplash.com/photo-1483982258113-b72862e6cff6?auto=format&fit=crop&w=600&q=75' },
-  { id: 23, title: 'Kumari Srimathi', meta: '2023  •  7 Episodes', genre: 'Family Drama', image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=600&q=75' },
-  { id: 24, title: 'Save The Tigers', meta: '2024  •  2 Seasons', genre: 'Comedy', image: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=600&q=75' },
-  { id: 25, title: '11th Hour', meta: '2021  •  8 Episodes', genre: 'Thriller', image: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=600&q=75' },
-  { id: 26, title: 'Locked', meta: '2020  •  7 Episodes', genre: 'Crime Thriller', image: 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=600&q=75' },
-  { id: 27, title: 'Kudi Yedamaithe', meta: '2021  •  8 Episodes', genre: 'Sci-Fi Thriller', image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=600&q=75' },
-  { id: 28, title: 'Recce', meta: '2022  •  7 Episodes', genre: 'Crime Drama', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=600&q=75' },
+  { id: 21, title: 'Dhootha', meta: '2023  •  8 Episodes', genre: 'Supernatural Thriller', image: '/assets/posters/21.jpg' },
+  { id: 22, title: 'Brinda', meta: '2024  •  8 Episodes', genre: 'Crime Drama', image: '/assets/posters/22.jpg' },
+  { id: 23, title: 'Kumari Srimathi', meta: '2023  •  7 Episodes', genre: 'Family Drama', image: '/assets/posters/23.jpg' },
+  { id: 24, title: 'Save The Tigers', meta: '2024  •  2 Seasons', genre: 'Comedy', image: '/assets/posters/24.jpg' },
+  { id: 25, title: '11th Hour', meta: '2021  •  8 Episodes', genre: 'Thriller', image: '/assets/posters/25.jpg' },
+  { id: 26, title: 'Locked', meta: '2020  •  7 Episodes', genre: 'Crime Thriller', image: '/assets/posters/26.jpg' },
+  { id: 27, title: 'Kudi Yedamaithe', meta: '2021  •  8 Episodes', genre: 'Sci-Fi Thriller', image: '/assets/posters/27.jpg' },
+  { id: 28, title: 'Recce', meta: '2022  •  7 Episodes', genre: 'Crime Drama', image: '/assets/posters/28.jpg' },
 ]
 
 export const heroTitle = {
@@ -37,4 +37,4 @@ export const heroTitle = {
   image: '/assets/neon-harbor.webp',
 }
 
-export const allTitles = [...movieTitles, ...seriesTitles]
+export const allTitles = [heroTitle, ...movieTitles, ...seriesTitles]

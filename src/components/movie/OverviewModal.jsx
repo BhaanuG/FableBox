@@ -94,7 +94,7 @@ export default function OverviewModal() {
     >
       <div
         ref={dialogRef}
-        className="relative max-h-[92vh] w-full max-w-[920px] overflow-y-auto rounded-2xl border border-white/10 bg-[#141414] text-white shadow-2xl"
+        className="overview-dialog relative max-h-[92vh] w-full max-w-[920px] overflow-y-auto rounded-2xl border border-white/10 bg-[#141414] text-white shadow-2xl"
       >
         <button
           type="button"
@@ -162,9 +162,9 @@ export default function OverviewModal() {
         <div className="space-y-8 p-6 pt-2 sm:p-8 sm:pt-3">
           <div className="grid gap-6 md:grid-cols-[1.6fr_1fr]">
             <div>
-              {overviewItem.description && (
-                <p className="text-base leading-relaxed text-white/85">{overviewItem.description}</p>
-              )}
+              <p className="max-w-xl text-base leading-relaxed text-white/85">
+                {overviewItem.description || `${overviewItem.title} is a ${overviewItem.genre.toLowerCase()} ${isSeries ? "series" : "film"}.`}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">

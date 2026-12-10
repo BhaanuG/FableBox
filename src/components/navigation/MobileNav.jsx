@@ -1,6 +1,6 @@
 import Bookmark from "lucide-react/icons/bookmark";
 import Clapperboard from "lucide-react/icons/clapperboard";
-import History from "lucide-react/icons/history";
+import Search from "lucide-react/icons/search";
 import House from "lucide-react/icons/house";
 import Tv from "lucide-react/icons/tv";
 import { NavLink } from "react-router-dom";
@@ -10,7 +10,7 @@ const links = [
   ["Movies", "/Movies", Clapperboard],
   ["Series", "/Series", Tv],
   ["My List", "/My-List", Bookmark],
-  ["History", "/History", History],
+  ["Search", "/Search", Search],
 ];
 
 export default function MobileNav() {

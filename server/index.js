@@ -1,0 +1,26 @@
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import path from "node:path";
+import { createApi } from "./api.js";
+
+if (!process.env.MONGODB_URI && existsSync(".env.local")) process.loadEnvFile(".env.local");
+
+const api = createApi(process.env);
+const root = path.resolve("dist");
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
+
+createServer((req, res) => {
+  if (req.url.startsWith("/api/")) {
+    req.url = req.url.slice(4);
+    return api(req, res);
+  }
+  const pathname = new URL(req.url, "http://localhost").pathname;
+  const target = path.resolve(root, `.${decodeURIComponent(pathname)}`);
+  if (!target.startsWith(`${root}${path.sep}`) && target !== root) {
+    res.writeHead(403).end();
+    return;
+  }
+  const file = existsSync(target) && statSync(target).isFile() ? target : path.join(root, "index.html");
+  res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": file.endsWith("index.html") ? "no-cache" : "public, max-age=86400" });
+  createReadStream(file).pipe(res);
+}).listen(Number(process.env.PORT || 3000), () => console.log("Bingeo server ready"));

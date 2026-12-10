@@ -5,25 +5,32 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Brand from "../components/common/Brand";
 import Footer from "../components/navigation/Footer";
 import { useAuth } from "../context/AuthContext";
+import RouteLoader from "../components/common/RouteLoader";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function SignInPage() {
-  const { session, signIn } = useAuth();
+  const { session, authLoading, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
   useDocumentTitle("Sign In | Bingeo");
 
+  if (authLoading) return <RouteLoader />;
   if (session) return <Navigate to="/Home" replace />;
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    if (!signIn(email, password)) {
-      setError("Enter your email and a password with at least 4 characters.");
+    if (pending) return;
+    setPending(true);
+    const result = await signIn(email, password);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
     navigate(location.state?.from || "/Home", { replace: true });
@@ -36,12 +43,14 @@ export default function SignInPage() {
           <Brand />
           <div className="signin-copy">
             <h1>Sign In</h1>
+            <p>New to Bingeo? Enter an email and password to create an account.</p>
           </div>
           <form onSubmit={submit} className="signin-form">
             <label>
               Email
               <input
                 type="email"
+                required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
@@ -53,6 +62,8 @@ export default function SignInPage() {
               <span className="password-field">
                 <input
                   type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="current-password"
@@ -68,8 +79,8 @@ export default function SignInPage() {
               </span>
             </label>
             {error && <p className="signin-error">{error}</p>}
-            <button className="signin-submit" type="submit">
-              Sign In
+            <button className="signin-submit" type="submit" disabled={pending}>
+              {pending ? "Signing In..." : "Sign In"}
             </button>
           </form>
         </section>

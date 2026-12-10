@@ -14,7 +14,6 @@ import { mediaWatchPath } from "../utils/mediaRoutes";
 export default function BrowsePage({ type }) {
   useDocumentTitle(`${type} | Bingeo`);
 
-  const [genre, setGenre] = useState("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");
   const { playTitle, openOverview, myList, toggleList } = useBingeo();
@@ -22,16 +21,11 @@ export default function BrowsePage({ type }) {
   const location = useLocation();
   const isSeries = type === "Series";
   const sourceTitles = isSeries ? seriesTitles : movieTitles;
-  const genres = [
-    "All",
-    ...new Set(sourceTitles.flatMap((item) => item.genre.split(/\s+/))),
-  ].filter((item) => item === "All" || item.length > 2);
   const filteredTitles = useMemo(
     () =>
       sourceTitles
         .filter(
           (item) =>
-            (genre === "All" || item.genre.toLowerCase().includes(genre.toLowerCase())) &&
             `${item.title} ${item.genre} ${item.meta}`
               .toLowerCase()
               .includes(query.trim().toLowerCase()),
@@ -41,9 +35,9 @@ export default function BrowsePage({ type }) {
           const year = (item) => Number(item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || 0);
           return sort === "Release Year: Oldest" ? year(a) - year(b) : year(b) - year(a);
         }),
-    [sourceTitles, genre, query, sort],
+    [sourceTitles, query, sort],
   );
-  const showFeature = !query.trim() && genre === "All" && sourceTitles.length > 0;
+  const showFeature = !query.trim() && sourceTitles.length > 0;
   const featured = sourceTitles[0];
   const visibleTitles = showFeature
     ? filteredTitles.filter((item) => item.id !== featured.id)
@@ -68,7 +62,7 @@ export default function BrowsePage({ type }) {
           <p>
             {isSeries
               ? "Find a series to follow, with every show gathered in one place."
-              : "Choose a film for tonight, or browse the collection by genre."}
+              : "Choose a film for tonight, or search the collection by title."}
           </p>
         </div>
         <label className="browse-search catalog-search">
@@ -127,24 +121,14 @@ export default function BrowsePage({ type }) {
           <div>
             <span>{isSeries ? "BROWSE SERIES" : "BROWSE FILMS"}</span>
             <h2>
-              {query || genre !== "All" ? "Your Matches" : isSeries ? "All Series" : "All Films"}
+              {query ? "Your Matches" : isSeries ? "All Series" : "All Films"}
             </h2>
           </div>
           <span className="catalog-total" aria-live="polite" aria-atomic="true">
             {filteredTitles.length} {filteredTitles.length === 1 ? "title" : "titles"}
           </span>
         </div>
-        <div className="filter-row" role="group" aria-label="Filter collection by genre">
-          {genres.map((item) => (
-            <button
-              className={genre === item ? "active" : ""}
-              aria-pressed={genre === item}
-              onClick={() => setGenre(item)}
-              key={item}
-            >
-              {item}
-            </button>
-          ))}
+        <div className="filter-row">
           <label className="sort-filter">
             <span className="sr-only">Sort titles</span>
             <select value={sort} onChange={(event) => setSort(event.target.value)}>
@@ -163,14 +147,13 @@ export default function BrowsePage({ type }) {
         ) : (
           <div className="browse-empty">
             <h2>No {type} Match This Search</h2>
-            <p>Try another title or clear the current filters.</p>
+            <p>Try another title or clear the search.</p>
             <button
               onClick={() => {
                 setQuery("");
-                setGenre("All");
               }}
             >
-              Clear Search And Filters
+              Clear Search
             </button>
           </div>
         )}

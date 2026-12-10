@@ -1,6 +1,6 @@
-import { allTitles, heroTitle } from '../data/catalog'
+import { allTitles } from '../data/catalog'
 
-const mediaCatalog = [heroTitle, ...allTitles]
+const mediaCatalog = allTitles
 
 export function titleToSlug(title) {
   return title
