@@ -16,11 +16,13 @@ Import the Bingeo GitHub repository as a Vite project. Set the build command to 
 
 Do not prefix these names with `VITE_`. They must stay on the server. The bucket is `ultra-stride-power-at-duck.com`, the endpoint is `https://storage.blomp.com`, and the region is `us-east-1`.
 
-The example file deliberately has no working credentials. The Blomp keys have not been provided, and the old MongoDB password was shared in chat. Replace it with a rotated Atlas password before importing the file. Do not commit or send the filled `.env` file. Importing the file only configures the Vercel app. The FFmpeg worker still needs its own secrets and host.
+The example file deliberately has no working credentials. Replace the MongoDB password shared in chat with a rotated Atlas password before importing the file. Do not commit or send the filled `.env` file. Importing the file only configures the Vercel app. The FFmpeg worker still needs its own secrets and host.
 
 ## 3. Prepare Blomp
 
 Keep the bucket private. The browser uploads directly to Blomp using five-minute signed URLs created by the Bingeo API. Set bucket CORS for the exact Vercel production origin and any preview origin you test. Allow `PUT` and the `content-type` header. The app proxies HLS playlists and segments through its authenticated API, so playback does not need bucket CORS. Check Blomp's S3 compatibility and CORS support with a small test upload before uploading a movie.
+
+A working object key does not establish browser upload access. A live check with the current key succeeded for object read, write, delete, and multipart upload, but `PutBucketCors` and browser preflight returned 403. Ask Blomp whether CORS can be enabled for this bucket through its dashboard or support. Until the browser preflight returns an `Access-Control-Allow-Origin` header for the Bingeo site, admin file uploads will fail. If Blomp cannot provide bucket CORS, the direct browser upload design needs a separate upload gateway on the worker host.
 
 Suggested CORS rule, with the actual site origin substituted:
 
