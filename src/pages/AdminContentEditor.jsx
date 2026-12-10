@@ -128,11 +128,11 @@ export default function AdminContentEditor() {
       </section>
       <section className="admin-details" aria-label="Content editor">
         <div className="admin-details-head"><div><span>CONTENT EDITOR</span><h2>{selected ? `Edit ${form.type.toLowerCase()}` : `Add ${form.type.toLowerCase()}`}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Create a series, then add its seasons and episodes" : "Create a movie with one video"}</p></div></div>
-        <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p>{form.type === "Movie" && <p>{form.description || "Description"}</p>}</div></div>
+        <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p><p>{form.description || "Description"}</p></div></div>
         <form className="admin-cms-form" onSubmit={save}>
           <label>Title<input required maxLength={100} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
           <label>{form.type === "Series" ? "Release year" : "Release year and runtime"}<input required maxLength={60} placeholder={form.type === "Series" ? "2026" : "2026 • 2h 10m"} value={form.meta} onChange={(event) => setForm({ ...form, meta: event.target.value })} /></label>
-          {form.type === "Movie" && <label>Description<textarea rows={4} maxLength={1000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>}
+          <label>Description<textarea rows={4} maxLength={1000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
           <label>Poster or backdrop {form.image.startsWith("/api/media/posters/") ? <input value="Stored privately in Blomp" readOnly /> :
             <input type="url" maxLength={2048} placeholder="https://..." value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} />}</label>
           <p className="admin-media-help">Save this title before uploading. Save any edits first.</p>

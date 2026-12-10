@@ -119,7 +119,7 @@ export default function MediaRoutePage() {
                 </div>
               )}
             </div>
-            {!isSeries && item.description && <p className="media-detail-description">{item.description}</p>}
+            {item.description && <p className="media-detail-description">{item.description}</p>}
             </div>
           </div>
         </section>
