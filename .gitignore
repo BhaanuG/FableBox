@@ -4,6 +4,7 @@ dist/
 build/
 .cache/
 .env*
+!.env.example
 /public/assets/
 *.png
 *.jpg

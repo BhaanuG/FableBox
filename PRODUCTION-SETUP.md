@@ -8,13 +8,15 @@ Rotate the MongoDB password that was shared in chat before a public deployment. 
 
 ## 2. Configure Vercel
 
-Import the Bingeo GitHub repository as a Vite project. Set the build command to `npm run build` and output directory to `dist`. Add these server-side project secrets for Production and Preview:
+Import the Bingeo GitHub repository as a Vite project. Set the build command to `npm run build` and output directory to `dist`. Copy `.env.example` to a private `.env` file, replace every placeholder, then import that file in Vercel's Environment Variables screen for Production and Preview. Vercel stores these values as project environment variables; it does not read the ignored local `.env` file from GitHub. Redeploy after changing them. The file contains these three server-side values:
 
 - `MONGODB_URI`: the Atlas connection string for Bingeo.
 - `BLOMP_ACCESS_KEY_ID`: the Blomp S3 access key.
 - `BLOMP_SECRET_ACCESS_KEY`: the Blomp S3 secret key.
 
 Do not prefix these names with `VITE_`. They must stay on the server. The bucket is `ultra-stride-power-at-duck.com`, the endpoint is `https://storage.blomp.com`, and the region is `us-east-1`.
+
+The example file deliberately has no working credentials. The Blomp keys have not been provided, and the old MongoDB password was shared in chat. Replace it with a rotated Atlas password before importing the file. Do not commit or send the filled `.env` file. Importing the file only configures the Vercel app. The FFmpeg worker still needs its own secrets and host.
 
 ## 3. Prepare Blomp
 
@@ -31,6 +33,12 @@ Suggested CORS rule, with the actual site origin substituted:
 On an always-on Docker host, create `worker-secrets/` next to `docker-compose.worker.yml`. Put each value in a separate file named `MONGODB_URI`, `BLOMP_ACCESS_KEY_ID`, and `BLOMP_SECRET_ACCESS_KEY`. These files are ignored by Git. Restrict their filesystem permissions to the operator. Create a writable `worker-data/` directory with enough free space for the source and both HLS variants. A 20 GB source can need substantially more temporary disk while transcoding.
 
 Run `docker compose -f docker-compose.worker.yml up -d --build` on that host. Keep one worker replica until processing throughput and lease recovery have been tested. The worker polls MongoDB, processes queued videos, publishes two HLS variants, and removes the source object after a successful publish. The admin dashboard shows upload and processing status.
+
+## Storage use
+
+During processing, Blomp holds the original upload and the new 720p and 480p HLS versions. The worker deletes the original after the new versions are published. The final HLS size depends on the input and encoded bitrates; two versions can exceed the original file size. HLS playlists and segment wrappers also add some overhead. Exact byte-for-byte storage equal to the original is incompatible with retaining two encoded versions. A single rendition would use less space but remove adaptive quality selection. Direct playback of the original would retain its size but require a different secure playback path.
+
+Failed or unfinished multipart uploads can also consume storage until they are aborted. The worker tries to abort uploads older than 24 hours, and the admin upload UI aborts cancelled uploads. If Blomp supports S3 lifecycle rules, configure `AbortIncompleteMultipartUpload` after one day as a second cleanup measure. Check for abandoned `sources/` objects and `hls/` prefixes if usage stays high after processing. Do not delete active upload or playback objects.
 
 ## 5. Publish a title
 
