@@ -57,7 +57,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             <h2>{item.title}</h2>
             <small>{item.meta}</small>
           </div>
-          {item.description && <p>{item.description}</p>}
+          {item.type === "Movie" && item.description && <p>{item.description}</p>}
           <div className="compact-card-actions">
             <button className="primary-btn" onClick={play} aria-label={`Play ${item.title}`}>
               <Play size={15} fill="currentColor" /> Play
@@ -131,7 +131,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
                 {item.meta}
               </span>
             </div>
-            {item.description && <p>{item.description}</p>}
+            {item.type === "Movie" && item.description && <p>{item.description}</p>}
           </div>
           <div className="card-actions" role="group" aria-label={`${item.title} actions`}>
             <button

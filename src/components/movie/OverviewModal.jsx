@@ -135,12 +135,12 @@ export default function OverviewModal() {
 
         {/* Full Overview Body */}
         <div className="space-y-8 p-6 pt-2 sm:p-8 sm:pt-3">
-          <div className="grid gap-6 md:grid-cols-[1.6fr_1fr]">
-            <div>
+          <div className={isSeries ? "grid gap-6" : "grid gap-6 md:grid-cols-[1.6fr_1fr]"}>
+            {!isSeries && <div>
               <p className="max-w-xl text-base leading-relaxed text-white/85">
                 {overviewItem.description || "Description coming soon."}
               </p>
-            </div>
+            </div>}
 
             <div className="grid grid-cols-2 gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
               <div>

@@ -119,7 +119,7 @@ export default function MediaRoutePage() {
                 </div>
               )}
             </div>
-            {item.description && <p className="media-detail-description">{item.description}</p>}
+            {!isSeries && item.description && <p className="media-detail-description">{item.description}</p>}
             </div>
           </div>
         </section>
@@ -131,7 +131,7 @@ export default function MediaRoutePage() {
             startWatch({ ...item, episode }, navigate, location.pathname, showToast);
           }}>
             <img src={episode.image || item.image} alt="" loading="lazy" />
-            <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b>{episode.description && <span>{episode.description}</span>}</span>
+            <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b></span>
             <Play size={20} aria-hidden="true" />
           </button>)}
         </section>}

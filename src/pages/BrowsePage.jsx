@@ -85,7 +85,7 @@ export default function BrowsePage({ type }) {
             <p className="catalog-feature-meta">
               {featured.meta}
             </p>
-            {featured.description && <p className="catalog-feature-note">{featured.description}</p>}
+            {!isSeries && featured.description && <p className="catalog-feature-note">{featured.description}</p>}
             <div className="catalog-feature-actions">
               <button className="primary-btn" onClick={() => startTitle(featured)}>
                 <Play size={17} fill="currentColor" /> Play Now

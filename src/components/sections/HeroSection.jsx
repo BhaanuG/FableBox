@@ -32,7 +32,7 @@ export default function HeroSection({ item: heroTitle }) {
             <span key={item}>{item}</span>
           ))}
         </div>
-        <p className="hero-description">{heroTitle.description}</p>
+        {heroTitle.type === "Movie" && heroTitle.description && <p className="hero-description">{heroTitle.description}</p>}
         <div className="hero-actions">
           <button
             className="primary-btn"
