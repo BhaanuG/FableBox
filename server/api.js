@@ -118,11 +118,11 @@ export const catalogContent = (item) => {
 export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
   const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-  let database;
-  const db = async () => {
-    if (!database) {
+  let databasePromise;
+  const db = () => {
+    if (!databasePromise) databasePromise = (async () => {
       await client.connect();
-      database = client.db(MONGODB_DB);
+      const database = client.db(MONGODB_DB);
       await Promise.all([
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
@@ -131,8 +131,9 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }) {
         database.collection("watchTickets").createIndex({ codeHash: 1 }, { unique: true }),
         database.collection("watchTickets").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       ]);
-    }
-    return database;
+      return database;
+    })().catch((error) => { databasePromise = null; throw error; });
+    return databasePromise;
   };
   const recordAttempt = async (database, key, limit = 10) => {
     const now = new Date();
