@@ -2,7 +2,7 @@
   "title": "IStrem",
   "description": "A private Telugu movie and series library for personal cloud streaming.",
   "icons": {
-    "icon": "/bingeo-favicon.svg"
+    "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23080806%22%2F%3E%3Cpath%20d%3D%22M11%2045%2017%2020h8l-6%2025h-8Zm16%200%208-33h8l-8%2033h-8Zm18%200%206-26h8l-6%2026h-8Z%22%20fill%3D%22%23852f27%22%2F%3E%3C%2Fsvg%3E"
   },
   "robots": {
     "index": false

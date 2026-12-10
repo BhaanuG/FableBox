@@ -65,7 +65,6 @@ function figmaSiteConfiguration(config) {
     return html.replace(`<!-- ${slotName} -->`, content);
   }
   const description = config.description ?? "";
-  const favicon = config.icons?.icon ?? "/favicon.png";
   const socialImage = config.openGraph?.image ?? "";
   const language = sanitizeHtmlValue(config.language) || "en";
   const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId);
@@ -94,7 +93,9 @@ function figmaSiteConfiguration(config) {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        const title = JSON.parse(fs.readFileSync(new URL("./.figma/make/site.json", import.meta.url), "utf8")).title ?? "Figma Make App";
+        const site = JSON.parse(fs.readFileSync(new URL("./.figma/make/site.json", import.meta.url), "utf8"));
+        const title = site.title ?? "Figma Make App";
+        const favicon = site.icons?.icon ?? "/favicon.png";
         let result = html;
         result = replaceHtmlCommentSlot(result, "figma:lang", language);
         result = replaceHtmlCommentSlot(result, "figma:title", escapeHtmlText(title));
