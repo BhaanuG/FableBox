@@ -4233,6 +4233,12 @@
 .admin-password-form button:disabled, .profile-password-form button:disabled { opacity: .6; cursor: not-allowed; }
 .profile-password-notice { margin: 0; color: #a9e3b7; font-size: 13px; }
 .admin-media-help { margin: 4px 0; color: #aeb0ae; font-size: 13px; line-height: 1.45; }
+.admin-season-tabs, .media-season-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: thin; }
+.admin-season-tabs button, .media-season-tabs button, .admin-add-episode { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #ffffff30; border-radius: 7px; background: #292929; color: #ddd; font-weight: 600; cursor: pointer; }
+.admin-season-tabs button.active, .media-season-tabs button.active { border-color: #fff; background: #f4f4f4; color: #141414; }
+.admin-season-tabs button span { margin-left: 6px; opacity: .65; }
+.admin-add-episode { justify-self: start; }
+.admin-season-tabs button:focus-visible, .media-season-tabs button:focus-visible, .admin-add-episode:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .admin-media-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #d8ddd8; font-size: 13px; }
 .admin-media-upload input[type="file"] { max-width: 100%; min-height: 44px; padding: 9px; border: 1px solid #ffffff30; border-radius: 8px; background: #1f2421; color: #fff; }
 .admin-media-upload input[type="file"]:disabled { opacity: .55; cursor: not-allowed; }

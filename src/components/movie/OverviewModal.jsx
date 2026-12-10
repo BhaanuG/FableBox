@@ -162,9 +162,9 @@ export default function OverviewModal() {
               {(isSeries ? overviewItem.episodes?.length : metadata[1]) && (
                 <div>
                   <span className="block text-[11px] font-semibold tracking-wider text-white/45 uppercase">
-                    {isSeries ? "Episodes" : "Duration"}
+                    {isSeries ? "Seasons" : "Duration"}
                   </span>
-                  <b className="mt-0.5 block font-medium text-white">{isSeries ? overviewItem.episodes.length : metadata[1]}</b>
+                  <b className="mt-0.5 block font-medium text-white">{isSeries ? new Set(overviewItem.episodes.map((episode) => episode.season)).size : metadata[1]}</b>
                 </div>
               )}
             </div>

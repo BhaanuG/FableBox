@@ -14,9 +14,13 @@ export default function MediaRoutePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const [selectedSeason, setSelectedSeason] = useState(null);
   const { setPlaying, showToast, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
   const item = getMediaBySlug(slug || "", allTitles);
   const episodes = item?.type === "Series" ? [...(item.episodes || [])].sort((a, b) => a.season - b.season || a.number - b.number) : [];
+  const seasons = [...new Set(episodes.map((episode) => episode.season))];
+  const activeSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
+  const visibleEpisodes = episodes.filter((episode) => episode.season === activeSeason);
   const savedEpisode = watchProgress[item?.id]?.episodeKey;
   const requestedEpisode = searchParams.has("season") && searchParams.has("episode")
     ? episodes.find((episode) => episode.season === Number(searchParams.get("season")) && episode.number === Number(searchParams.get("episode")))
@@ -110,8 +114,8 @@ export default function MediaRoutePage() {
               )}
               {(isSeries ? episodes.length > 0 : metadata[1]) && (
                 <div>
-                  <span>{isSeries ? "Episodes" : "Duration"}</span>
-                  <b>{isSeries ? episodes.length : metadata[1]}</b>
+                  <span>{isSeries ? "Seasons" : "Duration"}</span>
+                  <b>{isSeries ? seasons.length : metadata[1]}</b>
                 </div>
               )}
             </div>
@@ -122,7 +126,8 @@ export default function MediaRoutePage() {
 
         {isSeries && episodes.length > 0 && <section className="media-episodes" aria-labelledby="media-episodes-title">
           <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
-          {episodes.map((episode) => <button type="button" key={`${episode.season}:${episode.number}`} className="media-episode" onClick={() => {
+          <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => setSelectedSeason(number)}>Season {number}</button>)}</div>
+          {visibleEpisodes.map((episode) => <button type="button" key={`${episode.season}:${episode.number}`} className="media-episode" onClick={() => {
             startWatch({ ...item, episode }, navigate, location.pathname, showToast);
           }}>
             <img src={episode.image || item.image} alt="" loading="lazy" />
