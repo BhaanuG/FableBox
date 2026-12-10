@@ -3,7 +3,7 @@ import Check from "lucide-react/icons/check";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import { useEffect } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ContentRail from "../components/movie/ContentRail";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -13,8 +13,14 @@ export default function MediaRoutePage({ mode }) {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { playTitle, setPlaying, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
   const item = getMediaBySlug(slug || "", allTitles);
+  const episodes = item?.type === "Series" ? [...(item.episodes || [])].sort((a, b) => a.season - b.season || a.number - b.number) : [];
+  const savedEpisode = watchProgress[item?.id]?.episodeKey;
+  const requestedEpisode = searchParams.has("season") && searchParams.has("episode")
+    ? episodes.find((episode) => episode.season === Number(searchParams.get("season")) && episode.number === Number(searchParams.get("episode")))
+    : episodes.find((episode) => `${episode.season}:${episode.number}` === savedEpisode) || episodes[0];
 
   useDocumentTitle(item ? `${item.title} | Bingeo` : "Movie Not Found | Bingeo");
 
@@ -25,9 +31,9 @@ export default function MediaRoutePage({ mode }) {
       return;
     }
 
-    if (mode === "watch") setPlaying(item);
+    if (mode === "watch") setPlaying(requestedEpisode ? { ...item, episode: requestedEpisode } : item);
     else setPlaying(null);
-  }, [item?.id, catalogLoading, mode, navigate, setPlaying]);
+  }, [item?.id, requestedEpisode?.season, requestedEpisode?.number, catalogLoading, mode, navigate, setPlaying]);
 
   if (mode === "watch" || !item) return null;
 
@@ -74,8 +80,8 @@ export default function MediaRoutePage({ mode }) {
               <button
                 className="primary-btn"
                 onClick={() => {
-                  playTitle(item);
-                  navigate(mediaWatchPath(item), { state: { from: location.pathname } });
+                  playTitle(requestedEpisode ? { ...item, episode: requestedEpisode } : item);
+                  navigate(mediaWatchPath(item, requestedEpisode), { state: { from: location.pathname } });
                 }}
               >
                 <Play size={18} fill="currentColor" />
@@ -104,10 +110,10 @@ export default function MediaRoutePage({ mode }) {
                   <b>{metadata[0]}</b>
                 </div>
               )}
-              {metadata[1] && (
+              {(isSeries ? episodes.length > 0 : metadata[1]) && (
                 <div>
                   <span>{isSeries ? "Episodes" : "Duration"}</span>
-                  <b>{metadata[1]}</b>
+                  <b>{isSeries ? episodes.length : metadata[1]}</b>
                 </div>
               )}
             </div>
@@ -115,6 +121,18 @@ export default function MediaRoutePage({ mode }) {
             </div>
           </div>
         </section>
+
+        {isSeries && episodes.length > 0 && <section className="media-episodes" aria-labelledby="media-episodes-title">
+          <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
+          {episodes.map((episode) => <button type="button" key={`${episode.season}:${episode.number}`} className="media-episode" onClick={() => {
+            playTitle({ ...item, episode });
+            navigate(mediaWatchPath(item, episode), { state: { from: location.pathname } });
+          }}>
+            <img src={episode.image || item.image} alt="" loading="lazy" />
+            <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b>{episode.description && <span>{episode.description}</span>}</span>
+            <Play size={20} aria-hidden="true" />
+          </button>)}
+        </section>}
 
         {related.length > 0 && (
           <div className="media-detail-related">

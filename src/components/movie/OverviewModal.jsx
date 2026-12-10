@@ -161,12 +161,12 @@ export default function OverviewModal() {
                   <b className="mt-0.5 block font-medium text-white">{metadata[0]}</b>
                 </div>
               )}
-              {metadata[1] && (
+              {(isSeries ? overviewItem.episodes?.length : metadata[1]) && (
                 <div>
                   <span className="block text-[11px] font-semibold tracking-wider text-white/45 uppercase">
                     {isSeries ? "Episodes" : "Duration"}
                   </span>
-                  <b className="mt-0.5 block font-medium text-white">{metadata[1]}</b>
+                  <b className="mt-0.5 block font-medium text-white">{isSeries ? overviewItem.episodes.length : metadata[1]}</b>
                 </div>
               )}
             </div>

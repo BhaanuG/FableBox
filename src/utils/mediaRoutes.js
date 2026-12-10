@@ -17,6 +17,7 @@ export function mediaDetailsPath(item) {
   return `/Movie/${item.id}-${titleToSlug(item.title)}`
 }
 
-export function mediaWatchPath(item) {
-  return `/Play/${item.id}-${titleToSlug(item.title)}`
+export function mediaWatchPath(item, episode) {
+  const path = `/Play/${item.id}-${titleToSlug(item.title)}`
+  return episode ? `${path}?season=${episode.season}&episode=${episode.number}` : path
 }

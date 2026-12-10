@@ -22,17 +22,17 @@ const send = (res, status, body) => {
   res.end(JSON.stringify(body));
 };
 
-export const readBody = async (req) => {
+export const readBody = async (req, limit = 65536) => {
   if (req.body !== undefined) {
     const text = typeof req.body === "string" ? req.body : Buffer.isBuffer(req.body) ? req.body.toString("utf8") : JSON.stringify(req.body);
-    if (Buffer.byteLength(text) > 65536) throw Object.assign(new Error("Request too large"), { status: 413 });
+    if (Buffer.byteLength(text) > limit) throw Object.assign(new Error("Request too large"), { status: 413 });
     try { return JSON.parse(text || "{}"); }
     catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
   }
   let text = "";
   for await (const chunk of req) {
     text += chunk;
-    if (Buffer.byteLength(text) > 65536) throw Object.assign(new Error("Request too large"), { status: 413 });
+    if (Buffer.byteLength(text) > limit) throw Object.assign(new Error("Request too large"), { status: 413 });
   }
   try { return JSON.parse(text || "{}"); }
   catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
@@ -60,8 +60,9 @@ const validActivity = ({ myList, watchProgress, watchHistory }) => {
   return true;
 };
 
-const contentFields = ["title", "type", "meta", "description", "genre", "image", "videoSrc", "published", "showOnHome"];
+const contentFields = ["title", "type", "meta", "description", "genre", "image", "videoSrc", "episodes", "published", "showOnHome"];
 const validUrl = (value) => !value || (() => { try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } })();
+const seriesEpisodes = (item) => item.episodes || (item.type === "Series" && item.videoSrc ? [{ season: 1, number: 1, title: "Episode 1", description: "", image: "", videoSrc: item.videoSrc }] : []);
 export const parseContent = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const item = Object.fromEntries(contentFields.map((key) => [key, body[key]]));
@@ -75,13 +76,39 @@ export const parseContent = (body) => {
     !validUrl(item.image) || !validUrl(item.videoSrc) || (item.published && !item.image) ||
     !["Movie", "Series"].includes(item.type) ||
     typeof item.published !== "boolean" || typeof item.showOnHome !== "boolean") return null;
+  if (item.type === "Movie") {
+    if (item.episodes && (!Array.isArray(item.episodes) || item.episodes.length)) return null;
+    item.episodes = [];
+  } else {
+    if (item.episodes === undefined) item.episodes = seriesEpisodes(item);
+    if (!Array.isArray(item.episodes) || item.episodes.length > 200) return null;
+    const positions = new Set();
+    item.episodes = item.episodes.map((episode) => {
+      if (!episode || typeof episode !== "object" || Array.isArray(episode)) return null;
+      const { season, number } = episode;
+      const title = typeof episode.title === "string" ? episode.title.trim() : "";
+      const description = typeof episode.description === "string" ? episode.description.trim() : "";
+      const image = typeof episode.image === "string" ? episode.image.trim() : "";
+      const videoSrc = typeof episode.videoSrc === "string" ? episode.videoSrc.trim() : "";
+      const position = `${season}:${number}`;
+      if (!Number.isInteger(season) || season < 1 || season > 99 || !Number.isInteger(number) || number < 1 || number > 999 ||
+        !title || title.length > 100 || description.length > 1000 || image.length > 2048 || videoSrc.length > 2048 ||
+        !validUrl(image) || !validUrl(videoSrc) || positions.has(position)) return null;
+      positions.add(position);
+      return { season, number, title, description, image, videoSrc };
+    });
+    if (item.episodes.includes(null)) return null;
+    item.videoSrc = "";
+  }
   return item;
 };
 const publicContent = (item) => ({ id: item.id, title: item.title, type: item.type, meta: item.meta,
   description: item.description, genre: item.genre, image: item.image, videoSrc: item.videoSrc,
+  episodes: seriesEpisodes(item),
   published: item.published, showOnHome: item.showOnHome });
-const catalogContent = (item) => {
+export const catalogContent = (item) => {
   const { videoSrc, ...details } = publicContent(item);
+  details.episodes = details.episodes.map(({ videoSrc: episodeSource, ...episode }) => episode);
   return details;
 };
 
@@ -157,8 +184,17 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
       if (path.startsWith("/playback/") && method === "GET") {
         const id = Number(path.slice("/playback/".length));
         if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
-        const item = await content.findOne({ id, published: true }, { projection: { videoSrc: 1 } });
-        return item ? send(res, 200, { videoSrc: item.videoSrc || "" }) : send(res, 404, { error: "Title not found" });
+        const item = await content.findOne({ id, published: true }, { projection: { type: 1, videoSrc: 1, episodes: 1 } });
+        if (!item) return send(res, 404, { error: "Title not found" });
+        if (item.type === "Series") {
+          const episodes = seriesEpisodes(item);
+          const params = new URL(req.url, "http://localhost").searchParams;
+          const season = params.has("season") ? Number(params.get("season")) : episodes[0]?.season;
+          const number = params.has("episode") ? Number(params.get("episode")) : episodes[0]?.number;
+          const episode = episodes.find((entry) => entry.season === season && entry.number === number);
+          return episode ? send(res, 200, { videoSrc: episode.videoSrc || "", episode: { season, number, title: episode.title } }) : send(res, 404, { error: "Episode not found" });
+        }
+        return send(res, 200, { videoSrc: item.videoSrc || "" });
       }
       if (path.startsWith("/admin/") && user.role !== "admin") return send(res, 403, { error: "Admin access required" });
       if (path === "/admin/content" && method === "GET") {
@@ -166,7 +202,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
           featuredId: (await database.collection("settings").findOne({ _id: "catalog" }))?.featuredId || null });
       }
       if (path === "/admin/content" && method === "POST") {
-        const item = parseContent(await readBody(req));
+        const item = parseContent(await readBody(req, 1048576));
         if (!item) return send(res, 400, { error: "Enter valid title details and HTTP image or video URLs." });
         await database.collection("counters").updateOne({ _id: "content" }, { $max: { value: 1000000 } }, { upsert: true });
         const counter = await database.collection("counters").findOneAndUpdate({ _id: "content" }, { $inc: { value: 1 } }, { returnDocument: "after" });
@@ -178,7 +214,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo" }) {
         const id = Number(path.slice("/admin/content/".length));
         if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
         if (method === "PUT") {
-          const item = parseContent(await readBody(req));
+          const item = parseContent(await readBody(req, 1048576));
           if (!item) return send(res, 400, { error: "Enter valid title details and HTTP image or video URLs." });
           const result = await content.findOneAndUpdate({ id }, { $set: { ...item, updatedAt: new Date() } }, { returnDocument: "after" });
           if (!result) return send(res, 404, { error: "Title not found" });

@@ -8,7 +8,6 @@ import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import Hls from "hls.js";
 import { useBingeo } from "../../context/BingeoContext";
 
 function formatTime(time) {
@@ -126,35 +125,40 @@ export default function VideoPlayer() {
     setIsPlaying(false);
     setPlaybackError(false);
     setSettingsOpen(false);
-  }, [playing?.id]);
+  }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
 
   useEffect(() => {
     if (!playing?.id) return;
     let active = true;
     setSource("");
     setSourceLoading(true);
-    fetch(`/api/playback/${playing.id}`)
+    const episode = playing.episode;
+    const path = episode ? `/api/playback/${playing.id}?season=${episode.season}&episode=${episode.number}` : `/api/playback/${playing.id}`;
+    fetch(path)
       .then((response) => { if (!response.ok) throw new Error("Playback unavailable"); return response.json(); })
       .then((data) => { if (active) setSource(data.videoSrc || ""); })
       .catch(() => { if (active) setPlaybackError(true); })
       .finally(() => { if (active) setSourceLoading(false); });
     return () => { active = false; };
-  }, [playing?.id]);
+  }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
 
   const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
   useEffect(() => {
     if (!source || !isHls || !videoRef.current) return;
     const video = videoRef.current;
-    if (Hls.isSupported()) {
-      const hls = new Hls();
-      hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
-      hls.loadSource(source);
-      hls.attachMedia(video);
-      return () => hls.destroy();
-    }
-    if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
-    else setPlaybackError(true);
-    return () => { video.removeAttribute("src"); video.load(); };
+    let active = true;
+    let hls;
+    import("hls.js").then(({ default: Hls }) => {
+      if (!active) return;
+      if (Hls.isSupported()) {
+        hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
+        hls.loadSource(source);
+        hls.attachMedia(video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
+      else setPlaybackError(true);
+    }).catch(() => { if (active) setPlaybackError(true); });
+    return () => { active = false; hls?.destroy(); video.removeAttribute("src"); video.load(); };
   }, [source, isHls]);
 
   if (!playing) return null;
@@ -185,6 +189,10 @@ export default function VideoPlayer() {
     if (videoRef.current) videoRef.current.volume = nextVolume;
   };
   const meta = [playing.genre, playing.meta].filter(Boolean).join(" · ");
+  const episodeKey = playing.episode ? `${playing.episode.season}:${playing.episode.number}` : undefined;
+  const episodes = playing.episodes?.slice().sort((a, b) => a.season - b.season || a.number - b.number) || [];
+  const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
+  const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
 
   return (
     <div
@@ -201,29 +209,29 @@ export default function VideoPlayer() {
           className="player-video"
           autoPlay
           playsInline
-          poster={playing.image}
+          poster={playing.episode?.image || playing.image}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           onTimeUpdate={(event) => {
             const video = event.currentTarget;
             setCurrentTime(video.currentTime);
-            updateWatchProgress(playing.id, video.currentTime, video.duration);
+            updateWatchProgress(playing.id, video.currentTime, video.duration, episodeKey);
           }}
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
             setDuration(video.duration);
             const saved = watchProgress[playing.id];
-            if (saved && saved.currentTime < video.duration - 8) {
+            if (saved && saved.episodeKey === episodeKey && saved.currentTime < video.duration - 8) {
               video.currentTime = saved.currentTime;
               setCurrentTime(saved.currentTime);
             }
           }}
-          onEnded={() => markTitleCompleted(playing.id)}
+          onEnded={() => markTitleCompleted(playing.id, episodeKey, nextEpisode ? `${nextEpisode.season}:${nextEpisode.number}` : undefined)}
           onError={() => setPlaybackError(true)}
         />
       ) : (
         <>
-          <img src={playing.image} alt="" className="player-art" />
+          <img src={playing.episode?.image || playing.image} alt="" className="player-art" />
           <div className="player-vignette" />
         </>
       )}
@@ -240,7 +248,7 @@ export default function VideoPlayer() {
         <div className="player-title-block">
           <span>BINGEO · NOW PLAYING</span>
           <h1 id="player-dialog-title">{playing.title}</h1>
-          <p>{meta}</p>
+          <p>{playing.episode ? `Season ${playing.episode.season} · Episode ${playing.episode.number} · ${playing.episode.title}` : meta}</p>
         </div>
       </header>
 

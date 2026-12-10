@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useBingeo } from "../context/BingeoContext";
 
-const empty = { title: "", type: "Movie", meta: "", description: "", genre: "", image: "", videoSrc: "", published: false, showOnHome: false };
+const empty = { title: "", type: "Movie", meta: "", description: "", genre: "", image: "", videoSrc: "", episodes: [], published: false, showOnHome: false };
 
 export default function AdminContentEditor() {
   const { refreshCatalog } = useBingeo();
@@ -82,6 +82,20 @@ export default function AdminContentEditor() {
     catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   };
+  const addEpisode = () => setForm((current) => {
+    const season = current.episodes.at(-1)?.season || 1;
+    const number = Math.max(0, ...current.episodes.filter((episode) => episode.season === season).map((episode) => episode.number)) + 1;
+    return { ...current, episodes: [...current.episodes, { season, number, title: "", description: "", image: "", videoSrc: "" }] };
+  });
+  const updateEpisode = (index, field, value) => setForm((current) => ({ ...current,
+    episodes: current.episodes.map((episode, position) => position === index ? { ...episode, [field]: value } : episode),
+  }));
+  const changeType = (next) => {
+    if (next === "Movie" && form.episodes.length && !window.confirm("Changing to Movie removes all episodes. Continue?")) return;
+    setForm((current) => next === "Series" ? { ...current, type: next,
+      videoSrc: "", episodes: current.videoSrc ? [{ season: 1, number: 1, title: "Episode 1", description: "", image: "", videoSrc: current.videoSrc }] : current.episodes,
+    } : { ...current, type: next, videoSrc: current.videoSrc || current.episodes[0]?.videoSrc || "", episodes: [] });
+  };
 
   return <>
     <div className="admin-cms-actions"><button type="button" onClick={() => choose(null)}>Add title</button><span>{items.length} titles · {items.filter((item) => item.published).length} published</span></div>
@@ -94,14 +108,28 @@ export default function AdminContentEditor() {
       </section>
       <section className="admin-details" aria-label="Content editor">
         <div className="admin-details-head"><div><span>CONTENT EDITOR</span><h2>{selected ? "Edit title" : "Add title"}</h2><p>{selected ? `Title ${selected.id}` : "Create a movie or series"}</p></div></div>
-        <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || "Release and runtime"}</p><p>{form.description || "Description"}</p></div></div>
+        <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release and seasons" : "Release and runtime")}</p><p>{form.description || "Description"}</p></div></div>
         <form className="admin-cms-form" onSubmit={save}>
           <label>Title<input required maxLength={100} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-          <label>Type<select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}><option>Movie</option><option>Series</option></select></label>
-          <label>Release and runtime<input required maxLength={60} placeholder="2026 • 2h 10m" value={form.meta} onChange={(event) => setForm({ ...form, meta: event.target.value })} /></label>
+          <label>Type<select value={form.type} onChange={(event) => changeType(event.target.value)}><option>Movie</option><option>Series</option></select></label>
+          <label>{form.type === "Series" ? "Release and seasons" : "Release and runtime"}<input required maxLength={60} placeholder={form.type === "Series" ? "2026 • 2 seasons" : "2026 • 2h 10m"} value={form.meta} onChange={(event) => setForm({ ...form, meta: event.target.value })} /></label>
           <label>Description<textarea rows={4} maxLength={1000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
           <label>Poster or backdrop URL<input type="url" maxLength={2048} placeholder="https://..." value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} /></label>
-          <label>Video URL<input type="url" maxLength={2048} placeholder="https://..." value={form.videoSrc} onChange={(event) => setForm({ ...form, videoSrc: event.target.value })} /></label>
+          {form.type === "Movie" ? <label>Movie video URL<input type="url" maxLength={2048} placeholder="https://..." value={form.videoSrc} onChange={(event) => setForm({ ...form, videoSrc: event.target.value })} /></label> :
+          <section className="admin-episodes" aria-labelledby="admin-episodes-title">
+            <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Episodes</h3><p>Add each episode with its season, number, details, and video source.</p></div><button type="button" onClick={addEpisode}>Add episode</button></div>
+            {form.episodes.length ? form.episodes.map((episode, index) => <fieldset className="admin-episode" key={index}>
+              <legend>Season {episode.season}, episode {episode.number}</legend>
+              <div className="admin-episode-fields">
+                <label>Season<input type="number" required min={1} max={99} value={episode.season} onChange={(event) => updateEpisode(index, "season", Number(event.target.value))} /></label>
+                <label>Episode<input type="number" required min={1} max={999} value={episode.number} onChange={(event) => updateEpisode(index, "number", Number(event.target.value))} /></label>
+                <label className="admin-episode-wide">Episode title<input required maxLength={100} value={episode.title} onChange={(event) => updateEpisode(index, "title", event.target.value)} /></label>
+                <label className="admin-episode-wide">Description<textarea rows={2} maxLength={1000} value={episode.description} onChange={(event) => updateEpisode(index, "description", event.target.value)} /></label>
+                <label className="admin-episode-wide">Episode image URL<input type="url" maxLength={2048} placeholder="https://..." value={episode.image} onChange={(event) => updateEpisode(index, "image", event.target.value)} /></label>
+                <label className="admin-episode-wide">Episode video URL<input type="url" maxLength={2048} placeholder="https://..." value={episode.videoSrc} onChange={(event) => updateEpisode(index, "videoSrc", event.target.value)} /></label>
+              </div><button className="admin-episode-remove" type="button" onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
+            </fieldset>) : <p className="admin-message">No episodes yet.</p>}
+          </section>}
           <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /> Publish to viewers</label>
           <label className="admin-cms-check"><input type="checkbox" checked={form.showOnHome} onChange={(event) => setForm({ ...form, showOnHome: event.target.checked })} /> Show in Home rows</label>
           <div className="admin-cms-form-actions"><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button>{selected && <button type="button" disabled={busy || !selected.published || !selected.showOnHome || featuredId === selected.id} onClick={feature}>{featuredId === selected.id ? "Featured on Home" : "Set as Home feature"}</button>}{selected && <button type="button" disabled={busy} onClick={remove}>Delete title</button>}</div>

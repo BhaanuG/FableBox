@@ -133,13 +133,18 @@ export function BingeoProvider({ children }) {
 
   const playTitle = (item) => {
     setPlaying(item);
+    const episodeKey = item.episode ? `${item.episode.season}:${item.episode.number}` : undefined;
+    if (episodeKey) setWatchProgress((current) => current[item.id]?.episodeKey === episodeKey ? current : {
+      ...current, [item.id]: { currentTime: 0, duration: 0, percent: 0, episodeKey, updatedAt: Date.now() },
+    });
     setWatchHistory((current) => ({
       ...current,
       [item.id]: {
         ...(current[item.id] || {}),
         lastWatchedAt: Date.now(),
-        percent: current[item.id]?.completed ? 0 : current[item.id]?.percent || 0,
+        percent: current[item.id]?.completed || (episodeKey && current[item.id]?.episodeKey !== episodeKey) ? 0 : current[item.id]?.percent || 0,
         completed: false,
+        episodeKey: episodeKey || current[item.id]?.episodeKey,
       },
     }));
   };
@@ -164,8 +169,9 @@ export function BingeoProvider({ children }) {
     setWatchProgress({});
   };
 
-  const markTitleCompleted = (id) => {
+  const markTitleCompleted = (id, episodeKey, nextEpisodeKey) => {
     setWatchProgress((current) => {
+      if (nextEpisodeKey) return { ...current, [id]: { currentTime: 0, duration: 0, percent: 0, episodeKey: nextEpisodeKey, updatedAt: Date.now() } };
       if (!(id in current)) return current;
       const next = { ...current };
       delete next[id];
@@ -176,13 +182,14 @@ export function BingeoProvider({ children }) {
       [id]: {
         ...(current[id] || {}),
         lastWatchedAt: Date.now(),
-        percent: 100,
-        completed: true,
+        percent: nextEpisodeKey ? 0 : 100,
+        completed: !nextEpisodeKey,
+        episodeKey: nextEpisodeKey || episodeKey,
       },
     }));
   };
 
-  const updateWatchProgress = (id, currentTime, duration) => {
+  const updateWatchProgress = (id, currentTime, duration, episodeKey) => {
     if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(currentTime)) return;
     const completed = currentTime >= duration * 0.96;
     setWatchProgress((current) => {
@@ -195,8 +202,8 @@ export function BingeoProvider({ children }) {
       if (currentTime <= 0) return current;
       const percent = Math.min(95, Math.round((currentTime / duration) * 100));
       const previous = current[id];
-      if (previous && Math.abs(previous.percent - percent) < 1) return current;
-      return { ...current, [id]: { currentTime, duration, percent, updatedAt: Date.now() } };
+      if (previous && previous.episodeKey === episodeKey && Math.abs(previous.percent - percent) < 1) return current;
+      return { ...current, [id]: { currentTime, duration, percent, episodeKey, updatedAt: Date.now() } };
     });
     setWatchHistory((current) => ({
       ...current,
@@ -204,7 +211,8 @@ export function BingeoProvider({ children }) {
         ...(current[id] || {}),
         lastWatchedAt: Date.now(),
         percent: completed ? 100 : Math.min(95, Math.round((currentTime / duration) * 100)),
-        completed: completed || current[id]?.completed || false,
+        completed: completed || (current[id]?.episodeKey === episodeKey && current[id]?.completed) || false,
+        episodeKey,
       },
     }));
   };
