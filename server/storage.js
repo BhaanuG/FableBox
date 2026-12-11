@@ -3,6 +3,7 @@ import { S3Client } from "@aws-sdk/client-s3";
 
 export const bucket = "ultra-stride-power-at-duck.com";
 export const chunkSize = 8 * 1024 * 1024;
+export const uploadSliceSize = 4 * 1024 * 1024;
 export const maxVideoSize = 20 * 1024 * 1024 * 1024;
 export const maxPosterSize = 20 * 1024 * 1024;
 

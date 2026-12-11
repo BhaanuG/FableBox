@@ -44,34 +44,27 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         ...(episode ? { episode: { season: episode.season, number: episode.number } } : {}),
       });
       id = created.id;
-      if (kind === "poster") {
-        const response = await fetch(created.url, { method: "PUT", headers: { "Content-Type": mime }, body: file, signal: abort.signal });
-        if (!response.ok) throw new Error(`Poster upload failed (${response.status}): ${await response.text()}`);
-        setProgress(100);
-      } else {
-        const total = Math.ceil(file.size / created.chunkSize);
-        let finished = 0;
-        for (let start = 1; start <= total; start += 8) {
+      let sent = 0;
+      for (let offset = 0; offset < file.size; offset += created.partSize) {
+        const part = Math.floor(offset / created.partSize) + 1;
+        const partLength = Math.min(created.partSize, file.size - offset);
+        for (let piece = 0; piece < Math.ceil(partLength / created.chunkSize); piece++) {
           if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
-          const { parts } = await request(`/api/admin/uploads/${id}/parts`, "POST", { start, count: Math.min(8, total - start + 1) });
-          for (let index = 0; index < parts.length; index += 4) {
-            await Promise.all(parts.slice(index, index + 4).map(async ({ number, url }) => {
-              const bytes = file.slice((number - 1) * created.chunkSize, number * created.chunkSize);
-              const response = await fetch(url, { method: "PUT", body: bytes, signal: abort.signal });
-              if (!response.ok) throw new Error(`Video part ${number} failed (${response.status}): ${await response.text()}`);
-              finished += 1;
-              setProgress(Math.round(finished / total * 100));
-            }));
-          }
+          const bytes = file.slice(offset + piece * created.chunkSize, Math.min(offset + (piece + 1) * created.chunkSize, file.size));
+          const response = await fetch(`/api/admin/uploads/${id}/parts/${part}/${piece}`, {
+            method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: bytes, signal: abort.signal,
+          });
+          if (!response.ok) throw new Error(`Upload stopped at part ${part} (${response.status}): ${(await response.json()).error}`);
+          sent += bytes.size;
+          setProgress(Math.round(sent / file.size * 100));
         }
       }
       const completed = await request(`/api/admin/uploads/${id}/complete`, "POST");
-      if (kind === "poster") { notified.current = id; setStatus("Ready"); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
-      else if (completed.status === "ready") { notified.current = id; setStatus("Ready"); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
+      if (completed.status === "ready") { notified.current = id; setStatus("Ready"); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setStatus(""); setFileName("");
-      setError(cause.name === "AbortError" ? "Upload cancelled." : cause instanceof TypeError ? "Start the local uploader on this laptop, then try again." : cause.message);
+      setError(cause.name === "AbortError" ? "Upload cancelled." : cause instanceof TypeError ? "Network request failed. Check your connection and try again." : cause.message);
       if (id) request(`/api/admin/uploads/${id}`, "DELETE").catch(() => {});
     } finally { controller.current = null; if (input.current) input.current.value = ""; }
   };

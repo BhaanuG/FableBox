@@ -1,8 +1,7 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListPartsCommand } from "@aws-sdk/client-s3";
+import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, ListPartsCommand, PutObjectCommand, UploadPartCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { bucket, chunkSize, maxPosterSize, maxVideoSize, storage } from "./storage.js";
-import { localUploadUrl } from "./uploadGrant.js";
+import { bucket, chunkSize, uploadSliceSize, maxPosterSize, maxVideoSize, storage } from "./storage.js";
 
 const mediaRef = (id) => `bingeo:video:${id}`;
 const posterPath = (id) => `/api/media/posters/${id}`;
@@ -10,16 +9,50 @@ const mediaId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const streamToken = /^[0-9a-f]{64}$/;
 const maxDeliveryBytes = 4_000_000;
 
-async function smallObject(object) {
-  if ((object.ContentLength || 0) > maxDeliveryBytes) return null;
+async function smallObject(object, limit = maxDeliveryBytes) {
+  if ((object.ContentLength || 0) > limit) return null;
   const chunks = [];
   let length = 0;
   for await (const chunk of object.Body) {
     length += chunk.length;
-    if (length > maxDeliveryBytes) { object.Body.destroy?.(); return null; }
+    if (length > limit) { object.Body.destroy?.(); return null; }
     chunks.push(chunk);
   }
   return Buffer.concat(chunks, length);
+}
+
+const tempKey = (id, part) => `temporary/${id}/${part}`;
+
+async function readSlice(req) {
+  if (Buffer.isBuffer(req.body)) return req.body.length <= uploadSliceSize ? req.body : null;
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > uploadSliceSize) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+async function clearTemporary(id) {
+  const client = storage();
+  let marker;
+  do {
+    const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: `temporary/${id}/`, ContinuationToken: marker }));
+    for (const object of page.Contents || []) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: object.Key }));
+    marker = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (marker);
+}
+
+async function discardUpload(upload, uploads) {
+  try { await storage().send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId })); }
+  catch (error) {
+    if (error.name !== "NoSuchUpload" && error.$metadata?.httpStatusCode !== 404) throw error;
+    await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
+  }
+  await clearTemporary(upload._id);
+  await uploads.deleteOne({ _id: upload._id, status: "uploading" });
 }
 
 export function rewritePlaylist(playlist, token, name) {
@@ -67,6 +100,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
     return send(res, 200, { uploads: jobs.map(({ _id, kind, episode, status, error, createdAt }) => ({ id: _id, kind, episode, status, error, createdAt })) });
   }
   if (path === "/admin/uploads" && method === "POST") {
+    const stale = await uploads.find({ status: "uploading", createdAt: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } }).limit(3).toArray();
+    for (const old of stale) try { await discardUpload(old, uploads); } catch (error) { console.error("Stale upload cleanup failed", old._id, error.name); }
     const body = await readBody(req);
     const { kind, contentId, size, mime } = body || {};
     if (!Number.isSafeInteger(contentId) || contentId < 1 || !Number.isSafeInteger(size) || size < 1 ||
@@ -87,37 +122,47 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const key = kind === "poster" ? `posters/${id}.${allowedPosters[mime]}` : `sources/${id}`;
     const client = storage();
     const record = { _id: id, kind, contentId, episode, size, mime, key, status: "uploading", createdAt: new Date() };
-    if (kind === "poster") {
-      await uploads.insertOne(record);
-      const url = localUploadUrl(id, 0, size);
-      return send(res, 201, { id, url, chunkSize: size });
-    }
     const started = await client.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: mime }));
     record.multipartId = started.UploadId;
     try { await uploads.insertOne(record); }
     catch (error) { await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: started.UploadId })); throw error; }
-    return send(res, 201, { id, chunkSize });
+    return send(res, 201, { id, chunkSize: uploadSliceSize, partSize: chunkSize });
   }
-  const partMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})\/parts$/i);
-  if (partMatch && method === "POST" && mediaId.test(partMatch[1])) {
-    const upload = await uploads.findOne({ _id: partMatch[1], kind: "video", status: "uploading" });
+  const sliceMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})\/parts\/(\d{1,4})\/(0|1)$/i);
+  if (sliceMatch && method === "PUT" && mediaId.test(sliceMatch[1])) {
+    const upload = await uploads.findOne({ _id: sliceMatch[1], status: "uploading" });
     if (!upload) return send(res, 404, { error: "Upload not found" });
-    const { start, count } = await readBody(req);
-    if (!Number.isSafeInteger(start) || start < 1 || !Number.isSafeInteger(count) || count < 1 || count > 8 ||
-      start + count - 1 > Math.ceil(upload.size / chunkSize)) return send(res, 400, { error: "Invalid parts" });
-    const parts = await Promise.all(Array.from({ length: count }, async (_, index) => ({
-      number: start + index,
-      url: localUploadUrl(upload._id, start + index, Math.min(chunkSize, upload.size - (start + index - 1) * chunkSize)),
-    })));
-    return send(res, 200, { parts });
+    const part = Number(sliceMatch[2]);
+    const piece = Number(sliceMatch[3]);
+    const partLength = Math.min(chunkSize, upload.size - (part - 1) * chunkSize);
+    const expected = piece === 0 ? Math.min(uploadSliceSize, partLength) : partLength - uploadSliceSize;
+    if (part < 1 || partLength < 1 || expected < 1 || expected > uploadSliceSize || req.headers["content-type"] !== "application/octet-stream")
+      return send(res, 400, { error: "Invalid upload part" });
+    const bytes = await readSlice(req);
+    if (!bytes || bytes.length !== expected) return send(res, 400, { error: "Upload part size does not match" });
+    const client = storage();
+    if (piece === 0 && partLength > uploadSliceSize) {
+      await client.send(new PutObjectCommand({ Bucket: bucket, Key: tempKey(upload._id, part), Body: bytes, ContentLength: bytes.length }));
+      return send(res, 200, { stored: true });
+    }
+    let body = bytes;
+    if (piece === 1) {
+      let first;
+      try { first = await client.send(new GetObjectCommand({ Bucket: bucket, Key: tempKey(upload._id, part) })); }
+      catch (error) { if (error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404) return send(res, 409, { error: "Retry this upload part" }); throw error; }
+      const firstBytes = await smallObject(first, uploadSliceSize);
+      if (!firstBytes || firstBytes.length !== uploadSliceSize) return send(res, 409, { error: "Retry this upload part" });
+      body = Buffer.concat([firstBytes, bytes], partLength);
+    }
+    await client.send(new UploadPartCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumber: part, Body: body, ContentLength: partLength }));
+    if (piece === 1) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: tempKey(upload._id, part) }));
+    return send(res, 200, { stored: true });
   }
   const cancelMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})$/i);
   if (cancelMatch && method === "DELETE" && mediaId.test(cancelMatch[1])) {
     const upload = await uploads.findOne({ _id: cancelMatch[1], status: "uploading" });
     if (!upload) return send(res, 404, { error: "Upload not found" });
-    if (upload.kind === "video") await storage().send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId }));
-    else await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
-    await uploads.deleteOne({ _id: upload._id, status: "uploading" });
+    await discardUpload(upload, uploads);
     return send(res, 200, { ok: true });
   }
   const completeMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})\/complete$/i);
@@ -125,19 +170,17 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const upload = await uploads.findOne({ _id: completeMatch[1], status: "uploading" });
     if (!upload) return send(res, 404, { error: "Upload not found" });
     const client = storage();
-    if (upload.kind === "video") {
-      const parts = [];
-      let marker;
-      do {
-        const page = await client.send(new ListPartsCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumberMarker: marker }));
-        parts.push(...(page.Parts || []));
-        marker = page.IsTruncated ? page.NextPartNumberMarker : undefined;
-      } while (marker);
-      if (parts.length !== Math.ceil(upload.size / chunkSize) || parts.some((part, index) => part.PartNumber !== index + 1) ||
-        parts.reduce((total, part) => total + (part.Size || 0), 0) !== upload.size) return send(res, 400, { error: "Upload is incomplete" });
-      await client.send(new CompleteMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId,
-        MultipartUpload: { Parts: parts.map(({ PartNumber, ETag }) => ({ PartNumber, ETag })) } }));
-    }
+    const parts = [];
+    let marker;
+    do {
+      const page = await client.send(new ListPartsCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumberMarker: marker }));
+      parts.push(...(page.Parts || []));
+      marker = page.IsTruncated ? page.NextPartNumberMarker : undefined;
+    } while (marker);
+    if (parts.length !== Math.ceil(upload.size / chunkSize) || parts.some((part, index) => part.PartNumber !== index + 1) ||
+      parts.reduce((total, part) => total + (part.Size || 0), 0) !== upload.size) return send(res, 400, { error: "Upload is incomplete" });
+    await client.send(new CompleteMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId,
+      MultipartUpload: { Parts: parts.map(({ PartNumber, ETag }) => ({ PartNumber, ETag })) } }));
     if (upload.kind === "poster") {
       const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
       if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });

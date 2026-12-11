@@ -1,19 +1,17 @@
 # IStrem deployment and uploads
 
-The website and API run on Vercel. MongoDB Atlas stores accounts and catalog records. Blomp stores private posters and video files. A local uploader on the admin's laptop forwards file bytes to Blomp while an upload is in progress. It does not save another video file on the laptop or transcode the video.
+Vercel hosts the website and API. MongoDB Atlas stores accounts and catalog records. Blomp stores private posters and video files. Admin uploads work from any device signed in to IStrem as an admin. No laptop process is needed.
 
 ## Vercel configuration
 
-Set these four separate project environment variables for Production: `MONGODB_URI`, `MONGODB_DB` (`bingeo`), `BLOMP_ACCESS_KEY_ID`, and `BLOMP_SECRET_ACCESS_KEY`. Importing a file is safe only if Vercel parses it into four separate variables. Redeploy after any change. Keep the keys out of Git and rotate the keys and MongoDB password previously shared in chat.
+Set four separate project environment variables for Production: `MONGODB_URI`, `MONGODB_DB` (`bingeo`), `BLOMP_ACCESS_KEY_ID`, and `BLOMP_SECRET_ACCESS_KEY`. Importing a file works only if Vercel parses it into separate variables. Redeploy after a change. Keep keys out of Git. Rotate the Blomp keys and MongoDB password previously shared in chat.
 
-## Admin upload
+## Uploading
 
-Run `node --env-file=.env.local worker/local-upload.js` from the project directory on the laptop with the source file. Leave the terminal open until the admin dashboard reports **Ready**. Sign in at `https://istrem.vercel.app`, create a movie or series draft, and upload its poster and MP4. For a series, add episodes before uploading their videos. The laptop can be turned off after the upload finishes. Do not publish a title until playback has been checked in a signed-in account.
+Sign in at `https://istrem.vercel.app` as an admin. Create a movie or series draft, choose an image, then choose an MP4 for the movie or each episode. The editor saves the draft before uploading. Wait for **Ready**, check playback in a signed-in account, then publish.
 
-Chrome may ask to allow access to a local service when the website first contacts the uploader. Allow it for this site. The uploader accepts only requests from `https://istrem.vercel.app` with short-lived signed upload grants. The laptop and browser must be on the same machine. Vercel preview domains are not supported by this local uploader.
+The browser sends pieces of at most 4 MiB to the authenticated Vercel API. The API places one 4 MiB temporary piece in the private Blomp bucket, combines it with the next piece into an 8 MiB multipart part, then removes the temporary piece. MongoDB never stores video bytes. After completion, Blomp holds one original-quality video object. This avoids Blomp browser CORS and keeps uploads available when the admin's laptop is off. A crashed upload may leave multipart bytes until it is cancelled or the next admin upload cleans records older than 24 hours.
 
-One completed upload stores one source video object in Blomp. A 2,855,960,584-byte MP4 should consume approximately that many object bytes, with no second quality variant. Multipart parts can temporarily consume extra space until the upload is completed or cancelled. Replacing or deleting a title removes its old objects; if Blomp deletion fails, start the local uploader again to retry cleanup. Review Blomp's reported storage after the upload.
+Vercel's standard request body limit is 4.5 MB. Uploading a multi-gigabyte video through its API uses many requests and can consume free-tier transfer and function usage. Test a small poster, then a short video, on the deployed site before a full movie. The file is never transcoded or copied to local disk by the API.
 
-The player receives a four-hour signed Blomp URL. Anyone who obtains that URL can use it until it expires, so avoid sharing it. Playback uses the original MP4 quality. Some mobile browsers do not support AV1. Test the file on the intended phones before publishing; this upload path does not convert it into a compatible format.
-
-The prior Docker FFmpeg worker remains in the repository for older HLS uploads. It is not needed for new single-file uploads.
+The player receives a four-hour signed Blomp URL. Anyone with that URL can use it until it expires, so do not share it. Playback uses the original MP4. AV1 may fail on some mobile browsers. Test playback on the intended phones before publishing.

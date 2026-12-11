@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
-import { isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
+import { handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
+import { chunkSize, uploadSliceSize } from "./storage.js";
 
 test("watch codes use 12 alphanumeric characters and differ across requests", () => {
   const codes = Array.from({ length: 1000 }, newWatchCode);
@@ -93,4 +94,18 @@ test("catalog and upload routes enforce server-side account roles", async () => 
   assert.equal(await call("/catalog"), 401);
   account = { _id: { toString: () => "user" }, role: "user" };
   assert.equal(await call("/admin/uploads", "POST"), 403);
+  assert.equal(await call("/admin/uploads/123e4567-e89b-42d3-a456-426614174000/parts/1/0", "PUT"), 403);
+});
+
+test("remote upload rejects wrong part sizes before contacting Blomp", async () => {
+  assert.ok(uploadSliceSize < 4_500_000);
+  assert.ok(chunkSize >= 5 * 1024 * 1024);
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const upload = { _id: id, status: "uploading", kind: "video", size: chunkSize + 1 };
+  const database = { collection: () => ({ findOne: async () => upload }) };
+  let status;
+  await handleMedia({ url: `/admin/uploads/${id}/parts/1/0`, headers: { "content-type": "application/octet-stream" }, body: Buffer.alloc(1) }, {}, {
+    database, content: {}, path: `/admin/uploads/${id}/parts/1/0`, method: "PUT", send: (_, code) => { status = code; },
+  });
+  assert.equal(status, 400);
 });
