@@ -46,7 +46,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       id = created.id;
       if (kind === "poster") {
         const response = await fetch(created.url, { method: "PUT", headers: { "Content-Type": mime }, body: file, signal: abort.signal });
-        if (!response.ok) throw new Error("Blomp rejected the poster upload.");
+        if (!response.ok) throw new Error(`Poster upload failed (${response.status}): ${await response.text()}`);
         setProgress(100);
       } else {
         const total = Math.ceil(file.size / created.chunkSize);
@@ -58,7 +58,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
             await Promise.all(parts.slice(index, index + 4).map(async ({ number, url }) => {
               const bytes = file.slice((number - 1) * created.chunkSize, number * created.chunkSize);
               const response = await fetch(url, { method: "PUT", body: bytes, signal: abort.signal });
-              if (!response.ok) throw new Error(`Blomp rejected part ${number}.`);
+              if (!response.ok) throw new Error(`Video part ${number} failed (${response.status}): ${await response.text()}`);
               finished += 1;
               setProgress(Math.round(finished / total * 100));
             }));

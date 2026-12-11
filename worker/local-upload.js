@@ -17,7 +17,7 @@ for (const upload of await uploads.find({ status: "deleting" }).toArray()) {
 }
 const server = createServer(async (req, res) => {
   const reply = (code, message) => { res.writeHead(code, { "Content-Type": "text/plain", "Cache-Control": "no-store" }); res.end(message); };
-  if (req.headers.origin !== origin) return reply(403, "Invalid origin");
+  if (req.headers.origin !== origin) { console.warn("Upload rejected: origin"); return reply(403, "Invalid origin"); }
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
   if (req.method === "OPTIONS") {
@@ -27,18 +27,24 @@ const server = createServer(async (req, res) => {
   if (req.method !== "PUT") return reply(405, "Method not allowed");
   const url = new URL(req.url, "http://127.0.0.1:8787");
   const match = url.pathname.match(/^\/upload\/([0-9a-f-]{36})\/(\d{1,5})$/i);
-  if (!match) return reply(404, "Not found");
+  if (!match) { console.warn("Upload rejected: path"); return reply(404, "Not found"); }
   const part = Number(match[2]);
   const size = Number(url.searchParams.get("size"));
   const expires = Number(url.searchParams.get("expires"));
-  if (!validUploadGrant(match[1], part, size, expires, url.searchParams.get("signature")) || Number(req.headers["content-length"]) !== size)
+  if (!validUploadGrant(match[1], part, size, expires, url.searchParams.get("signature"))) {
+    console.warn("Upload rejected: grant signature or expiry");
     return reply(403, "Invalid upload grant");
+  }
+  if (Number(req.headers["content-length"]) !== size) {
+    console.warn("Upload rejected: content length");
+    return reply(400, "Uploaded size does not match");
+  }
   try {
     const upload = await uploads.findOne({ _id: match[1], status: "uploading" });
-    if (!upload) return reply(404, "Upload not found");
+    if (!upload) { console.warn("Upload rejected: record not found"); return reply(404, "Upload not found"); }
     const expected = part === 0 && upload.kind === "poster" ? upload.size :
       part > 0 && upload.kind === "video" && part <= Math.ceil(upload.size / chunkSize) ? Math.min(chunkSize, upload.size - (part - 1) * chunkSize) : 0;
-    if (expected !== size) return reply(403, "Invalid upload size");
+    if (expected !== size) { console.warn("Upload rejected: size"); return reply(403, "Invalid upload size"); }
     const command = part === 0
       ? new PutObjectCommand({ Bucket: bucket, Key: upload.key, Body: req, ContentLength: size, ContentType: upload.mime })
       : new UploadPartCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumber: part, Body: req, ContentLength: size });
