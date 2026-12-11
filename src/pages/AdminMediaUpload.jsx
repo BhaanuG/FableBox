@@ -61,12 +61,13 @@ export default function AdminMediaUpload({ title, kind, episode, latestJob, disa
           }
         }
       }
-      await request(`/api/admin/uploads/${id}/complete`, "POST");
+      const completed = await request(`/api/admin/uploads/${id}/complete`, "POST");
       if (kind === "poster") { notified.current = id; setStatus("Ready"); Promise.resolve(onReady()).catch(() => setError("Could not refresh the title.")); }
+      else if (completed.status === "ready") { notified.current = id; setStatus("Ready"); Promise.resolve(onReady()).catch(() => setError("Could not refresh the title.")); }
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setStatus("");
-      setError(cause.name === "AbortError" ? "Upload cancelled." : cause.message);
+      setError(cause.name === "AbortError" ? "Upload cancelled." : cause instanceof TypeError ? "Start the local uploader on this laptop, then try again." : cause.message);
       if (id) request(`/api/admin/uploads/${id}`, "DELETE").catch(() => {});
     } finally { controller.current = null; if (input.current) input.current.value = ""; }
   };

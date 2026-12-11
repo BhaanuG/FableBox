@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListPartsCommand, PutObjectCommand, UploadPartCommand } from "@aws-sdk/client-s3";
+import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListPartsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { bucket, chunkSize, maxPosterSize, maxVideoSize, storage } from "./storage.js";
+import { localUploadUrl } from "./uploadGrant.js";
 
 const mediaRef = (id) => `bingeo:video:${id}`;
 const posterPath = (id) => `/api/media/posters/${id}`;
@@ -36,18 +37,25 @@ export function rewritePlaylist(playlist, token, name) {
 export function isMediaRef(value) { return typeof value === "string" && mediaId.test(value.slice(13)) && value.startsWith("bingeo:video:"); }
 export function isPosterPath(value) { return typeof value === "string" && value.startsWith("/api/media/posters/") && mediaId.test(value.slice(19)); }
 
+export async function deleteMedia(database, references) {
+  const ids = [...references].map((reference) => isMediaRef(reference) ? reference.slice(13) : isPosterPath(reference) ? reference.slice(19) : null).filter(Boolean);
+  if (!ids.length) return;
+  const uploads = database.collection("uploads");
+  await uploads.updateMany({ _id: { $in: ids }, status: { $in: ["ready", "uploading"] } }, { $set: { status: "deleting" } });
+  for (const upload of await uploads.find({ _id: { $in: ids }, status: "deleting" }).toArray()) {
+    try {
+      await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
+      await uploads.deleteOne({ _id: upload._id, status: "deleting" });
+    } catch (error) { console.error("Media deletion failed", upload._id, error.name); }
+  }
+}
+
 export async function createStream(database, user, session, source, contentId, episode) {
   if (!source) return null;
   if (!isMediaRef(source)) return null;
   const upload = await database.collection("uploads").findOne({ _id: source.slice(13), kind: "video", status: "ready", contentId, episode: episode || null });
   if (!upload) return null;
-  const token = randomBytes(32).toString("hex");
-  await database.collection("streams").insertOne({
-    tokenHash: createHash("sha256").update(token).digest("hex"), userId: user._id, sessionId: session._id,
-    uploadId: upload._id, contentId: upload.contentId, episode: upload.episode,
-    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000),
-  });
-  return { videoSrc: `/api/streams/${token}/index.m3u8` };
+  return { videoSrc: await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 4 * 60 * 60 }) };
 }
 
 export async function handleMedia(req, res, { database, user, session, content, path, method, send, readBody }) {
@@ -81,7 +89,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const record = { _id: id, kind, contentId, episode, size, mime, key, status: "uploading", createdAt: new Date() };
     if (kind === "poster") {
       await uploads.insertOne(record);
-      const url = await getSignedUrl(client, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: mime, ContentLength: size }), { expiresIn: 300 });
+      const url = localUploadUrl(id, 0, size);
       return send(res, 201, { id, url, chunkSize: size });
     }
     const started = await client.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: mime }));
@@ -99,8 +107,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
       start + count - 1 > Math.ceil(upload.size / chunkSize)) return send(res, 400, { error: "Invalid parts" });
     const parts = await Promise.all(Array.from({ length: count }, async (_, index) => ({
       number: start + index,
-      url: await getSignedUrl(storage(), new UploadPartCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId, PartNumber: start + index,
-        ContentLength: Math.min(chunkSize, upload.size - (start + index - 1) * chunkSize) }), { expiresIn: 300 }),
+      url: localUploadUrl(upload._id, start + index, Math.min(chunkSize, upload.size - (start + index - 1) * chunkSize)),
     })));
     return send(res, 200, { parts });
   }
@@ -135,15 +142,28 @@ export async function handleMedia(req, res, { database, user, session, content, 
       const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
       if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });
       const previous = await content.findOne({ id: upload.contentId });
-      if (!previous) { await uploads.updateOne({ _id: upload._id }, { $set: { status: "deleting" } }); return send(res, 404, { error: "Title not found" }); }
+      if (!previous) { await deleteMedia(database, [posterPath(upload._id)]); return send(res, 404, { error: "Title not found" }); }
       await content.updateOne({ id: upload.contentId }, { $set: { image: posterPath(upload._id), updatedAt: new Date() } });
       await uploads.updateOne({ _id: upload._id }, { $set: { status: "ready", completedAt: new Date() } });
-      if (isPosterPath(previous.image) && previous.image !== posterPath(upload._id))
-        await uploads.updateOne({ _id: previous.image.slice(19), kind: "poster" }, { $set: { status: "deleting" } });
+      if (isPosterPath(previous.image) && previous.image !== posterPath(upload._id)) await deleteMedia(database, [previous.image]);
       return send(res, 200, { image: posterPath(upload._id), status: "ready" });
     }
-    await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { status: "queued", completedAt: new Date() } });
-    return send(res, 200, { status: "queued" });
+    const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
+    if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });
+    const ref = mediaRef(upload._id);
+    const selector = upload.episode
+      ? { id: upload.contentId, episodes: { $elemMatch: { season: upload.episode.season, number: upload.episode.number } } }
+      : { id: upload.contentId, type: "Movie" };
+    const update = upload.episode ? { $set: { "episodes.$.videoSrc": ref, updatedAt: new Date() } } : { $set: { videoSrc: ref, updatedAt: new Date() } };
+    const previous = await content.findOne(selector);
+    if (!previous) { await uploads.updateOne({ _id: upload._id }, { $set: { status: "deleting" } }); await deleteMedia(database, [ref]); return send(res, 404, { error: "Title or episode not found" }); }
+    await content.updateOne(selector, update);
+    await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { status: "ready", completedAt: new Date() } });
+    const oldSource = upload.episode
+      ? previous.episodes.find((entry) => entry.season === upload.episode.season && entry.number === upload.episode.number)?.videoSrc
+      : previous.videoSrc;
+    if (isMediaRef(oldSource) && oldSource !== ref) await deleteMedia(database, [oldSource]);
+    return send(res, 200, { status: "ready" });
   }
   const posterMatch = path.match(/^\/media\/posters\/([0-9a-f-]{36})$/i);
   if (posterMatch && method === "GET" && mediaId.test(posterMatch[1])) {

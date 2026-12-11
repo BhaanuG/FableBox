@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { MongoClient, ObjectId } from "mongodb";
-import { createStream, handleMedia, isPosterPath, isMediaRef } from "./media.js";
+import { createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef } from "./media.js";
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
@@ -280,14 +280,15 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           if (!result) return send(res, 404, { error: "Title not found" });
           const retained = mediaReferences(result);
           const removed = [...mediaReferences(previous)].filter((reference) => !retained.has(reference));
-          if (removed.length) await database.collection("uploads").updateMany({ _id: { $in: removed.map((reference) => reference.startsWith("bingeo:video:") ? reference.slice(13) : reference.slice(19)) }, contentId: id }, { $set: { status: "deleting" } });
+          await deleteMedia(database, removed);
           if (!item.published || !item.showOnHome) await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
           return send(res, 200, { title: publicContent(result) });
         }
         if (method === "DELETE") {
+          const previous = await content.findOne({ id });
           const result = await content.deleteOne({ id });
           if (!result.deletedCount) return send(res, 404, { error: "Title not found" });
-          await database.collection("uploads").updateMany({ contentId: id }, { $set: { status: "deleting" } });
+          await deleteMedia(database, mediaReferences(previous));
           await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
           return send(res, 200, { ok: true });
         }
