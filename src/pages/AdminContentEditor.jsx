@@ -24,7 +24,7 @@ export default function AdminContentEditor() {
   const selected = items.find((item) => item.id === selectedId);
   const changed = JSON.stringify(form) !== JSON.stringify(selected || newTitle(form.type));
   const seasons = [...new Set(form.episodes.map((episode) => episode.season))].sort((a, b) => a - b);
-  const uploadDisabled = !selected || changed || busy;
+  const uploadDisabled = busy;
 
   const load = async (preferredId) => {
     const response = await fetch("/api/admin/content");
@@ -82,14 +82,17 @@ export default function AdminContentEditor() {
     if (!response.ok) throw new Error(data.error || "Could not save content.");
     return data;
   };
-  const save = async (event) => {
-    event.preventDefault(); setBusy(true); setError("");
+  const saveTitle = async () => {
+    if (!form.title.trim() || !form.meta.trim()) throw new Error("Enter a title and release details before choosing a file.");
+    setBusy(true); setError("");
     try {
       const data = await request(selected ? `/api/admin/content/${selected.id}` : "/api/admin/content", selected ? "PUT" : "POST", form);
       await load(data.title.id); setSeason(season); await refreshCatalog(); setNotice(`${data.title.title} saved.`);
-    } catch (reason) { setError(reason.message); }
+      return data.title;
+    } catch (reason) { setError(reason.message); throw reason; }
     finally { setBusy(false); }
   };
+  const save = async (event) => { event.preventDefault(); try { await saveTitle(); } catch { /* The form displays the error. */ } };
   const remove = async () => {
     if (!selected || !window.confirm(`Delete ${selected.title}? This removes it from the viewer catalog.`)) return;
     setBusy(true); setError("");
@@ -133,14 +136,12 @@ export default function AdminContentEditor() {
           <label>Title<input required maxLength={100} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
           <label>{form.type === "Series" ? "Release year" : "Release year and runtime"}<input required maxLength={60} placeholder={form.type === "Series" ? "2026" : "2026 • 2h 10m"} value={form.meta} onChange={(event) => setForm({ ...form, meta: event.target.value })} /></label>
           <label>Description<textarea rows={4} maxLength={1000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
-          <label>Poster or backdrop {form.image.startsWith("/api/media/posters/") ? <input value="Stored privately in Blomp" readOnly /> :
-            <input type="url" maxLength={2048} placeholder="https://..." value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} />}</label>
-          <p className="admin-media-help">Save this title before uploading. Save any edits first.</p>
-          {selected && <AdminMediaUpload key={`${selected.id}-poster`} title={selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
-            onReady={async () => { await load(selected.id); await refreshCatalog(); }} />}
-          {form.type === "Movie" ? <p className="admin-media-help">{form.videoSrc.startsWith("bingeo:video:") ? "Movie video is stored privately in Blomp." : form.videoSrc ? "This external video must be reuploaded for private playback." : "Upload the movie file after saving this title."}</p> :
+          <h3 className="admin-upload-heading">Artwork</h3>
+          <AdminMediaUpload key="poster" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
+            onReady={async (id) => { await load(id); await refreshCatalog(); }} />
+          {form.type === "Movie" ? <h3 className="admin-upload-heading">Movie file</h3> :
           <section className="admin-episodes" aria-labelledby="admin-episodes-title">
-            <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Each season has its own episodes. Save the series before uploading video.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
+            <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add an episode, then choose its video file.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
             {seasons.length > 0 && <div className="admin-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={season === number ? "active" : ""} aria-pressed={season === number} onClick={() => setSeason(number)}>Season {number} <span>{form.episodes.filter((episode) => episode.season === number).length}</span></button>)}</div>}
             {form.episodes.length ? form.episodes.map((episode, index) => episode.season === season && <fieldset className="admin-episode" key={`${episode.season}:${episode.number}`}>
               <legend>Season {episode.season}, episode {episode.number}</legend>
@@ -148,16 +149,14 @@ export default function AdminContentEditor() {
                 <label>Season<input type="number" value={episode.season} readOnly /></label>
                 <label>Episode number<input type="number" value={episode.number} readOnly /></label>
                 <label className="admin-episode-wide">Episode title<input required maxLength={100} value={episode.title} onChange={(event) => updateEpisode(index, "title", event.target.value)} /></label>
-                <label className="admin-episode-wide">Episode image URL<input type="url" maxLength={2048} placeholder="https://..." value={episode.image} onChange={(event) => updateEpisode(index, "image", event.target.value)} /></label>
-                <p className="admin-media-help">{episode.videoSrc.startsWith("bingeo:video:") ? "Episode video is stored privately in Blomp." : episode.videoSrc ? "This external video must be reuploaded for private playback." : "Upload this episode after saving it."}</p>
-                {selected && <AdminMediaUpload key={`${selected.id}-${episode.season}-${episode.number}`} title={selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
-                  onReady={async () => { await load(selected.id); await refreshCatalog(); }} />}
+                <div className="admin-episode-wide"><AdminMediaUpload key={`${episode.season}-${episode.number}`} title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
+                  onReady={async (id) => { await load(id); await refreshCatalog(); }} /></div>
               </div><button className="admin-episode-remove" type="button" onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
             </fieldset>) : <p className="admin-message">Start with season 1.</p>}
             {seasons.length > 0 && <button className="admin-add-episode" type="button" onClick={() => addEpisode()}>Add episode to season {season}</button>}
           </section>}
-          {form.type === "Movie" && selected && <AdminMediaUpload key={`${selected.id}-video`} title={selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
-            onReady={async () => { await load(selected.id); await refreshCatalog(); }} />}
+          {form.type === "Movie" && <AdminMediaUpload key="movie-video" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
+            onReady={async (id) => { await load(id); await refreshCatalog(); }} />}
           <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /> Publish to viewers</label>
           <label className="admin-cms-check"><input type="checkbox" checked={form.showOnHome} onChange={(event) => setForm({ ...form, showOnHome: event.target.checked })} /> Show in Home rows</label>
           <div className="admin-cms-form-actions"><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button>{selected && <button type="button" disabled={busy || !selected.published || !selected.showOnHome || featuredId === selected.id} onClick={feature}>{featuredId === selected.id ? "Featured on Home" : "Set as Home feature"}</button>}{selected && <button type="button" disabled={busy} onClick={remove}>Delete title</button>}</div>
