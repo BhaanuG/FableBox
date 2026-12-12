@@ -14,6 +14,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState("");
+  const [userTab, setUserTab] = useState("Overview");
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
@@ -118,7 +119,7 @@ export default function AdminPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not delete account.");
       const next = users.filter((account) => account.id !== selected.id);
-      setUsers(next); setSelectedId(next[0]?.id || null); setResetOpen(false); setPasswordNotice("");
+      setUsers(next); setSelectedId(next[0]?.id || null); setUserTab("Overview"); setResetOpen(false); setPasswordNotice("");
     } catch (reason) { setError(reason.message); }
   };
 
@@ -158,7 +159,7 @@ export default function AdminPage() {
           {loading ? <p className="admin-message">Loading accounts...</p> : filtered.length ? (
             <div className="admin-user-list">
               {filtered.map((user) => (
-                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setEditing(false); setResetOpen(false); setShowResetPassword(false); setPasswordNotice(""); setNewPassword(""); setConfirmPassword(""); setError(""); }}>
+                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setUserTab("Overview"); setEditing(false); setResetOpen(false); setShowResetPassword(false); setPasswordNotice(""); setNewPassword(""); setConfirmPassword(""); setError(""); }}>
                   <span className="admin-user-avatar">{(user.displayName || user.email).charAt(0).toUpperCase()}</span>
                   <span><b>{user.displayName || user.email}</b><small>{user.email}</small></span>
                   {user.role === "admin" && <em>Admin</em>}
@@ -171,8 +172,12 @@ export default function AdminPage() {
           {selected ? <>
             <div className="admin-details-head">
               <div className="admin-account-identity"><span className="admin-user-avatar" aria-hidden="true">{(selected.displayName || selected.email).charAt(0).toUpperCase()}</span><div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div></div>
-              <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <><button onClick={() => { setResetOpen((open) => !open); setShowResetPassword(false); setPasswordNotice(""); }}>Reset password</button><button onClick={deleteUser}>Delete user</button></>}</div>
+              <span className="admin-account-role">{selected.role === "admin" ? "Administrator" : "Viewer"}</span>
             </div>
+            <div className="admin-editor-tabs admin-user-tabs" role="group" aria-label="Account sections">{["Overview", "Activity", "Security"].map((tab) => <button type="button" key={tab} aria-pressed={userTab === tab} onClick={() => setUserTab(tab)}>{tab}</button>)}</div>
+            <section className="admin-account-pane" hidden={userTab !== "Overview"}><div className="admin-stats"><div><b>{selected.myList.length}</b><span>Saved titles</span></div><div><b>{history.length}</b><span>Watched titles</span></div><div><b>{Object.keys(selected.watchProgress).length}</b><span>In progress</span></div></div><div className="admin-account-facts"><div><span>Email address</span><strong>{selected.email}</strong></div><div><span>Access</span><strong>{selected.role === "admin" ? "Administrator" : "Viewer"}</strong></div></div></section>
+            <section className="admin-account-pane admin-activity-pane" hidden={userTab !== "Activity"}><div className="admin-activity"><h3>My List</h3>{selected.myList.length ? <ul>{selected.myList.map((id) => <li key={id}>{titleById.get(id) || `Title ${id}`}</li>)}</ul> : <p>No saved titles.</p>}</div><div className="admin-activity"><h3>Watch history</h3>{history.length ? <ul>{history.map(([id, item]) => <li key={id}><span>{titleById.get(Number(id)) || `Title ${id}`}</span><small>{item.completed ? "Completed" : `${Math.round(item.percent || 0)}% watched`}</small></li>)}</ul> : <p>No viewing history.</p>}</div></section>
+            <section className="admin-account-pane admin-security-pane" hidden={userTab !== "Security"}><div className="admin-security-actions"><button type="button" onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>{selected.id !== session.id && <><button type="button" onClick={() => { setResetOpen((open) => !open); setShowResetPassword(false); setPasswordNotice(""); }}>Reset password</button><button type="button" onClick={deleteUser}>Delete user</button></>}</div>
             {editing && <form className="admin-name-form" onSubmit={saveName}>
               <label htmlFor="admin-name">Display name</label>
               <input id="admin-name" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} required />
@@ -185,9 +190,7 @@ export default function AdminPage() {
               <div><button type="submit">Save new password</button><button type="button" onClick={() => { setResetOpen(false); setShowResetPassword(false); setNewPassword(""); setConfirmPassword(""); }}>Cancel</button></div>
             </form>}
             {passwordNotice && <p className="admin-cms-notice" role="status">{passwordNotice}</p>}
-            <div className="admin-stats"><div><b>{selected.myList.length}</b><span>Saved titles</span></div><div><b>{history.length}</b><span>Watched titles</span></div><div><b>{Object.keys(selected.watchProgress).length}</b><span>In progress</span></div></div>
-            <div className="admin-activity"><h3>My List</h3>{selected.myList.length ? <ul>{selected.myList.map((id) => <li key={id}>{titleById.get(id) || `Title ${id}`}</li>)}</ul> : <p>No saved titles.</p>}</div>
-            <div className="admin-activity"><h3>Watch history</h3>{history.length ? <ul>{history.map(([id, item]) => <li key={id}><span>{titleById.get(Number(id)) || `Title ${id}`}</span><small>{item.completed ? "Completed" : `${Math.round(item.percent || 0)}% watched`}</small></li>)}</ul> : <p>No viewing history.</p>}</div>
+            </section>
           </> : <p className="admin-message">Select a user to view their account.</p>}
         </section>
       </div>
