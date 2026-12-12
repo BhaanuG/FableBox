@@ -128,7 +128,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         const now = performance.now();
         setTransferredBytes(sent);
         setProgress(Math.min(99, Math.floor(sent / file.size * 100)));
-        setSpeed(Math.max(0, (sent - previousBytes) / (now - previousTime) * 1000 / 1048576));
+        setSpeed(Math.max(0, (sent - previousBytes) / (now - previousTime) * 1000 / 1_000_000));
         previousBytes = sent;
         previousTime = now;
       };
@@ -227,7 +227,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       </div>
       {!status && !fileName && latestJob?.status === "uploading" && latestJob.id !== discardedId && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
       {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
-      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1048576).toFixed(1)} of {(fileSize / 1048576).toFixed(1)} MB sent · {speed.toFixed(1)} MB/s</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
+      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1_000_000).toFixed(1)} of {(fileSize / 1_000_000).toFixed(1)} MB sent · {speed.toFixed(1)} MB/s</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
       {status === "Cancelling" && <p className="admin-upload-note" role="status">Clearing temporary storage...</p>}
       {status === "Processing" && <p className="admin-upload-note" role="status">Finalizing upload...</p>}
       {status === "Ready" && <p className="admin-upload-note" role="status">Upload complete.</p>}
