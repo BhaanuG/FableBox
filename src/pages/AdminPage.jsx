@@ -22,10 +22,12 @@ export default function AdminPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
   const createDialog = useRef(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState("");
 
   useEffect(() => {
@@ -87,6 +89,7 @@ export default function AdminPage() {
       if (!response.ok) throw new Error(data.error || "Could not create account.");
       setUsers((current) => [data.user, ...current]); setSelectedId(data.user.id);
       setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" });
+      setShowCreatePassword(false);
       setCreateOpen(false);
     } catch (reason) { setCreateError(reason.message); }
     finally { setCreating(false); }
@@ -103,6 +106,7 @@ export default function AdminPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not reset the password.");
       setNewPassword(""); setConfirmPassword(""); setResetOpen(false);
+      setShowResetPassword(false);
       setPasswordNotice(`${selected.displayName || selected.email} must sign in with the new password.`);
     } catch (reason) { setError(reason.message); }
   };
@@ -133,14 +137,14 @@ export default function AdminPage() {
       </div>
       {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
-      <dialog ref={createDialog} className="admin-create-dialog" aria-labelledby="admin-create-title" onClose={() => { setCreateOpen(false); setCreateError(""); setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" }); }}>
+      <dialog ref={createDialog} className="admin-create-dialog" aria-labelledby="admin-create-title" onClose={() => { setCreateOpen(false); setCreateError(""); setShowCreatePassword(false); setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" }); }}>
         <form className="admin-create-user" onSubmit={createUser}>
           <div className="admin-create-head"><div><h2 id="admin-create-title">Create user</h2><p>Only admins can create IStrem accounts.</p></div><button type="button" className="admin-create-close" aria-label="Close" onClick={() => setCreateOpen(false)}>×</button></div>
           {createError && <p className="admin-error" role="alert">{createError}</p>}
           <div className="admin-create-fields"><label>Name<input required maxLength={40} autoFocus value={newAccount.displayName} onChange={(event) => setNewAccount({ ...newAccount, displayName: event.target.value })} /></label>
           <label>Email<input type="email" required autoComplete="off" value={newAccount.email} onChange={(event) => setNewAccount({ ...newAccount, email: event.target.value })} /></label>
-          <label>Password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.password} onChange={(event) => setNewAccount({ ...newAccount, password: event.target.value })} /></label>
-          <label>Confirm password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.confirmPassword} onChange={(event) => setNewAccount({ ...newAccount, confirmPassword: event.target.value })} /></label></div>
+          <label>Password<span className="admin-password-field"><input type={showCreatePassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.password} onChange={(event) => setNewAccount({ ...newAccount, password: event.target.value })} /><button type="button" aria-label={showCreatePassword ? "Hide passwords" : "Show passwords"} aria-pressed={showCreatePassword} onClick={() => setShowCreatePassword((visible) => !visible)}>{showCreatePassword ? "Hide" : "Show"}</button></span></label>
+          <label>Confirm password<input type={showCreatePassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={newAccount.confirmPassword} onChange={(event) => setNewAccount({ ...newAccount, confirmPassword: event.target.value })} /></label></div>
           <div className="admin-create-actions"><button type="button" onClick={() => setCreateOpen(false)}>Cancel</button><button type="submit" disabled={creating}>{creating ? "Creating..." : "Create user"}</button></div>
         </form>
       </dialog>
@@ -153,7 +157,7 @@ export default function AdminPage() {
           {loading ? <p className="admin-message">Loading accounts...</p> : filtered.length ? (
             <div className="admin-user-list">
               {filtered.map((user) => (
-                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setEditing(false); setResetOpen(false); setPasswordNotice(""); setNewPassword(""); setConfirmPassword(""); setError(""); }}>
+                <button key={user.id} className={selectedId === user.id ? "active" : ""} onClick={() => { setSelectedId(user.id); setEditing(false); setResetOpen(false); setShowResetPassword(false); setPasswordNotice(""); setNewPassword(""); setConfirmPassword(""); setError(""); }}>
                   <span className="admin-user-avatar">{(user.displayName || user.email).charAt(0).toUpperCase()}</span>
                   <span><b>{user.displayName || user.email}</b><small>{user.email}</small></span>
                   {user.role === "admin" && <em>Admin</em>}
@@ -166,7 +170,7 @@ export default function AdminPage() {
           {selected ? <>
             <div className="admin-details-head">
               <div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div>
-              <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <><button onClick={() => { setResetOpen((open) => !open); setPasswordNotice(""); }}>Reset password</button><button onClick={deleteUser}>Delete user</button></>}</div>
+              <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <><button onClick={() => { setResetOpen((open) => !open); setShowResetPassword(false); setPasswordNotice(""); }}>Reset password</button><button onClick={deleteUser}>Delete user</button></>}</div>
             </div>
             {editing && <form className="admin-name-form" onSubmit={saveName}>
               <label htmlFor="admin-name">Display name</label>
@@ -175,9 +179,9 @@ export default function AdminPage() {
             </form>}
             {resetOpen && <form className="admin-password-form" onSubmit={resetUserPassword}>
               <h3>Set a new password</h3><p>The user will be signed out on all devices.</p>
-              <label>New password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
-              <label>Confirm new password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
-              <div><button type="submit">Save new password</button><button type="button" onClick={() => { setResetOpen(false); setNewPassword(""); setConfirmPassword(""); }}>Cancel</button></div>
+              <label>New password<span className="admin-password-field"><input type={showResetPassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /><button type="button" aria-label={showResetPassword ? "Hide passwords" : "Show passwords"} aria-pressed={showResetPassword} onClick={() => setShowResetPassword((visible) => !visible)}>{showResetPassword ? "Hide" : "Show"}</button></span></label>
+              <label>Confirm new password<input type={showResetPassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
+              <div><button type="submit">Save new password</button><button type="button" onClick={() => { setResetOpen(false); setShowResetPassword(false); setNewPassword(""); setConfirmPassword(""); }}>Cancel</button></div>
             </form>}
             {passwordNotice && <p className="admin-cms-notice" role="status">{passwordNotice}</p>}
             <div className="admin-stats"><div><b>{selected.myList.length}</b><span>Saved titles</span></div><div><b>{history.length}</b><span>Watched titles</span></div><div><b>{Object.keys(selected.watchProgress).length}</b><span>In progress</span></div></div>

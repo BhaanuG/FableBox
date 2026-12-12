@@ -4205,6 +4205,10 @@
 .admin-create-user label { display: grid; gap: 6px; color: #bcbcbc; font-size: 12px; }
 .admin-create-user input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid #ffffff35; border-radius: 9px; outline: 0; background: #292929; color: #fff; font-size: 16px; }
 .admin-create-user input:focus { border-color: #fff; }
+.admin-password-field { position: relative; display: block; }
+.admin-create-user .admin-password-field input, .admin-password-form .admin-password-field input { padding-right: 70px; }
+.admin-create-user .admin-password-field button, .admin-password-form .admin-password-field button { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); min-height: 36px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: #ddd; font-size: 13px; }
+.admin-create-user .admin-password-field button:focus-visible, .admin-password-form .admin-password-field button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .admin-create-user button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #fff; color: #111; font-weight: 700; cursor: pointer; }
 .admin-create-user button:disabled { opacity: .6; cursor: wait; }
 .admin-create-user .admin-create-close { width: 44px; padding: 0; flex: 0 0 44px; background: #343434; color: #fff; font-size: 26px; font-weight: 400; }
