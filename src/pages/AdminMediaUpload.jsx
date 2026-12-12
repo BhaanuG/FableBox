@@ -98,7 +98,8 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
               if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
               const bytes = file.slice(offset + piece * created.chunkSize, Math.min(offset + (piece + 1) * created.chunkSize, file.size));
               const response = await fetch(`/api/admin/uploads/${id}/parts/${part}/${piece}`, {
-                method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: bytes, signal: abort.signal,
+                method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: bytes,
+                signal: AbortSignal.any([abort.signal, AbortSignal.timeout(90_000)]),
               });
               if (!response.ok) {
                 const message = (await response.json().catch(() => null))?.error || response.statusText || "Request failed";
@@ -112,7 +113,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
             setProgress(Math.round(completedBytes / file.size * 100));
             break;
           } catch (cause) {
-            if (abort.signal.aborted || attempt === 2 || (!(cause instanceof TypeError) && !cause.retryable)) throw cause;
+            if (abort.signal.aborted || attempt === 2 || (!(cause instanceof TypeError) && cause.name !== "TimeoutError" && !cause.retryable)) throw cause;
             await new Promise((resolve) => window.setTimeout(resolve, 500 * 2 ** attempt));
           }
         }
@@ -124,7 +125,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           catch (cause) { firstFailure ||= cause; abort.abort(); throw cause; }
         }
       };
-      await Promise.allSettled(Array.from({ length: Math.min(4, partCount) }, worker));
+      await Promise.allSettled(Array.from({ length: Math.min(8, partCount) }, worker));
       if (firstFailure) throw firstFailure;
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
       setFinalizeId(id);
