@@ -11,15 +11,15 @@ export default function HomePage() {
       {heroTitle && <section className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className="home-empty"><h1>{catalogLoading ? "Loading IStrem" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || "Check back soon for movies and series."}</p></section>}
       <div className="home-content">
-        {movieTitles.some((item) => item.showOnHome) && <ContentRail
+        {movieTitles.length > 0 && <ContentRail
           title="Movies"
-          items={movieTitles.filter((item) => item.showOnHome).slice(0, 10)}
+          items={movieTitles.slice(0, 10)}
           variant="poster"
           viewAllPath="/Movies"
         />}
-        {seriesTitles.some((item) => item.showOnHome) && <ContentRail
+        {seriesTitles.length > 0 && <ContentRail
           title="Series"
-          items={seriesTitles.filter((item) => item.showOnHome).slice(0, 10)}
+          items={seriesTitles.slice(0, 10)}
           variant="poster"
           cardVariant="series"
           viewAllPath="/Series"

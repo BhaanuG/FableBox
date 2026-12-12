@@ -12,10 +12,7 @@ function uploadHarness(kind) {
   const uploads = {
     find: () => ({ limit: () => ({ toArray: async () => [] }) }),
     insertOne: async (record) => { records.set(record._id, record); },
-    findOne: async (query) => {
-      const record = records.get(query._id);
-      return record && Object.entries(query).every(([key, value]) => record[key] === value) ? record : null;
-    },
+    findOne: async (query) => [...records.values()].find((record) => Object.entries(query).every(([key, value]) => JSON.stringify(record[key]) === JSON.stringify(value))) || null,
     updateOne: async (query, update) => { Object.assign(records.get(query._id), update.$set); },
   };
   const getStorage = () => ({ send: async (command) => {
@@ -51,13 +48,19 @@ for (const [kind, size, mime] of [["poster", 1024, "image/png"], ["video", chunk
     const { call, objects, title } = uploadHarness(kind);
     const bytes = Buffer.alloc(size);
     for (let index = 0; index < size; index++) bytes[index] = index % 251;
-    const started = await call("/admin/uploads", "POST", { kind, contentId: 1, size, mime });
+    const details = { kind, contentId: 1, size, mime, fingerprint: "a".repeat(64) };
+    const started = await call("/admin/uploads", "POST", details);
     for (let offset = 0; offset < size; offset += started.partSize) {
       const part = Math.floor(offset / started.partSize) + 1;
       const length = Math.min(started.partSize, size - offset);
       for (let piece = 0; piece < Math.ceil(length / started.chunkSize); piece++) {
         const slice = bytes.subarray(offset + piece * started.chunkSize, Math.min(offset + (piece + 1) * started.chunkSize, size));
         await call(`/admin/uploads/${started.id}/parts/${part}/${piece}`, "PUT", slice);
+      }
+      if (part === 1 && size > started.partSize) {
+        const resumed = await call("/admin/uploads", "POST", details);
+        assert.equal(resumed.id, started.id);
+        assert.deepEqual(resumed.completedParts, [1]);
       }
     }
     assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, "ready");

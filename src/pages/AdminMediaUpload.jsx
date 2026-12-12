@@ -1,10 +1,25 @@
 import { useEffect, useRef, useState } from "react";
+import Check from "lucide-react/icons/check";
+import Film from "lucide-react/icons/film";
+import ImageUp from "lucide-react/icons/image-up";
 
 async function request(path, method, body) {
   const response = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
   const data = await response.json();
   if (!response.ok) { const error = new Error(data.error || "Upload failed."); error.status = response.status; throw error; }
   return data;
+}
+
+async function fileFingerprint(file) {
+  // shortcut: file edges identify a resume candidate; verify every part if files with matching edges cause trouble.
+  const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
+  const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 65536)).arrayBuffer());
+  const size = new TextEncoder().encode(`${file.size}:`);
+  const bytes = new Uint8Array(size.length + head.length + tail.length);
+  bytes.set(size);
+  bytes.set(head, size.length);
+  bytes.set(tail, size.length + head.length);
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export default function AdminMediaUpload({ title, ensureSaved, kind, episode, latestJob, disabled, onReady }) {
@@ -19,7 +34,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const [error, setError] = useState("");
   const [jobId, setJobId] = useState(null);
   const [fileName, setFileName] = useState("");
+  const [fileSize, setFileSize] = useState(0);
   const [finalizeId, setFinalizeId] = useState(null);
+  const busy = disabled || status === "Uploading" || status === "Preparing";
+  const stored = kind === "poster" ? title?.image?.startsWith("/api/media/posters/") :
+    (episode ? episode.videoSrc : title?.videoSrc)?.startsWith("bingeo:video:");
+  const label = kind === "poster" ? "Cover artwork" : episode ? `Season ${episode.season}, episode ${episode.number}` : "Movie file";
   useEffect(() => {
     if (!latestJob || (jobId && latestJob.id !== jobId)) return;
     if (["queued", "processing"].includes(latestJob.status)) setStatus("Processing");
@@ -43,23 +63,31 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
 
   const upload = async (file) => {
     if (!file) return;
-    setError(""); setProgress(0); setStatus("Preparing"); setFileName(file.name); setFinalizeId(null);
+    setError(""); setProgress(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
     const abort = new AbortController();
-    controller.current = abort;
+    let cancelledByUser = false;
+    controller.current = { abort: () => { cancelledByUser = true; abort.abort(); } };
     let id;
-    let uploadedAll = false;
     try {
       const target = await ensureSaved();
       targetId.current = target.id;
       setStatus("Uploading");
       const mime = file.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()] || "");
       const created = await request("/api/admin/uploads", "POST", {
-        kind, contentId: target.id, size: file.size, mime,
+        kind, contentId: target.id, size: file.size, mime, fingerprint: await fileFingerprint(file),
         ...(episode ? { episode: { season: episode.season, number: episode.number } } : {}),
       });
       id = created.id;
-      for (let offset = 0; offset < file.size; offset += created.partSize) {
-        const part = Math.floor(offset / created.partSize) + 1;
+      const completedParts = new Set(created.completedParts || []);
+      const partCount = Math.ceil(file.size / created.partSize);
+      let completedBytes = 0;
+      for (const part of completedParts) completedBytes += Math.min(created.partSize, file.size - (part - 1) * created.partSize);
+      setProgress(Math.round(completedBytes / file.size * 100));
+      let nextPart = 1;
+      let firstFailure;
+      const sendPart = async (part) => {
+        const offset = (part - 1) * created.partSize;
+        if (completedParts.has(part)) return;
         const partLength = Math.min(created.partSize, file.size - offset);
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
@@ -72,19 +100,30 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
               if (!response.ok) {
                 const message = (await response.json().catch(() => null))?.error || response.statusText || "Request failed";
                 const failure = new Error(`Upload stopped at part ${part} (${response.status}): ${message}`);
+                failure.status = response.status;
                 failure.retryable = response.status === 409 || response.status === 429 || response.status >= 500;
                 throw failure;
               }
             }
-            setProgress(Math.round((offset + partLength) / file.size * 100));
+            completedBytes += partLength;
+            setProgress(Math.round(completedBytes / file.size * 100));
             break;
           } catch (cause) {
             if (abort.signal.aborted || attempt === 2 || (!(cause instanceof TypeError) && !cause.retryable)) throw cause;
             await new Promise((resolve) => window.setTimeout(resolve, 500 * 2 ** attempt));
           }
         }
-      }
-      uploadedAll = true;
+      };
+      const worker = async () => {
+        while (nextPart <= partCount && !abort.signal.aborted) {
+          const part = nextPart++;
+          try { await sendPart(part); }
+          catch (cause) { firstFailure ||= cause; abort.abort(); throw cause; }
+        }
+      };
+      await Promise.allSettled([worker(), worker()]);
+      if (firstFailure) throw firstFailure;
+      if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
       setFinalizeId(id);
       let completed;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -98,21 +137,31 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setStatus(""); setFileName("");
-      setError(cause.name === "AbortError" ? "Upload cancelled." : cause instanceof TypeError ? "Network request failed. Check your connection and try again." : cause.message);
-      if (id && !uploadedAll) request(`/api/admin/uploads/${id}`, "DELETE").catch(() => {});
+      setError(cancelledByUser ? "Upload cancelled." : `${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`);
+      if (id && cancelledByUser) request(`/api/admin/uploads/${id}`, "DELETE").catch(() => {});
     } finally { controller.current = null; if (input.current) input.current.value = ""; }
   };
 
-  return <div className="admin-media-upload">
+  return <section className={`admin-media-upload${status === "Uploading" ? " is-uploading" : ""}`}
+    onDragOver={(event) => event.preventDefault()}
+    onDrop={(event) => { event.preventDefault(); if (!busy) upload(event.dataTransfer.files?.[0]); }}>
     <input ref={input} className="sr-only" type="file" accept={kind === "poster" ? "image/jpeg,image/png,image/webp" : "video/mp4"}
-      onChange={(event) => upload(event.target.files?.[0])} disabled={disabled || status === "Uploading" || status === "Preparing"} aria-label={kind === "poster" ? "Choose artwork file" : "Choose video file"} />
-    <button type="button" className="admin-file-picker" disabled={disabled || status === "Uploading" || status === "Preparing"} onClick={() => input.current?.click()}>{kind === "poster" ? "Choose image" : "Choose MP4 file"}</button>
-    <span className="admin-file-name">{fileName || (kind === "poster" ? "JPG, PNG or WebP, up to 20 MB" : "Original quality, up to 20 GB")}</span>
-    {status === "Preparing" && <span role="status">Saving title...</span>}
-    {status === "Uploading" && <div className="admin-upload-progress"><progress max="100" value={progress} aria-label="Upload progress" /><span>{progress}%</span><button type="button" onClick={() => controller.current?.abort()}>Cancel</button></div>}
-    {status === "Processing" && <span role="status">Processing video</span>}
-    {status === "Ready" && <span role="status">{kind === "poster" ? "Image ready" : "Video ready"}</span>}
-    {!status && (finalizeId || latestJob?.status === "uploading") && <button type="button" className="admin-file-picker" onClick={() => finishUpload(finalizeId || latestJob.id)}>Finish upload</button>}
-    {error && <span role="alert">{error}</span>}
-  </div>;
+      onChange={(event) => upload(event.target.files?.[0])} disabled={busy} aria-label={kind === "poster" ? "Choose artwork file" : "Choose video file"} />
+    <span className="admin-upload-icon" aria-hidden="true">{kind === "poster" ? <ImageUp size={27} /> : <Film size={27} />}</span>
+    <div className="admin-upload-copy">
+      <div className="admin-upload-title"><h4>{label}</h4>{stored && <span className="admin-upload-stored"><Check size={14} /> Stored</span>}</div>
+      <p>{kind === "poster" ? "JPG, PNG or WebP. Up to 20 MB." : "MP4. Up to 20 GB. The original file is kept."}</p>
+      <div className="admin-upload-actions">
+        <button type="button" className="admin-file-picker" disabled={busy} onClick={() => input.current?.click()}>{latestJob?.status === "uploading" ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
+        {fileName && <span className="admin-file-name" title={fileName}>{fileName}</span>}
+        {!status && finalizeId && <button type="button" className="admin-upload-quiet" onClick={() => finishUpload(finalizeId)}>Finish upload</button>}
+      </div>
+      {!status && !fileName && latestJob?.status === "uploading" && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
+      {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
+      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{Math.round(fileSize * progress / 100 / 1048576)} of {Math.round(fileSize / 1048576)} MB</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
+      {status === "Processing" && <p className="admin-upload-note" role="status">Finalizing upload...</p>}
+      {status === "Ready" && <p className="admin-upload-note" role="status">Upload complete.</p>}
+      {error && <p className="admin-upload-error" role="alert">{error}</p>}
+    </div>
+  </section>;
 }

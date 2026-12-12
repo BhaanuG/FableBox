@@ -41,7 +41,7 @@ export function BingeoProvider({ children }) {
   const allTitles = catalog.titles;
   const movieTitles = allTitles.filter((item) => item.type === "Movie");
   const seriesTitles = allTitles.filter((item) => item.type === "Series");
-  const heroTitle = allTitles.find((item) => item.id === catalog.featuredId);
+  const heroTitle = allTitles.find((item) => item.id === catalog.featuredId) || allTitles[0];
 
   useEffect(() => {
     setMyList(session?.myList || []);

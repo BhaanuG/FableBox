@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
-import { handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
+import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
 
 test("watch codes use 12 alphanumeric characters and differ across requests", () => {
@@ -11,15 +11,18 @@ test("watch codes use 12 alphanumeric characters and differ across requests", ()
 });
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",
-  image: "https://example.com/poster.jpg", videoSrc: "", published: true, showOnHome: true };
+  image: "https://example.com/poster.jpg", videoSrc: "", published: true };
 
-test("published content requires a valid image URL", () => {
-  assert.equal(parseContent({ ...title, image: "" }), null);
+test("a title stays out of the catalog until artwork and video are uploaded", () => {
+  assert.equal(parseContent({ ...title, image: "" })?.image, "");
   assert.equal(parseContent({ ...title, image: "javascript:alert(1)" }), null);
   assert.equal(parseContent({ ...title, image: "http://example.com/poster.jpg" }), null);
   assert.equal(parseContent({ ...title, type: "Other" }), null);
+  assert.equal(parseContent({ ...title, published: "true" }), null);
   assert.equal(parseContent(title)?.title, "Example");
-  assert.equal(parseContent({ ...title, image: "", published: false })?.published, false);
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  assert.equal(catalogReady({ ...title, image: `/api/media/posters/${id}` }), false);
+  assert.equal(catalogReady({ ...title, image: `/api/media/posters/${id}`, videoSrc: `bingeo:video:${id}` }), true);
 });
 
 test("private media references accept only fixed UUID paths", () => {
@@ -44,7 +47,7 @@ test("series episodes are validated and playback URLs stay out of the catalog", 
   const series = { ...title, type: "Series", episodes: [episode] };
   const parsed = parseContent(series);
   assert.equal(parsed.episodes[0].title, "Pilot");
-  assert.equal(catalogContent({ ...parsed, id: 1 }).episodes[0].videoSrc, undefined);
+  assert.equal(catalogContent({ ...parsed, id: 1 }).episodes.length, 0);
   assert.equal(catalogContent({ ...parsed, id: 1 }).videoSrc, undefined);
   assert.equal(parseContent({ ...series, episodes: [episode, episode] }), null);
   assert.equal(parseContent({ ...series, episodes: [{ ...episode, videoSrc: "javascript:alert(1)" }] }), null);

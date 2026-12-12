@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useBingeo } from "../context/BingeoContext";
 import AdminMediaUpload from "./AdminMediaUpload";
 
-const newTitle = (type = "Movie") => ({ title: "", type, meta: "", description: "", genre: "", image: "", videoSrc: "", episodes: [], published: false, showOnHome: false });
+const newTitle = (type = "Movie") => ({ title: "", type, meta: "", description: "", genre: "", image: "", videoSrc: "", episodes: [], published: true });
+const isReady = (item) => Boolean(item?.image?.startsWith("/api/media/posters/") && (item.type === "Movie"
+  ? item.videoSrc?.startsWith("bingeo:video:") : item.episodes?.some((episode) => episode.videoSrc?.startsWith("bingeo:video:"))));
 
 export default function AdminContentEditor() {
   const { refreshCatalog } = useBingeo();
@@ -101,7 +103,7 @@ export default function AdminContentEditor() {
     finally { setBusy(false); }
   };
   const feature = async () => {
-    if (!selected || !selected.published || !selected.showOnHome) return;
+    if (!selected?.published || !isReady(selected)) return;
     setBusy(true); setError("");
     try { const data = await request("/api/admin/featured", "PUT", { id: selected.id }); setFeaturedId(data.featuredId); await refreshCatalog(); setNotice(`${selected.title} is now the Home feature.`); }
     catch (reason) { setError(reason.message); }
@@ -121,26 +123,29 @@ export default function AdminContentEditor() {
   };
 
   return <>
-    <div className="admin-cms-actions"><button type="button" onClick={() => choose(null, "Movie")}>Add movie</button><button type="button" onClick={() => choose(null, "Series")}>Add series</button><span>{items.length} titles · {items.filter((item) => item.published).length} published</span></div>
+    <div className="admin-cms-actions"><button type="button" onClick={() => choose(null, "Movie")}>Add movie</button><button type="button" onClick={() => choose(null, "Series")}>Add series</button><span>{items.length} titles · {items.filter((item) => item.published && isReady(item)).length} live</span></div>
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
     <div className="admin-layout admin-cms-layout">
       <section className="admin-users" aria-label="Content catalog">
         <label className="admin-search"><span className="sr-only">Search titles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
-        <div className="admin-user-list admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <button type="button" key={item.id} className={selectedId === item.id ? "active" : ""} onClick={() => choose(item)}><span className="admin-cms-thumb">{item.image ? <img src={item.image} alt="" /> : "No image"}</span><span><b>{item.title}{featuredId === item.id ? " · Home feature" : ""}</b><small>{item.type} · {item.published ? "Published" : "Draft"}</small></span></button>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
+        <div className="admin-user-list admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <button type="button" key={item.id} className={selectedId === item.id ? "active" : ""} onClick={() => choose(item)}><span className="admin-cms-thumb">{item.image ? <img src={item.image} alt="" /> : "No image"}</span><span><b>{item.title}{featuredId === item.id ? " · Home feature" : ""}</b><small>{item.type} · {item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</small></span></button>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
       </section>
       <section className="admin-details" aria-label="Content editor">
         <div className="admin-details-head"><div><span>CONTENT EDITOR</span><h2>{selected ? `Edit ${form.type.toLowerCase()}` : `Add ${form.type.toLowerCase()}`}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Create a series, then add its seasons and episodes" : "Create a movie with one video"}</p></div></div>
         <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p><p>{form.description || "Description"}</p></div></div>
         <form className="admin-cms-form" onSubmit={save}>
+          <section className="admin-editor-block" aria-labelledby="admin-details-label">
+          <div className="admin-editor-block-head"><h3 id="admin-details-label">Details</h3><p>These details appear beside the artwork.</p></div>
           <label>Title<input required maxLength={100} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
           <label>{form.type === "Series" ? "Release year" : "Release year and runtime"}<input required maxLength={60} placeholder={form.type === "Series" ? "2026" : "2026 • 2h 10m"} value={form.meta} onChange={(event) => setForm({ ...form, meta: event.target.value })} /></label>
           <label>Description<textarea rows={4} maxLength={1000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
-          <h3 className="admin-upload-heading">Artwork</h3>
+          </section>
+          <section className="admin-editor-block" aria-labelledby="admin-files-label">
+          <div className="admin-editor-block-head"><h3 id="admin-files-label">Files</h3><p>Published titles appear on Home when their artwork and video are ready.</p></div>
           <AdminMediaUpload key="poster" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
             onReady={async (id) => { await load(id); await refreshCatalog(); }} />
-          {form.type === "Movie" ? <h3 className="admin-upload-heading">Movie file</h3> :
-          <section className="admin-episodes" aria-labelledby="admin-episodes-title">
+          {form.type === "Series" && <section className="admin-episodes" aria-labelledby="admin-episodes-title">
             <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add an episode, then choose its video file.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
             {seasons.length > 0 && <div className="admin-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={season === number ? "active" : ""} aria-pressed={season === number} onClick={() => setSeason(number)}>Season {number} <span>{form.episodes.filter((episode) => episode.season === number).length}</span></button>)}</div>}
             {form.episodes.length ? form.episodes.map((episode, index) => episode.season === season && <fieldset className="admin-episode" key={`${episode.season}:${episode.number}`}>
@@ -157,9 +162,9 @@ export default function AdminContentEditor() {
           </section>}
           {form.type === "Movie" && <AdminMediaUpload key="movie-video" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
             onReady={async (id) => { await load(id); await refreshCatalog(); }} />}
-          <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /> Publish to viewers</label>
-          <label className="admin-cms-check"><input type="checkbox" checked={form.showOnHome} onChange={(event) => setForm({ ...form, showOnHome: event.target.checked })} /> Show in Home rows</label>
-          <div className="admin-cms-form-actions"><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button>{selected && <button type="button" disabled={busy || !selected.published || !selected.showOnHome || featuredId === selected.id} onClick={feature}>{featuredId === selected.id ? "Featured on Home" : "Set as Home feature"}</button>}{selected && <button type="button" disabled={busy} onClick={remove}>Delete title</button>}</div>
+          </section>
+          <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Publish to viewers</strong><small>Shows on Home and in the catalog when the files are ready.</small></span></label>
+          <div className="admin-cms-form-actions"><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button>{selected && <button type="button" disabled={busy || !selected.published || !isReady(selected) || featuredId === selected.id} onClick={feature}>{featuredId === selected.id ? "Featured on Home" : "Set as Home feature"}</button>}{selected && <button type="button" disabled={busy} onClick={remove}>Delete title</button>}</div>
         </form>
       </section>
     </div>
