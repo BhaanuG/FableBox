@@ -121,7 +121,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           catch (cause) { firstFailure ||= cause; abort.abort(); throw cause; }
         }
       };
-      await Promise.allSettled([worker(), worker()]);
+      await Promise.allSettled(Array.from({ length: Math.min(4, partCount) }, worker));
       if (firstFailure) throw firstFailure;
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
       setFinalizeId(id);
