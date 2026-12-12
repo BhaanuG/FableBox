@@ -10,6 +10,37 @@ async function request(path, method, body) {
   return data;
 }
 
+function sendSlice(path, bytes, signal, onProgress) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new DOMException("Upload cancelled", "AbortError"));
+    const xhr = new XMLHttpRequest();
+    const cancel = () => xhr.abort();
+    const finish = (error) => {
+      signal.removeEventListener("abort", cancel);
+      if (error) reject(error);
+      else resolve();
+    };
+    xhr.open("PUT", path);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.timeout = 90_000;
+    xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(event.loaded); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return finish();
+      let message;
+      try { message = JSON.parse(xhr.responseText)?.error; } catch { /* The server can return a plain error page. */ }
+      const error = new Error(`Upload stopped (${xhr.status}): ${message || xhr.statusText || "Request failed"}`);
+      error.retryable = xhr.status === 409 || xhr.status === 429 || xhr.status >= 500;
+      finish(error);
+    };
+    xhr.onerror = () => finish(new TypeError("Network request failed"));
+    xhr.ontimeout = () => finish(new DOMException("Upload request timed out", "TimeoutError"));
+    xhr.onabort = () => finish(new DOMException("Upload cancelled", "AbortError"));
+    signal.addEventListener("abort", cancel, { once: true });
+    if (signal.aborted) cancel();
+    else xhr.send(bytes);
+  });
+}
+
 async function fileFingerprint(file) {
   // shortcut: file edges identify a resume candidate; verify every part if files with matching edges cause trouble.
   const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
@@ -30,6 +61,8 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const notified = useRef(null);
   readyCallback.current = onReady;
   const [progress, setProgress] = useState(0);
+  const [transferredBytes, setTransferredBytes] = useState(0);
+  const [speed, setSpeed] = useState(0);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [jobId, setJobId] = useState(null);
@@ -65,11 +98,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const upload = async (file) => {
     if (!file) return;
     setDiscardedId(null);
-    setError(""); setProgress(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
+    setError(""); setProgress(0); setTransferredBytes(0); setSpeed(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
     const abort = new AbortController();
     let cancelledByUser = false;
     controller.current = { abort: () => { cancelledByUser = true; abort.abort(); } };
     let id;
+    let progressTimer;
     try {
       const target = await ensureSaved();
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
@@ -85,7 +119,21 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       const partCount = Math.ceil(file.size / created.partSize);
       let completedBytes = 0;
       for (const part of completedParts) completedBytes += Math.min(created.partSize, file.size - (part - 1) * created.partSize);
-      setProgress(Math.round(completedBytes / file.size * 100));
+      const stagedBytes = new Map();
+      const activeBytes = new Map();
+      let previousBytes = completedBytes;
+      let previousTime = performance.now();
+      const updateProgress = () => {
+        const sent = Math.min(file.size, completedBytes + [...stagedBytes.values(), ...activeBytes.values()].reduce((sum, value) => sum + value, 0));
+        const now = performance.now();
+        setTransferredBytes(sent);
+        setProgress(Math.min(99, Math.floor(sent / file.size * 100)));
+        setSpeed(Math.max(0, (sent - previousBytes) / (now - previousTime) * 1000 / 1048576));
+        previousBytes = sent;
+        previousTime = now;
+      };
+      updateProgress();
+      progressTimer = window.setInterval(updateProgress, 500);
       let nextPart = 1;
       let firstFailure;
       const sendPart = async (part) => {
@@ -94,23 +142,17 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         const partLength = Math.min(created.partSize, file.size - offset);
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
+            stagedBytes.delete(part);
             for (let piece = 0; piece < Math.ceil(partLength / created.chunkSize); piece++) {
               if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
               const bytes = file.slice(offset + piece * created.chunkSize, Math.min(offset + (piece + 1) * created.chunkSize, file.size));
-              const response = await fetch(`/api/admin/uploads/${id}/parts/${part}/${piece}`, {
-                method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: bytes,
-                signal: AbortSignal.any([abort.signal, AbortSignal.timeout(90_000)]),
-              });
-              if (!response.ok) {
-                const message = (await response.json().catch(() => null))?.error || response.statusText || "Request failed";
-                const failure = new Error(`Upload stopped at part ${part} (${response.status}): ${message}`);
-                failure.status = response.status;
-                failure.retryable = response.status === 409 || response.status === 429 || response.status >= 500;
-                throw failure;
-              }
+              const key = `${part}:${piece}`;
+              try { await sendSlice(`/api/admin/uploads/${id}/parts/${part}/${piece}`, bytes, abort.signal, (loaded) => activeBytes.set(key, loaded)); }
+              finally { activeBytes.delete(key); }
+              stagedBytes.set(part, (stagedBytes.get(part) || 0) + bytes.size);
             }
+            stagedBytes.delete(part);
             completedBytes += partLength;
-            setProgress(Math.round(completedBytes / file.size * 100));
             break;
           } catch (cause) {
             if (abort.signal.aborted || attempt === 2 || (!(cause instanceof TypeError) && cause.name !== "TimeoutError" && !cause.retryable)) throw cause;
@@ -128,6 +170,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       await Promise.allSettled(Array.from({ length: Math.min(8, partCount) }, worker));
       if (firstFailure) throw firstFailure;
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
+      window.clearInterval(progressTimer);
+      progressTimer = null;
+      setTransferredBytes(file.size);
+      setProgress(100);
+      setSpeed(0);
+      setStatus("Processing");
       setFinalizeId(id);
       let completed;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -149,7 +197,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         } catch { setError("Upload stopped, but storage cleanup failed. Use Retry cleanup to try again."); }
       } else setError(`${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`);
       setStatus("");
-    } finally { controller.current = null; if (input.current) input.current.value = ""; }
+    } finally { window.clearInterval(progressTimer); controller.current = null; if (input.current) input.current.value = ""; }
   };
 
   const discard = async () => {
@@ -179,7 +227,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       </div>
       {!status && !fileName && latestJob?.status === "uploading" && latestJob.id !== discardedId && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
       {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
-      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{Math.round(fileSize * progress / 100 / 1048576)} of {Math.round(fileSize / 1048576)} MB</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
+      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1048576).toFixed(1)} of {(fileSize / 1048576).toFixed(1)} MB sent · {speed.toFixed(1)} MB/s</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
       {status === "Cancelling" && <p className="admin-upload-note" role="status">Clearing temporary storage...</p>}
       {status === "Processing" && <p className="admin-upload-note" role="status">Finalizing upload...</p>}
       {status === "Ready" && <p className="admin-upload-note" role="status">Upload complete.</p>}
