@@ -148,8 +148,9 @@ export default function AdminPage() {
           <div className="admin-create-actions"><button type="button" onClick={() => setCreateOpen(false)}>Cancel</button><button type="submit" disabled={creating}>{creating ? "Creating..." : "Create user"}</button></div>
         </form>
       </dialog>
-      <div className="admin-layout">
+      <div className="admin-layout admin-accounts-layout">
         <section className="admin-users" aria-label="User accounts">
+          <div className="admin-panel-heading"><div><span>ACCOUNTS</span><h2>All users</h2></div><b>{users.length}</b></div>
           <label className="admin-search">
             <span className="sr-only">Search users</span>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users" />
@@ -166,10 +167,10 @@ export default function AdminPage() {
             </div>
           ) : <p className="admin-message">No matching users.</p>}
         </section>
-        <section className="admin-details" aria-label="Selected account">
+        <section className="admin-details admin-account-detail" aria-label="Selected account">
           {selected ? <>
             <div className="admin-details-head">
-              <div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div>
+              <div className="admin-account-identity"><span className="admin-user-avatar" aria-hidden="true">{(selected.displayName || selected.email).charAt(0).toUpperCase()}</span><div><span>ACCOUNT</span><h2>{selected.displayName || selected.email}</h2><p>{selected.email}</p></div></div>
               <div className="admin-account-actions">{!editing && <button onClick={() => { setName(selected.displayName || ""); setEditing(true); }}>Edit name</button>}{selected.id !== session.id && <><button onClick={() => { setResetOpen((open) => !open); setShowResetPassword(false); setPasswordNotice(""); }}>Reset password</button><button onClick={deleteUser}>Delete user</button></>}</div>
             </div>
             {editing && <form className="admin-name-form" onSubmit={saveName}>

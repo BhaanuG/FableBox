@@ -127,11 +127,12 @@ export default function AdminContentEditor() {
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
     <div className="admin-layout admin-cms-layout">
       <section className="admin-users" aria-label="Content catalog">
+        <div className="admin-panel-heading"><div><span>CATALOG</span><h2>Your titles</h2></div><b>{items.length}</b></div>
         <label className="admin-search"><span className="sr-only">Search titles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-user-list admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <button type="button" key={item.id} className={selectedId === item.id ? "active" : ""} onClick={() => choose(item)}><span className="admin-cms-thumb">{item.image ? <img src={item.image} alt="" /> : "No image"}</span><span><b>{item.title}{featuredId === item.id ? " · Home feature" : ""}</b><small>{item.type} · {item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</small></span></button>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
       </section>
-      <section className="admin-details" aria-label="Content editor">
+      <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <div className="admin-details-head"><div><span>CONTENT EDITOR</span><h2>{selected ? `Edit ${form.type.toLowerCase()}` : `Add ${form.type.toLowerCase()}`}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Create a series, then add its seasons and episodes" : "Create a movie with one video"}</p></div></div>
         <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p><p>{form.description || "Description"}</p></div></div>
         <form className="admin-cms-form" onSubmit={save}>
