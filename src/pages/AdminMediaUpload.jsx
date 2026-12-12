@@ -36,7 +36,8 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const [fileName, setFileName] = useState("");
   const [fileSize, setFileSize] = useState(0);
   const [finalizeId, setFinalizeId] = useState(null);
-  const busy = disabled || status === "Uploading" || status === "Preparing";
+  const [discardedId, setDiscardedId] = useState(null);
+  const busy = disabled || status === "Uploading" || status === "Preparing" || status === "Cancelling";
   const stored = kind === "poster" ? title?.image?.startsWith("/api/media/posters/") :
     (episode ? episode.videoSrc : title?.videoSrc)?.startsWith("bingeo:video:");
   const label = kind === "poster" ? "Cover artwork" : episode ? `Season ${episode.season}, episode ${episode.number}` : "Movie file";
@@ -63,6 +64,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
 
   const upload = async (file) => {
     if (!file) return;
+    setDiscardedId(null);
     setError(""); setProgress(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
     const abort = new AbortController();
     let cancelledByUser = false;
@@ -70,6 +72,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     let id;
     try {
       const target = await ensureSaved();
+      if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
       targetId.current = target.id;
       setStatus("Uploading");
       const mime = file.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()] || "");
@@ -136,10 +139,26 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
-      setStatus(""); setFileName("");
-      setError(cancelledByUser ? "Upload cancelled." : `${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`);
-      if (id && cancelledByUser) request(`/api/admin/uploads/${id}`, "DELETE").catch(() => {});
+      setFileName("");
+      if (cancelledByUser) {
+        setStatus("Cancelling");
+        try {
+          if (id) await request(`/api/admin/uploads/${id}`, "DELETE");
+          setDiscardedId(id); setError("Upload cancelled. Temporary storage cleared.");
+        } catch { setError("Upload stopped, but storage cleanup failed. Use Retry cleanup to try again."); }
+      } else setError(`${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`);
+      setStatus("");
     } finally { controller.current = null; if (input.current) input.current.value = ""; }
+  };
+
+  const discard = async () => {
+    if (!latestJob?.id) return;
+    setStatus("Cancelling"); setError("");
+    try {
+      await request(`/api/admin/uploads/${latestJob.id}`, "DELETE");
+      setDiscardedId(latestJob.id); setError("Incomplete upload discarded. Temporary storage cleared.");
+    } catch (cause) { setError(cause.message); }
+    finally { setStatus(""); }
   };
 
   return <section className={`admin-media-upload${status === "Uploading" ? " is-uploading" : ""}`}
@@ -152,13 +171,15 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       <div className="admin-upload-title"><h4>{label}</h4>{stored && <span className="admin-upload-stored"><Check size={14} /> Stored</span>}</div>
       <p>{kind === "poster" ? "JPG, PNG or WebP. Up to 20 MB." : "MP4. Up to 20 GB. The original file is kept."}</p>
       <div className="admin-upload-actions">
-        <button type="button" className="admin-file-picker" disabled={busy} onClick={() => input.current?.click()}>{latestJob?.status === "uploading" ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
+        <button type="button" className="admin-file-picker" disabled={busy} onClick={() => input.current?.click()}>{latestJob?.status === "uploading" && latestJob.id !== discardedId ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
         {fileName && <span className="admin-file-name" title={fileName}>{fileName}</span>}
         {!status && finalizeId && <button type="button" className="admin-upload-quiet" onClick={() => finishUpload(finalizeId)}>Finish upload</button>}
+        {!busy && ["uploading", "deleting"].includes(latestJob?.status) && latestJob.id !== discardedId && <button type="button" className="admin-upload-quiet" onClick={discard}>{latestJob.status === "deleting" ? "Retry cleanup" : "Discard upload"}</button>}
       </div>
-      {!status && !fileName && latestJob?.status === "uploading" && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
+      {!status && !fileName && latestJob?.status === "uploading" && latestJob.id !== discardedId && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
       {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
       {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{Math.round(fileSize * progress / 100 / 1048576)} of {Math.round(fileSize / 1048576)} MB</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
+      {status === "Cancelling" && <p className="admin-upload-note" role="status">Clearing temporary storage...</p>}
       {status === "Processing" && <p className="admin-upload-note" role="status">Finalizing upload...</p>}
       {status === "Ready" && <p className="admin-upload-note" role="status">Upload complete.</p>}
       {error && <p className="admin-upload-error" role="alert">{error}</p>}

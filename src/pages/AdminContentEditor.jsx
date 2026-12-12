@@ -40,7 +40,10 @@ export default function AdminContentEditor() {
     setForm(next || newTitle());
     setSeason(Math.min(...(next?.episodes?.length ? next.episodes.map((episode) => episode.season) : [1])));
   };
-  useEffect(() => { load().catch((reason) => setError(reason.message)).finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    load().catch((reason) => setError(reason.message)).finally(() => setLoading(false));
+    fetch("/api/admin/uploads/cleanup", { method: "POST" }).catch(() => {});
+  }, []);
   useEffect(() => {
     let active = true;
     const update = async () => {
@@ -91,7 +94,11 @@ export default function AdminContentEditor() {
     setBusy(true); setError("");
     try {
       const data = await request(selected ? `/api/admin/content/${selected.id}` : "/api/admin/content", selected ? "PUT" : "POST", form);
-      await load(data.title.id); setSeason(season); if (!selected) setEditorTab("Media"); await refreshCatalog(); setNotice(`${data.title.title} saved.`);
+      setItems((current) => current.some((item) => item.id === data.title.id)
+        ? current.map((item) => item.id === data.title.id ? data.title : item) : [...current, data.title]);
+      setSelectedId(data.title.id); setForm(data.title);
+      if (!selected) setEditorTab("Media");
+      refreshCatalog(); setNotice(`${data.title.title} saved.`);
       return data.title;
     } catch (reason) { setError(reason.message); throw reason; }
     finally { setBusy(false); }
@@ -100,14 +107,21 @@ export default function AdminContentEditor() {
   const remove = async () => {
     if (!selected || !window.confirm(`Delete ${selected.title}? This removes it from the viewer catalog.`)) return;
     setBusy(true); setError("");
-    try { await request(`/api/admin/content/${selected.id}`, "DELETE"); await load(); await refreshCatalog(); setNotice("Title deleted."); }
+    try {
+      await request(`/api/admin/content/${selected.id}`, "DELETE");
+      const remaining = items.filter((item) => item.id !== selected.id);
+      setItems(remaining); setSelectedId(remaining[0]?.id ?? null); setForm(remaining[0] || newTitle());
+      setSeason(Math.min(...(remaining[0]?.episodes?.length ? remaining[0].episodes.map((episode) => episode.season) : [1])));
+      if (featuredId === selected.id) setFeaturedId(null);
+      setEditorTab("Details"); refreshCatalog(); setNotice("Title deleted.");
+    }
     catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   };
   const feature = async () => {
     if (!selected?.published || !isReady(selected)) return;
     setBusy(true); setError("");
-    try { const data = await request("/api/admin/featured", "PUT", { id: selected.id }); setFeaturedId(data.featuredId); await refreshCatalog(); setNotice(`${selected.title} is now the Home feature.`); }
+    try { const data = await request("/api/admin/featured", "PUT", { id: selected.id }); setFeaturedId(data.featuredId); refreshCatalog(); setNotice(`${selected.title} is now the Home feature.`); }
     catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   };
@@ -149,9 +163,9 @@ export default function AdminContentEditor() {
           <div className="admin-editor-block-head"><h3 id="admin-files-label">Files</h3><p>Published titles appear on Home when their artwork and video are ready.</p></div>
           <div className="admin-media-grid">
           <AdminMediaUpload key="poster" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
-            onReady={async (id) => { await load(id); await refreshCatalog(); }} />
+            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />
           {form.type === "Movie" && <AdminMediaUpload key="movie-video" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
-            onReady={async (id) => { await load(id); await refreshCatalog(); }} />}
+            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />}
           </div>
           {form.type === "Series" && <section className="admin-episodes" aria-labelledby="admin-episodes-title">
             <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add an episode, then choose its video file.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
@@ -163,7 +177,7 @@ export default function AdminContentEditor() {
                 <label>Episode number<input type="number" value={episode.number} readOnly /></label>
                 <label className="admin-episode-wide">Episode title<input required maxLength={100} value={episode.title} onChange={(event) => updateEpisode(index, "title", event.target.value)} /></label>
                 <div className="admin-episode-wide"><AdminMediaUpload key={`${episode.season}-${episode.number}`} title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
-                  onReady={async (id) => { await load(id); await refreshCatalog(); }} /></div>
+                  onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} /></div>
               </div><button className="admin-episode-remove" type="button" onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
             </fieldset>) : <p className="admin-message">Start with season 1.</p>}
             {seasons.length > 0 && <button className="admin-add-episode" type="button" onClick={() => addEpisode()}>Add episode to season {season}</button>}

@@ -288,7 +288,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           const previous = await content.findOne({ id });
           const result = await content.deleteOne({ id });
           if (!result.deletedCount) return send(res, 404, { error: "Title not found" });
-          await deleteMedia(database, mediaReferences(previous));
+          await deleteMedia(database, mediaReferences(previous), id);
           await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
           return send(res, 200, { ok: true });
         }

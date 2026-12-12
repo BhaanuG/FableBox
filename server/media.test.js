@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { handleMedia } from "./media.js";
+import { deleteMedia, handleMedia } from "./media.js";
 import { chunkSize } from "./storage.js";
 
 function uploadHarness(kind) {
@@ -10,10 +10,13 @@ function uploadHarness(kind) {
   const parts = new Map();
   const title = { id: 1, type: "Movie", image: "", videoSrc: "", episodes: [] };
   const uploads = {
-    find: () => ({ limit: () => ({ toArray: async () => [] }) }),
+    find: (query = {}) => ({ limit: () => ({ toArray: async () => [...records.values()].filter((record) => query.status === record.status || query.contentId === record.contentId) }), toArray: async () => [...records.values()].filter((record) => query.status === record.status || query.contentId === record.contentId) }),
     insertOne: async (record) => { records.set(record._id, record); },
     findOne: async (query) => [...records.values()].find((record) => Object.entries(query).every(([key, value]) => JSON.stringify(record[key]) === JSON.stringify(value))) || null,
+    findOneAndUpdate: async (query, update) => { const record = records.get(query._id); if (!record || record.status !== query.status) return null; const before = { ...record }; Object.assign(record, update.$set); return before; },
     updateOne: async (query, update) => { Object.assign(records.get(query._id), update.$set); },
+    updateMany: async (query, update) => { for (const record of records.values()) if (query.$or?.some((part) => part.contentId === record.contentId || part._id?.$in?.includes(record._id)) && query.status.$in.includes(record.status)) Object.assign(record, update.$set); },
+    deleteOne: async (query) => { if (records.get(query._id)?.status === query.status) records.delete(query._id); },
   };
   const getStorage = () => ({ send: async (command) => {
     const { Key, Body, PartNumber } = command.input;
@@ -23,6 +26,8 @@ function uploadHarness(kind) {
       case "GetObjectCommand": return { ContentLength: objects.get(Key)?.length, Body: Readable.from([objects.get(Key)]) };
       case "UploadPartCommand": parts.set(PartNumber, Buffer.from(Body)); return { ETag: `part-${PartNumber}` };
       case "DeleteObjectCommand": objects.delete(Key); return {};
+      case "AbortMultipartUploadCommand": parts.clear(); return {};
+      case "ListObjectsV2Command": return { Contents: [...objects.keys()].filter((key) => key.startsWith(command.input.Prefix)).map((key) => ({ Key: key })) };
       case "ListPartsCommand": return { Parts: [...parts].sort(([a], [b]) => a - b).map(([number, bytes]) => ({ PartNumber: number, Size: bytes.length, ETag: `part-${number}` })) };
       case "CompleteMultipartUploadCommand": objects.set(Key, Buffer.concat([...parts].sort(([a], [b]) => a - b).map(([, bytes]) => bytes))); return {};
       case "HeadObjectCommand": return { ContentLength: objects.get(Key)?.length };
@@ -40,7 +45,7 @@ function uploadHarness(kind) {
     assert.ok(response.status >= 200 && response.status < 300, JSON.stringify(response));
     return response.data;
   };
-  return { call, kind, objects, title };
+  return { call, kind, objects, parts, records, title, uploads, getStorage };
 }
 
 for (const [kind, size, mime] of [["poster", 1024, "image/png"], ["video", chunkSize + 7, "video/mp4"]]) {
@@ -71,3 +76,50 @@ for (const [kind, size, mime] of [["poster", 1024, "image/png"], ["video", chunk
     assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : `bingeo:video:${started.id}`);
   });
 }
+
+test("cancel clears temporary bytes and aborts the multipart upload", async () => {
+  const { call, objects, parts, records } = uploadHarness("video");
+  const started = await call("/admin/uploads", "POST", { kind: "video", contentId: 1, size: chunkSize + 1, mime: "video/mp4", fingerprint: "b".repeat(64) });
+  await call(`/admin/uploads/${started.id}/parts/1/0`, "PUT", Buffer.alloc(started.chunkSize));
+  assert.equal(objects.size, 1);
+  await call(`/admin/uploads/${started.id}`, "DELETE");
+  assert.equal(objects.size, 0);
+  assert.equal(parts.size, 0);
+  assert.equal(records.size, 0);
+});
+
+test("a failed cleanup can be retried", async () => {
+  const { call, records } = uploadHarness("video");
+  const started = await call("/admin/uploads", "POST", { kind: "video", contentId: 1, size: 1, mime: "video/mp4", fingerprint: "d".repeat(64) });
+  records.get(started.id).status = "deleting";
+  await call(`/admin/uploads/${started.id}`, "DELETE");
+  assert.equal(records.size, 0);
+});
+
+test("deleting a title clears completed and unfinished media", async () => {
+  const { call, objects, records, uploads, getStorage } = uploadHarness("video");
+  const started = await call("/admin/uploads", "POST", { kind: "video", contentId: 1, size: chunkSize + 1, mime: "video/mp4", fingerprint: "c".repeat(64) });
+  await call(`/admin/uploads/${started.id}/parts/1/0`, "PUT", Buffer.alloc(started.chunkSize));
+  records.set("ready-poster", { _id: "ready-poster", kind: "poster", contentId: 1, key: "posters/ready-poster.png", status: "ready", completedAt: new Date() });
+  objects.set("posters/ready-poster.png", Buffer.alloc(7));
+  await deleteMedia({ collection: () => uploads }, [], 1, getStorage);
+  assert.equal(objects.size, 0);
+  assert.equal(records.size, 0);
+});
+
+test("cleanup keeps an old upload whose parts are still changing", async () => {
+  const record = { _id: "123e4567-e89b-42d3-a456-426614174000", status: "uploading", createdAt: new Date(0), key: "sources/test", multipartId: "test" };
+  let marked = false;
+  const uploads = {
+    find: (query) => ({ limit: () => ({ toArray: async () => query.status === "uploading" ? [record] : [] }) }),
+    updateMany: async () => { marked = true; },
+  };
+  let status;
+  await handleMedia({ url: "/admin/uploads/cleanup", method: "POST" }, {}, {
+    database: { collection: () => uploads }, user: { role: "admin" }, session: {}, content: {},
+    path: "/admin/uploads/cleanup", method: "POST", getStorage: () => ({ send: async () => ({ Parts: [{ PartNumber: 1, LastModified: new Date() }] }) }),
+    send: (_, code) => { status = code; },
+  });
+  assert.equal(status, 200);
+  assert.equal(marked, false);
+});

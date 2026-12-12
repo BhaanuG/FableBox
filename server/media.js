@@ -46,13 +46,16 @@ async function clearTemporary(id, getStorage = storage) {
 }
 
 async function discardUpload(upload, uploads, getStorage = storage) {
-  try { await getStorage().send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId })); }
-  catch (error) {
-    if (error.name !== "NoSuchUpload" && error.$metadata?.httpStatusCode !== 404) throw error;
-    await getStorage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
+  const client = getStorage();
+  if (!upload.completedAt) {
+    try { await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId })); }
+    catch (error) { if (error.name !== "NoSuchUpload" && error.$metadata?.httpStatusCode !== 404) throw error; }
   }
-  await clearTemporary(upload._id, getStorage);
-  await uploads.deleteOne({ _id: upload._id, status: "uploading" });
+  await Promise.all([
+    client.send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key })),
+    ...(!upload.completedAt ? [clearTemporary(upload._id, getStorage)] : []),
+  ]);
+  await uploads.deleteOne({ _id: upload._id, status: "deleting" });
 }
 
 async function listUploadParts(upload, client) {
@@ -83,16 +86,18 @@ export function isPosterPath(value) { return typeof value === "string" && value.
 export const catalogReady = (item) => Boolean(isPosterPath(item?.image) && (item.type === "Movie"
   ? isMediaRef(item.videoSrc) : item.type === "Series" && (item.episodes || []).some((episode) => isMediaRef(episode.videoSrc))));
 
-export async function deleteMedia(database, references) {
+export async function deleteMedia(database, references, contentId, getStorage = storage) {
   const ids = [...references].map((reference) => isMediaRef(reference) ? reference.slice(13) : isPosterPath(reference) ? reference.slice(19) : null).filter(Boolean);
-  if (!ids.length) return;
+  if (!ids.length && !contentId) return;
   const uploads = database.collection("uploads");
-  await uploads.updateMany({ _id: { $in: ids }, status: { $in: ["ready", "uploading"] } }, { $set: { status: "deleting" } });
-  for (const upload of await uploads.find({ _id: { $in: ids }, status: "deleting" }).toArray()) {
-    try {
-      await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
-      await uploads.deleteOne({ _id: upload._id, status: "deleting" });
-    } catch (error) { console.error("Media deletion failed", upload._id, error.name); }
+  const selector = contentId ? { $or: [{ _id: { $in: ids } }, { contentId }] } : { _id: { $in: ids } };
+  await uploads.updateMany({ ...selector, status: { $in: ["ready", "uploading"] } }, { $set: { status: "deleting" } });
+  const pending = await uploads.find({ ...selector, status: "deleting" }).toArray();
+  for (let index = 0; index < pending.length; index += 4) {
+    await Promise.all(pending.slice(index, index + 4).map(async (upload) => {
+      try { await discardUpload(upload, uploads, getStorage); }
+      catch (error) { console.error("Media deletion failed", upload._id, error.name); }
+    }));
   }
 }
 
@@ -112,9 +117,26 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const jobs = await uploads.find({ contentId }).sort({ createdAt: -1 }).limit(30).toArray();
     return send(res, 200, { uploads: jobs.map(({ _id, kind, episode, status, error, createdAt }) => ({ id: _id, kind, episode, status, error, createdAt })) });
   }
+  if (path === "/admin/uploads/cleanup" && method === "POST") {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const stale = await uploads.find({ status: "uploading", createdAt: { $lt: cutoff } }).limit(5).toArray();
+    const abandoned = [];
+    for (const upload of stale) {
+      try {
+        const parts = await listUploadParts(upload, getStorage());
+        if (parts.some((part) => part.LastModified && new Date(part.LastModified) > cutoff)) continue;
+      } catch (error) { if (error.name !== "NoSuchUpload" && error.$metadata?.httpStatusCode !== 404) throw error; }
+      abandoned.push(upload._id);
+    }
+    if (abandoned.length) await uploads.updateMany({ _id: { $in: abandoned }, status: "uploading" }, { $set: { status: "deleting" } });
+    const pending = await uploads.find({ status: "deleting" }).limit(5).toArray();
+    await Promise.all(pending.map(async (upload) => {
+      try { await discardUpload(upload, uploads, getStorage); }
+      catch (error) { console.error("Upload cleanup failed", upload._id, error.name); }
+    }));
+    return send(res, 200, { checked: pending.length });
+  }
   if (path === "/admin/uploads" && method === "POST") {
-    const stale = await uploads.find({ status: "uploading", createdAt: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } }).limit(3).toArray();
-    for (const old of stale) try { await discardUpload(old, uploads, getStorage); } catch (error) { console.error("Stale upload cleanup failed", old._id, error.name); }
     const body = await readBody(req);
     const { kind, contentId, size, mime, fingerprint } = body || {};
     if (!Number.isSafeInteger(contentId) || contentId < 1 || !Number.isSafeInteger(size) || size < 1 ||
@@ -180,7 +202,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
   }
   const cancelMatch = path.match(/^\/admin\/uploads\/([0-9a-f-]{36})$/i);
   if (cancelMatch && method === "DELETE" && mediaId.test(cancelMatch[1])) {
-    const upload = await uploads.findOne({ _id: cancelMatch[1], status: "uploading" });
+    const upload = await uploads.findOneAndUpdate({ _id: cancelMatch[1], status: "uploading" }, { $set: { status: "deleting" } }, { returnDocument: "before" })
+      || await uploads.findOne({ _id: cancelMatch[1], status: "deleting" });
     if (!upload) return send(res, 404, { error: "Upload not found" });
     await discardUpload(upload, uploads, getStorage);
     return send(res, 200, { ok: true });
