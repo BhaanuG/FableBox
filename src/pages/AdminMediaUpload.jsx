@@ -53,6 +53,12 @@ async function fileFingerprint(file) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function formatDuration(seconds) {
+  if (seconds >= 3600) return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m`;
+  if (seconds >= 60) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  return `${seconds}s`;
+}
+
 export default function AdminMediaUpload({ title, ensureSaved, kind, episode, latestJob, disabled, onReady }) {
   const input = useRef(null);
   const controller = useRef(null);
@@ -63,6 +69,8 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const [progress, setProgress] = useState(0);
   const [transferredBytes, setTransferredBytes] = useState(0);
   const [speed, setSpeed] = useState(0);
+  const [remainingSeconds, setRemainingSeconds] = useState(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [jobId, setJobId] = useState(null);
@@ -98,7 +106,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const upload = async (file) => {
     if (!file) return;
     setDiscardedId(null);
-    setError(""); setProgress(0); setTransferredBytes(0); setSpeed(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
+    setError(""); setProgress(0); setTransferredBytes(0); setSpeed(0); setRemainingSeconds(null); setElapsedSeconds(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
     const abort = new AbortController();
     let cancelledByUser = false;
     controller.current = { abort: () => { cancelledByUser = true; abort.abort(); } };
@@ -121,16 +129,19 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       for (const part of completedParts) completedBytes += Math.min(created.partSize, file.size - (part - 1) * created.partSize);
       const stagedBytes = new Map();
       const activeBytes = new Map();
-      let previousBytes = completedBytes;
-      let previousTime = performance.now();
+      const samples = [{ time: performance.now(), bytes: completedBytes }];
+      const startedAt = samples[0].time;
       const updateProgress = () => {
         const sent = Math.min(file.size, completedBytes + [...stagedBytes.values(), ...activeBytes.values()].reduce((sum, value) => sum + value, 0));
         const now = performance.now();
+        samples.push({ time: now, bytes: sent });
+        while (samples.length > 2 && now - samples[0].time > 10_000) samples.shift();
+        const rate = Math.max(0, (sent - samples[0].bytes) / Math.max(1, now - samples[0].time) * 1000 / 1_000_000);
         setTransferredBytes(sent);
         setProgress(Math.min(99, Math.floor(sent / file.size * 100)));
-        setSpeed(Math.max(0, (sent - previousBytes) / (now - previousTime) * 1000 / 1_000_000));
-        previousBytes = sent;
-        previousTime = now;
+        setSpeed(rate);
+        setRemainingSeconds(rate > 0 ? Math.ceil((file.size - sent) / 1_000_000 / rate) : null);
+        setElapsedSeconds(Math.floor((now - startedAt) / 1000));
       };
       updateProgress();
       progressTimer = window.setInterval(updateProgress, 500);
@@ -175,6 +186,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       setTransferredBytes(file.size);
       setProgress(100);
       setSpeed(0);
+      setRemainingSeconds(0);
       setStatus("Processing");
       setFinalizeId(id);
       let completed;
@@ -227,7 +239,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       </div>
       {!status && !fileName && latestJob?.status === "uploading" && latestJob.id !== discardedId && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
       {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
-      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1_000_000).toFixed(1)} of {(fileSize / 1_000_000).toFixed(1)} MB sent · {speed.toFixed(1)} MB/s</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
+      {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1_000_000).toFixed(1)} of {(fileSize / 1_000_000).toFixed(1)} MB sent · {speed > 0 && speed < 0.01 ? `${(speed * 1000).toFixed(1)} KB/s` : `${speed.toFixed(2)} MB/s`} · {formatDuration(elapsedSeconds)} elapsed · {remainingSeconds === null ? "Estimating time left" : `${formatDuration(remainingSeconds)} left`}</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
       {status === "Cancelling" && <p className="admin-upload-note" role="status">Clearing temporary storage...</p>}
       {status === "Processing" && <p className="admin-upload-note" role="status">Finalizing upload...</p>}
       {status === "Ready" && <p className="admin-upload-note" role="status">Upload complete.</p>}
