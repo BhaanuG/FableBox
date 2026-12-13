@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Check from "lucide-react/icons/check";
 import Film from "lucide-react/icons/film";
 import ImageUp from "lucide-react/icons/image-up";
+import { uploadHandle } from "../utils/uploadHandle";
 
 async function request(path, method, body) {
   const response = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -65,6 +66,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const targetId = useRef(null);
   const readyCallback = useRef(onReady);
   const notified = useRef(null);
+  const restoreAttempted = useRef(null);
   readyCallback.current = onReady;
   const [progress, setProgress] = useState(0);
   const [transferredBytes, setTransferredBytes] = useState(0);
@@ -78,10 +80,34 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const [fileSize, setFileSize] = useState(0);
   const [finalizeId, setFinalizeId] = useState(null);
   const [discardedId, setDiscardedId] = useState(null);
+  const [savedHandle, setSavedHandle] = useState(null);
   const busy = disabled || status === "Uploading" || status === "Preparing" || status === "Cancelling";
   const stored = kind === "poster" ? title?.image?.startsWith("/api/media/posters/") :
     (episode ? episode.videoSrc : title?.videoSrc)?.startsWith("bingeo:video:");
   const label = kind === "poster" ? "Cover artwork" : episode ? `Season ${episode.season}, episode ${episode.number}` : "Movie file";
+  const handleKey = (id) => `${id}:${kind}:${episode ? `${episode.season}:${episode.number}` : "title"}`;
+  useEffect(() => {
+    if (!title?.id || latestJob?.status !== "uploading" || status) return;
+    const key = `${handleKey(title.id)}:${latestJob.id}`;
+    if (restoreAttempted.current === key) return;
+    restoreAttempted.current = key;
+    let active = true;
+    uploadHandle(handleKey(title.id)).then(async (saved) => {
+      if (!active || !saved) return;
+      if (await saved.handle.queryPermission({ mode: "read" }) === "granted") {
+        const file = await saved.handle.getFile();
+        if (file.size !== saved.size || file.lastModified !== saved.lastModified) throw new Error("The selected file changed. Choose the same file to resume.");
+        if (active) upload(file, saved.handle);
+      } else if (active) setSavedHandle(saved);
+    }).catch((cause) => { if (active) setError(cause.message); });
+    return () => { active = false; };
+  }, [title?.id, latestJob?.id, latestJob?.status, kind, episode?.season, episode?.number, status]);
+  useEffect(() => {
+    if (status !== "Uploading") return;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [status]);
   useEffect(() => {
     if (!latestJob || (jobId && latestJob.id !== jobId)) return;
     if (["queued", "processing"].includes(latestJob.status)) setStatus("Processing");
@@ -89,6 +115,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     if (latestJob.status === "ready" && notified.current !== latestJob.id) {
       notified.current = latestJob.id;
       setStatus("Ready");
+      if (title?.id) uploadHandle(handleKey(title.id), null).catch(() => {});
       Promise.resolve(readyCallback.current(title?.id)).catch(() => setError("Could not refresh the title."));
     }
   }, [latestJob?.id, latestJob?.status, jobId]);
@@ -99,11 +126,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       const completed = await request(`/api/admin/uploads/${id}/complete`, "POST");
       if (completed.status !== "ready") throw new Error("Upload is not ready.");
       setFinalizeId(null); setStatus("Ready"); notified.current = id;
+      if (targetId.current || title?.id) await uploadHandle(handleKey(targetId.current || title.id), null).catch(() => {});
       await onReady(targetId.current || title?.id);
     } catch (cause) { setStatus(""); setError(cause.message); }
   };
 
-  const upload = async (file) => {
+  const upload = async (file, handle) => {
     if (!file) return;
     setDiscardedId(null);
     setError(""); setProgress(0); setTransferredBytes(0); setSpeed(0); setRemainingSeconds(null); setElapsedSeconds(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
@@ -116,6 +144,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       const target = await ensureSaved();
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
       targetId.current = target.id;
+      if (handle) await uploadHandle(handleKey(target.id), { handle, size: file.size, lastModified: file.lastModified }).catch(() => {});
       setStatus("Uploading");
       const mime = file.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()] || "");
       const created = await request("/api/admin/uploads", "POST", {
@@ -123,6 +152,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         ...(episode ? { episode: { season: episode.season, number: episode.number } } : {}),
       });
       id = created.id;
+      restoreAttempted.current = `${handleKey(target.id)}:${id}`;
       const completedParts = new Set(created.completedParts || []);
       const partCount = Math.ceil(file.size / created.partSize);
       let completedBytes = 0;
@@ -197,7 +227,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           await new Promise((resolve) => window.setTimeout(resolve, 500 * 2 ** attempt));
         }
       }
-      if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
+      if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); await uploadHandle(handleKey(target.id), null).catch(() => {}); setSavedHandle(null); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setFileName("");
@@ -205,6 +235,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         setStatus("Cancelling");
         try {
           if (id) await request(`/api/admin/uploads/${id}`, "DELETE");
+          if (targetId.current) await uploadHandle(handleKey(targetId.current), null).catch(() => {});
           setDiscardedId(id); setError("Upload cancelled. Temporary storage cleared.");
         } catch { setError("Upload stopped, but storage cleanup failed. Use Retry cleanup to try again."); }
       } else setError(`${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`);
@@ -217,9 +248,29 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     setStatus("Cancelling"); setError("");
     try {
       await request(`/api/admin/uploads/${latestJob.id}`, "DELETE");
+      if (title?.id) await uploadHandle(handleKey(title.id), null).catch(() => {});
+      setSavedHandle(null);
       setDiscardedId(latestJob.id); setError("Incomplete upload discarded. Temporary storage cleared.");
     } catch (cause) { setError(cause.message); }
     finally { setStatus(""); }
+  };
+
+  const chooseFile = async () => {
+    if (!window.showOpenFilePicker) return input.current?.click();
+    try {
+      const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: kind === "poster" ? "Artwork" : "MP4 video", accept: kind === "poster" ? { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"] } : { "video/mp4": [".mp4"] } }] });
+      if (handle) upload(await handle.getFile(), handle);
+    } catch (cause) { if (cause.name !== "AbortError") setError("File picker unavailable. Drag the file here to upload."); }
+  };
+
+  const resumeSavedFile = async () => {
+    try {
+      if (await savedHandle.handle.requestPermission({ mode: "read" }) !== "granted") return;
+      const file = await savedHandle.handle.getFile();
+      if (file.size !== savedHandle.size || file.lastModified !== savedHandle.lastModified) throw new Error("The selected file changed. Choose the same file to resume.");
+      setSavedHandle(null);
+      upload(file, savedHandle.handle);
+    } catch (cause) { setSavedHandle(null); setError(cause.message || "File access expired. Choose the same file to resume."); }
   };
 
   return <section className={`admin-media-upload${status === "Uploading" ? " is-uploading" : ""}`}
@@ -232,12 +283,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       <div className="admin-upload-title"><h4>{label}</h4>{stored && <span className="admin-upload-stored"><Check size={14} /> Stored</span>}</div>
       <p>{kind === "poster" ? "JPG, PNG or WebP. Up to 20 MB." : "MP4. Up to 20 GB. The original file is kept."}</p>
       <div className="admin-upload-actions">
-        <button type="button" className="admin-file-picker" disabled={busy} onClick={() => input.current?.click()}>{latestJob?.status === "uploading" && latestJob.id !== discardedId ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
+        <button type="button" className="admin-file-picker" disabled={busy} onClick={savedHandle ? resumeSavedFile : chooseFile}>{savedHandle ? "Resume upload" : latestJob?.status === "uploading" && latestJob.id !== discardedId ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
         {fileName && <span className="admin-file-name" title={fileName}>{fileName}</span>}
         {!status && finalizeId && <button type="button" className="admin-upload-quiet" onClick={() => finishUpload(finalizeId)}>Finish upload</button>}
         {!busy && ["uploading", "deleting"].includes(latestJob?.status) && latestJob.id !== discardedId && <button type="button" className="admin-upload-quiet" onClick={discard}>{latestJob.status === "deleting" ? "Retry cleanup" : "Discard upload"}</button>}
       </div>
-      {!status && !fileName && latestJob?.status === "uploading" && latestJob.id !== discardedId && <p className="admin-upload-note">Reselect the same file to continue from the last completed part.</p>}
+      {!status && !fileName && latestJob?.status === "uploading" && latestJob.id !== discardedId && <p className="admin-upload-note">{savedHandle ? "Grant file access to continue from the last completed part." : "Choose the same file to continue from the last completed part."}</p>}
       {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
       {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1_000_000).toFixed(1)} of {(fileSize / 1_000_000).toFixed(1)} MB sent · {speed > 0 && speed < 0.01 ? `${(speed * 1000).toFixed(1)} KB/s` : `${speed.toFixed(2)} MB/s`} · {formatDuration(elapsedSeconds)} elapsed · {remainingSeconds === null ? "Estimating time left" : `${formatDuration(remainingSeconds)} left`}</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
       {status === "Cancelling" && <p className="admin-upload-note" role="status">Clearing temporary storage...</p>}

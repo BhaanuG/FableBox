@@ -15,7 +15,7 @@ export default function AdminContentEditor() {
   const [season, setSeason] = useState(1);
   const [query, setQuery] = useState("");
   const [type, setType] = useState("All");
-  const [editorTab, setEditorTab] = useState("Details");
+  const [editorTab, setEditorTab] = useState(() => sessionStorage.getItem("admin-editor-tab") || "Details");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +35,7 @@ export default function AdminContentEditor() {
     if (!response.ok) throw new Error(data.error || "Could not load content.");
     setItems(data.titles);
     setFeaturedId(data.featuredId);
-    const next = data.titles.find((item) => item.id === preferredId) || data.titles[0];
+    const next = data.titles.find((item) => item.id === (preferredId ?? Number(sessionStorage.getItem("admin-selected-title")))) || data.titles[0];
     setSelectedId(next?.id ?? null);
     setForm(next || newTitle());
     setSeason(Math.min(...(next?.episodes?.length ? next.episodes.map((episode) => episode.season) : [1])));
@@ -76,9 +76,12 @@ export default function AdminContentEditor() {
 
   const choose = (item, newType = "Movie") => {
     if (changed && !window.confirm("Discard unsaved edits?")) return;
+    if (item?.id) sessionStorage.setItem("admin-selected-title", item.id);
+    else sessionStorage.removeItem("admin-selected-title");
     setSelectedId(item?.id ?? null);
     setForm(item || newTitle(newType));
     setEditorTab("Details");
+    sessionStorage.setItem("admin-editor-tab", "Details");
     setSeason(Math.min(...(item?.episodes?.length ? item.episodes.map((episode) => episode.season) : [1])));
     setError("");
     setNotice("");
@@ -97,7 +100,8 @@ export default function AdminContentEditor() {
       setItems((current) => current.some((item) => item.id === data.title.id)
         ? current.map((item) => item.id === data.title.id ? data.title : item) : [...current, data.title]);
       setSelectedId(data.title.id); setForm(data.title);
-      if (!selected) setEditorTab("Media");
+      sessionStorage.setItem("admin-selected-title", data.title.id);
+      if (!selected) { setEditorTab("Media"); sessionStorage.setItem("admin-editor-tab", "Media"); }
       refreshCatalog(); setNotice(`${data.title.title} saved.`);
       return data.title;
     } catch (reason) { setError(reason.message); throw reason; }
@@ -111,6 +115,8 @@ export default function AdminContentEditor() {
       await request(`/api/admin/content/${selected.id}`, "DELETE");
       const remaining = items.filter((item) => item.id !== selected.id);
       setItems(remaining); setSelectedId(remaining[0]?.id ?? null); setForm(remaining[0] || newTitle());
+      if (remaining[0]) sessionStorage.setItem("admin-selected-title", remaining[0].id);
+      else sessionStorage.removeItem("admin-selected-title");
       setSeason(Math.min(...(remaining[0]?.episodes?.length ? remaining[0].episodes.map((episode) => episode.season) : [1])));
       if (featuredId === selected.id) setFeaturedId(null);
       setEditorTab("Details"); refreshCatalog(); setNotice("Title deleted.");
@@ -151,7 +157,7 @@ export default function AdminContentEditor() {
       <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <div className="admin-details-head"><div><span>{form.type.toUpperCase()} WORKSPACE</span><h2>{form.title || (selected ? `Edit ${form.type.toLowerCase()}` : `New ${form.type.toLowerCase()}`)}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Add the series details, artwork, and episodes" : "Add the movie details, artwork, and video"}</p></div><span className={`admin-title-status ${form.published && isReady(form) ? "is-live" : ""}`}>{form.published && isReady(form) ? "Live" : form.published ? "Waiting for files" : "Unpublished"}</span></div>
         <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p><p>{form.description || "Description"}</p></div></div>
-        <div className="admin-editor-tabs" role="group" aria-label="Content editor sections">{["Details", "Media", "Publish"].map((tab) => <button type="button" key={tab} aria-pressed={editorTab === tab} onClick={() => setEditorTab(tab)}>{tab}</button>)}</div>
+        <div className="admin-editor-tabs" role="group" aria-label="Content editor sections">{["Details", "Media", "Publish"].map((tab) => <button type="button" key={tab} aria-pressed={editorTab === tab} onClick={() => { setEditorTab(tab); sessionStorage.setItem("admin-editor-tab", tab); }}>{tab}</button>)}</div>
         <form className="admin-cms-form" onSubmit={save} noValidate>
           <section className="admin-editor-block" aria-labelledby="admin-details-label" hidden={editorTab !== "Details"}>
           <div className="admin-editor-block-head"><h3 id="admin-details-label">Details</h3><p>These details appear beside the artwork.</p></div>
