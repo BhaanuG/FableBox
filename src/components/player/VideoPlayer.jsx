@@ -1,9 +1,11 @@
 import ArrowLeft from "lucide-react/icons/arrow-left";
 import CircleAlert from "lucide-react/icons/circle-alert";
+import FastForward from "lucide-react/icons/fast-forward";
+import LoaderCircle from "lucide-react/icons/loader-circle";
 import Maximize from "lucide-react/icons/maximize";
 import Pause from "lucide-react/icons/pause";
 import Play from "lucide-react/icons/play";
-import Settings2 from "lucide-react/icons/settings-2";
+import Rewind from "lucide-react/icons/rewind";
 import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -27,15 +29,17 @@ export default function VideoPlayer() {
   const location = useLocation();
   const videoRef = useRef(null);
   const playerRef = useRef(null);
-  const backButtonRef = useRef(null);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const [bufferedTime, setBufferedTime] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
   const [playbackError, setPlaybackError] = useState(false);
   const [source, setSource] = useState("");
   const [sourceLoading, setSourceLoading] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const revealControls = useCallback(() => setControlsVisible(true), []);
   const toggleFullscreen = useCallback(async () => {
     try {
       if (!document.fullscreenElement) await playerRef.current?.requestFullscreen?.();
@@ -47,7 +51,7 @@ export default function VideoPlayer() {
 
   useEffect(() => {
     if (!playing) return undefined;
-    const focusFrame = window.requestAnimationFrame(() => backButtonRef.current?.focus());
+    const focusFrame = window.requestAnimationFrame(() => playerRef.current?.focus());
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         if (document.fullscreenElement) return;
@@ -94,6 +98,7 @@ export default function VideoPlayer() {
 
       const video = videoRef.current;
       if (!video || isControl) return;
+      if (["ArrowLeft", "ArrowRight", "m", "M", "f", "F"].includes(event.key)) revealControls();
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         const direction = event.key === "ArrowLeft" ? -1 : 1;
@@ -117,14 +122,24 @@ export default function VideoPlayer() {
       window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [playing, location.state, navigate, setPlaying, toggleFullscreen]);
+  }, [playing, location.state, navigate, setPlaying, toggleFullscreen, revealControls]);
+
+  useEffect(() => {
+    if (!isPlaying || !controlsVisible) return;
+    const timer = window.setTimeout(() => {
+      if (!playerRef.current?.querySelector(".player-top:focus-within, .player-controls:focus-within")) setControlsVisible(false);
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, controlsVisible]);
 
   useEffect(() => {
     setDuration(0);
     setCurrentTime(0);
+    setBufferedTime(0);
     setIsPlaying(false);
+    setBuffering(false);
+    setControlsVisible(true);
     setPlaybackError(false);
-    setSettingsOpen(false);
   }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
 
   useEffect(() => {
@@ -173,6 +188,13 @@ export default function VideoPlayer() {
     if (videoRef.current) videoRef.current.currentTime = time;
     setCurrentTime(time);
   };
+  const skip = (seconds) => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration)) return;
+    video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+    setCurrentTime(video.currentTime);
+    revealControls();
+  };
   const changeVolume = (event) => {
     const nextVolume = Number(event.target.value);
     setVolume(nextVolume);
@@ -186,8 +208,12 @@ export default function VideoPlayer() {
 
   return (
     <div
-      className="player"
+      className={`player${controlsVisible || !isPlaying ? " show-controls" : ""}`}
       ref={playerRef}
+      tabIndex={-1}
+      onPointerMove={revealControls}
+      onFocusCapture={revealControls}
+      onClick={(event) => { if (event.target === event.currentTarget || event.target === videoRef.current) revealControls(); }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="player-dialog-title"
@@ -200,8 +226,20 @@ export default function VideoPlayer() {
           autoPlay
           playsInline
           poster={playing.episode?.image || playing.image}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
+          onPlay={() => { setIsPlaying(true); setBuffering(false); }}
+          onPlaying={() => setBuffering(false)}
+          onWaiting={() => setBuffering(true)}
+          onPause={() => { setIsPlaying(false); setBuffering(false); setControlsVisible(true); }}
+          onProgress={(event) => {
+            const video = event.currentTarget;
+            const ranges = video.buffered;
+            for (let index = 0; index < ranges.length; index++) {
+              if (ranges.start(index) <= video.currentTime && ranges.end(index) >= video.currentTime) {
+                setBufferedTime(ranges.end(index));
+                break;
+              }
+            }
+          }}
           onTimeUpdate={(event) => {
             const video = event.currentTarget;
             setCurrentTime(video.currentTime);
@@ -217,7 +255,7 @@ export default function VideoPlayer() {
             }
           }}
           onEnded={() => markTitleCompleted(playing.id, episodeKey, nextEpisode ? `${nextEpisode.season}:${nextEpisode.number}` : undefined)}
-          onError={() => setPlaybackError(true)}
+          onError={() => { setPlaybackError(true); setBuffering(false); setControlsVisible(true); }}
         />
       ) : (
         <>
@@ -226,9 +264,13 @@ export default function VideoPlayer() {
         </>
       )}
 
+      {source && <button type="button" className="player-center-toggle" onClick={togglePlayback} aria-label={isPlaying ? "Pause video" : "Play video"}>
+        {isPlaying ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" />}
+      </button>}
+      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label="Buffering video"><LoaderCircle size={42} /></div>}
+
       <header className="player-top">
         <button
-          ref={backButtonRef}
           className="player-back"
           onClick={close}
           aria-label="Back to IStrem"
@@ -269,7 +311,7 @@ export default function VideoPlayer() {
             value={Math.min(currentTime, duration || 0)}
             onChange={seek}
             disabled={!source || !duration}
-            style={{ "--play-progress": `${duration ? (currentTime / duration) * 100 : 0}%` }}
+            style={{ "--play-progress": `${duration ? (currentTime / duration) * 100 : 0}%`, "--buffer-progress": `${duration ? (bufferedTime / duration) * 100 : 0}%` }}
           />
         </label>
         <div className="player-control-row">
@@ -285,6 +327,8 @@ export default function VideoPlayer() {
                 <Play size={20} fill="currentColor" />
               )}
             </button>
+            <button onClick={() => skip(-10)} disabled={!source || !duration} aria-label="Back 10 seconds" title="Back 10 seconds"><Rewind size={19} /></button>
+            <button onClick={() => skip(10)} disabled={!source || !duration} aria-label="Forward 10 seconds" title="Forward 10 seconds"><FastForward size={19} /></button>
             <button
               className="player-volume-icon"
               onClick={() => changeVolume({ target: { value: volume ? 0 : 1 } })}
@@ -309,23 +353,6 @@ export default function VideoPlayer() {
             </span>
           </div>
           <div className="player-control-group player-control-end">
-            <div className="player-settings-wrap">
-              <button
-                onClick={() => setSettingsOpen((open) => !open)}
-                disabled={!source}
-                aria-label="Playback settings"
-                aria-expanded={settingsOpen}
-              >
-                <Settings2 size={19} />
-              </button>
-              {settingsOpen && (
-                <div className="player-settings">
-                  <span>Playback Quality</span>
-                  <b>Auto</b>
-                  <small>Quality options appear when available for the video source.</small>
-                </div>
-              )}
-            </div>
             <button onClick={toggleFullscreen} aria-label="Toggle fullscreen">
               <Maximize size={19} />
             </button>
