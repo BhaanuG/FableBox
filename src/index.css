@@ -215,7 +215,7 @@
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 50%;
-  background: rgba(40, 57, 67, 0.88);
+  background: #343434;
   color: #fff;
   display: grid;
   place-items: center;
@@ -3766,7 +3766,7 @@
 .catalog-feature > img { filter: none; }
 .browse-search { height: 46px; background: #242424; }
 .filter-row button.active { color: #111; background: #eee; border-color: #eee; }
-.profile-avatar { border-radius: 6px; background: #af0e19; box-shadow: none; font-family: var(--sans); font-weight: 800; }
+.profile-avatar { border-radius: 6px; background: #3b3b3b; box-shadow: none; font-family: var(--sans); font-weight: 800; }
 .site-footer { background: var(--bg); }
 .media-detail-information { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: start; }
 .media-detail-description { margin: 0; font-size: 13px; line-height: 1.65; }
@@ -3984,7 +3984,7 @@
 
 @media (max-width: 680px) {
   .side-rail .search-trigger { display: none; }
-  .side-rail .profile { width: 38px; height: 38px; border: 1px solid #ffffff38; border-radius: 50%; background: #323f47; }
+  .side-rail .profile { width: 38px; height: 38px; border: 1px solid #ffffff38; border-radius: 50%; background: #343434; }
   .home-feature { height: clamp(520px, 72dvh, 700px); }
   .home-feature .hero { padding: 60px 0 40px; }
   .home-feature .hero-backdrop { object-position: 92% center; transform: scale(1.12); transform-origin: 80% 65%; }
@@ -4074,7 +4074,7 @@
 .admin-user-list button { min-width: 0; min-height: 68px; padding: 10px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; }
 .admin-user-list button:hover, .admin-user-list button.active { background: #ffffff12; }
 .admin-user-list button.active { box-shadow: inset 3px 0 #c74035; }
-.admin-user-avatar { flex: 0 0 38px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #773b35; font-weight: 700; }
+.admin-user-avatar { flex: 0 0 38px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #3b3b3b; font-weight: 700; }
 .admin-user-list button > span:nth-child(2) { min-width: 0; flex: 1; display: grid; gap: 3px; }
 .admin-user-list b, .admin-user-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-user-list b { font-size: 14px; }.admin-user-list small { color: #aaa; font-size: 12px; }
