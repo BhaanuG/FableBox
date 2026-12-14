@@ -4306,6 +4306,11 @@
 .admin-add-episode { justify-self: start; }
 .admin-season-tabs button:focus-visible, .media-season-tabs button:focus-visible, .admin-add-episode:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+.home-feature .hero-actions { margin-top: 28px; }
+@media (max-width: 680px) {
+  .home-feature .hero-actions { grid-template-columns: 1fr 1fr; }
+}
+
 /* Artwork stays clear until a title is previewed. */
 .desktop-nav { gap: clamp(4px, .7vw, 12px); }
 .desktop-nav a { height: auto; min-height: 42px; padding: 0 18px; border-radius: 999px; transition: background .2s, color .2s; }

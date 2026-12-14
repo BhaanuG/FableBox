@@ -5,7 +5,16 @@ const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
 const watchAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-export const newWatchCode = () => Array.from({ length: 15 }, () => watchAlphabet[randomInt(watchAlphabet.length)]).join("");
+export const newWatchCode = () => {
+  const code = ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789"]
+    .map((group) => group[randomInt(group.length)]);
+  while (code.length < 15) code.push(watchAlphabet[randomInt(watchAlphabet.length)]);
+  for (let index = code.length - 1; index > 0; index--) {
+    const swap = randomInt(index + 1);
+    [code[index], code[swap]] = [code[swap], code[index]];
+  }
+  return code.join("");
+};
 
 export const hashPassword = (password) => {
   const salt = randomBytes(16);
@@ -229,9 +238,20 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           episode = episodes.find((entry) => entry.season === season && entry.number === number);
           if (!episode) return send(res, 404, { error: "Episode not found" });
         } else if (body.episode !== undefined) return send(res, 400, { error: "Invalid episode" });
-        const code = newWatchCode();
+        let code;
+        let codeHash;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          code = newWatchCode();
+          codeHash = createHash("sha256").update(code).digest("hex");
+          try {
+            await database.collection("watchCodeHistory").insertOne({ _id: codeHash, createdAt: new Date() });
+            break;
+          } catch (error) {
+            if (error?.code !== 11000 || attempt === 4) throw error;
+          }
+        }
         await database.collection("watchTickets").insertOne({
-          codeHash: createHash("sha256").update(code).digest("hex"), userId: user._id, sessionId: session._id,
+          codeHash, userId: user._id, sessionId: session._id,
           id, episode: episode ? { season: episode.season, number: episode.number } : null,
           expiresAt: new Date(Date.now() + 60000),
         });

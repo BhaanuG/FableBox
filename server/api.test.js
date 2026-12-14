@@ -8,6 +8,7 @@ test("watch codes use 15 alphanumeric characters and differ across requests", ()
   const codes = Array.from({ length: 1000 }, newWatchCode);
   assert.equal(new Set(codes).size, codes.length);
   assert.ok(codes.every((code) => /^[A-Za-z0-9]{15}$/.test(code)));
+  assert.ok(codes.every((code) => /[A-Z]/.test(code) && /[a-z]/.test(code) && /\d/.test(code)));
 });
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",
@@ -104,11 +105,13 @@ test("a published movie can issue and redeem a watch ticket", async () => {
   const mediaId = "123e4567-e89b-42d3-a456-426614174000";
   const movie = { id: 7, type: "Movie", image: `/api/media/posters/${mediaId}`, videoSrc: `bingeo:video:${mediaId}`, published: true };
   let ticket;
+  let reservationAttempts = 0;
   const collections = {
     sessions: { findOne: async () => ({ _id: "session", userId: "user" }) },
     users: { findOne: async () => ({ _id: "user", role: "user" }) },
     content: { findOne: async (_, options) => Object.fromEntries(Object.keys(options.projection).map((key) => [key, movie[key]])) },
     watchTickets: { insertOne: async (value) => { ticket = value; }, findOneAndDelete: async () => ticket },
+    watchCodeHistory: { insertOne: async () => { if (reservationAttempts++ === 0) throw { code: 11000 }; } },
     uploads: { findOne: async () => null },
   };
   const client = { connect: async () => {}, db: () => ({ collection: (name) => ({ createIndex: async () => {}, ...collections[name] }) }) };
@@ -124,6 +127,7 @@ test("a published movie can issue and redeem a watch ticket", async () => {
   const issued = await call("/watch-tickets", { id: movie.id });
   assert.equal(issued.status, 201);
   assert.match(issued.data.code, /^[A-Za-z0-9]{15}$/);
+  assert.equal(reservationAttempts, 2);
   const redeemed = await call(`/watch-tickets/${issued.data.code}`);
   assert.equal(redeemed.data.error, "Media unavailable");
 });
