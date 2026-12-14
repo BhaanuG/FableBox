@@ -21,6 +21,16 @@ export function mediaWatchPath(item, code) {
   return `/Play/${titleToSlug(item.title)}/${code}`
 }
 
+export function continueWatchingTitles(titles, progress) {
+  return titles
+    .filter((item) => progress[item.id]?.percent > 0 || (item.type === 'Series' && progress[item.id]?.episodeKey))
+    .sort((a, b) => (progress[b.id]?.updatedAt || 0) - (progress[a.id]?.updatedAt || 0))
+    .map((item) => {
+      const episode = item.episodes?.find((entry) => `${entry.season}:${entry.number}` === progress[item.id].episodeKey)
+      return episode ? { ...item, episode } : item
+    })
+}
+
 export async function startWatch(item, navigate, from, showToast) {
   try {
     const response = await fetch('/api/watch-tickets', {

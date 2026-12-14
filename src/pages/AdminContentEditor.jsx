@@ -11,6 +11,7 @@ export default function AdminContentEditor() {
   const [items, setItems] = useState([]);
   const [featuredId, setFeaturedId] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState(newTitle);
   const [season, setSeason] = useState(1);
   const [query, setQuery] = useState("");
@@ -79,6 +80,7 @@ export default function AdminContentEditor() {
     else sessionStorage.removeItem("admin-selected-title");
     setSelectedId(item?.id ?? null);
     setForm(item || newTitle(newType));
+    setEditorOpen(true);
     setSeason(Math.min(...(item?.episodes?.length ? item.episodes.map((episode) => episode.season) : [1])));
     setError("");
     setNotice("");
@@ -143,14 +145,14 @@ export default function AdminContentEditor() {
   return <>
     <div className="admin-cms-actions"><div><strong>Content library</strong><span>{items.length} titles · {items.filter((item) => item.published && isReady(item)).length} live</span></div><button type="button" onClick={() => choose(null, "Movie")}>Add movie</button><button type="button" onClick={() => choose(null, "Series")}>Add series</button></div>
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
-    <div className="admin-layout admin-cms-layout">
+    <div className={`admin-layout admin-cms-layout${editorOpen ? "" : " is-library-view"}`}>
       <section className="admin-users" aria-label="Content catalog">
         <div className="admin-panel-heading"><div><span>CATALOG</span><h2>Your titles</h2></div><b>{items.length}</b></div>
         <label className="admin-search"><span className="sr-only">Search titles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-user-list admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <button type="button" key={item.id} className={selectedId === item.id ? "active" : ""} onClick={() => choose(item)}><span className="admin-cms-thumb">{item.image ? <img src={item.image} alt="" /> : "No image"}</span><span><b>{item.title}{featuredId === item.id ? " · Home feature" : ""}</b><small>{item.type} · {item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</small></span></button>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
       </section>
-      <section className="admin-details admin-cms-editor" aria-label="Content editor">
+      {editorOpen && <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <div className="admin-details-head"><div><span>{form.type.toUpperCase()} WORKSPACE</span><h2>{form.title || (selected ? `Edit ${form.type.toLowerCase()}` : `New ${form.type.toLowerCase()}`)}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Add the series details, artwork, and episodes" : "Add the movie details, artwork, and video"}</p></div><span className={`admin-title-status ${form.published && isReady(form) ? "is-live" : ""}`}>{form.published && isReady(form) ? "Live" : form.published ? "Waiting for files" : "Unpublished"}</span></div>
         <div className="admin-cms-preview"><div className="admin-cms-poster">{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p><p>{form.description || "Description"}</p></div></div>
         <form className="admin-cms-form" onSubmit={save} noValidate>
@@ -166,7 +168,7 @@ export default function AdminContentEditor() {
           <AdminMediaUpload key="poster" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
             onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />
           {form.type === "Movie" && <AdminMediaUpload key="movie-video" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
-            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />}
+            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); setEditorOpen(false); }} />}
           </div>
           {form.type === "Series" && <section className="admin-episodes" aria-labelledby="admin-episodes-title">
             <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add an episode, then choose its video file.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
@@ -191,7 +193,7 @@ export default function AdminContentEditor() {
           </section>
           <div className="admin-cms-form-actions"><span>{changed ? "Unsaved changes" : selected ? "All changes saved" : "Save to create this title"}</span><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button></div>
         </form>
-      </section>
+      </section>}
     </div>
   </>;
 }
