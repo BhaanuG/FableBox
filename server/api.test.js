@@ -100,6 +100,34 @@ test("catalog and upload routes enforce server-side account roles", async () => 
   assert.equal(await call("/admin/uploads/123e4567-e89b-42d3-a456-426614174000/parts/1/0", "PUT"), 403);
 });
 
+test("a published movie can issue and redeem a watch ticket", async () => {
+  const mediaId = "123e4567-e89b-42d3-a456-426614174000";
+  const movie = { id: 7, type: "Movie", image: `/api/media/posters/${mediaId}`, videoSrc: `bingeo:video:${mediaId}`, published: true };
+  let ticket;
+  const collections = {
+    sessions: { findOne: async () => ({ _id: "session", userId: "user" }) },
+    users: { findOne: async () => ({ _id: "user", role: "user" }) },
+    content: { findOne: async (_, options) => Object.fromEntries(Object.keys(options.projection).map((key) => [key, movie[key]])) },
+    watchTickets: { insertOne: async (value) => { ticket = value; }, findOneAndDelete: async () => ticket },
+    uploads: { findOne: async () => null },
+  };
+  const client = { connect: async () => {}, db: () => ({ collection: (name) => ({ createIndex: async () => {}, ...collections[name] }) }) };
+  const api = createApi({ MONGODB_URI: "mongodb://unused" }, client);
+  const call = async (url, body) => {
+    let status;
+    let data;
+    await api({ url, method: "POST", body, headers: { host: "istrem.test", origin: "https://istrem.test", cookie: "bingeo_session=test" } }, {
+      writeHead(code) { status = code; }, end(value) { data = JSON.parse(value); },
+    });
+    return { status, data };
+  };
+  const issued = await call("/watch-tickets", { id: movie.id });
+  assert.equal(issued.status, 201);
+  assert.match(issued.data.code, /^[A-Za-z0-9]{12}$/);
+  const redeemed = await call(`/watch-tickets/${issued.data.code}`);
+  assert.equal(redeemed.data.error, "Media unavailable");
+});
+
 test("remote upload rejects wrong part sizes before contacting Blomp", async () => {
   assert.ok(uploadSliceSize < 4_500_000);
   assert.ok(chunkSize >= 5 * 1024 * 1024);

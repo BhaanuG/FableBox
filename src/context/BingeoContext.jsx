@@ -21,9 +21,18 @@ export function BingeoProvider({ children }) {
       const response = await fetch("/api/catalog");
       if (!response.ok) throw new Error("Catalog unavailable");
       const data = await response.json();
-      setCatalog((current) => JSON.stringify(current.titles) === JSON.stringify(data.titles) &&
-        current.featuredId === data.featuredId && !current.loading && !current.error
-        ? current : { titles: data.titles, featuredId: data.featuredId, loading: false, error: "" });
+      setCatalog((current) => {
+        const previous = new Map(current.titles.map((item) => [item.id, item]));
+        const titles = data.titles.map(({ posterUrl, ...item }) => {
+          const cached = previous.get(item.id);
+          const reuse = cached?.posterRef === item.image && cached.posterExpiresAt > Date.now() + 60_000;
+          return { ...item, posterRef: item.image, image: reuse ? cached.image : posterUrl || item.image,
+            posterExpiresAt: reuse ? cached.posterExpiresAt : data.posterExpiresAt };
+        });
+        return JSON.stringify(current.titles) === JSON.stringify(titles) &&
+          current.featuredId === data.featuredId && !current.loading && !current.error
+          ? current : { titles, featuredId: data.featuredId, loading: false, error: "" };
+      });
     } catch {
       setCatalog((current) => current.error ? current : { ...current, loading: false, error: "Catalog unavailable" });
     }

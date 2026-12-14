@@ -86,6 +86,14 @@ export function isPosterPath(value) { return typeof value === "string" && value.
 export const catalogReady = (item) => Boolean(isPosterPath(item?.image) && (item.type === "Movie"
   ? isMediaRef(item.videoSrc) : item.type === "Series" && (item.episodes || []).some((episode) => isMediaRef(episode.videoSrc))));
 
+export async function catalogPosterUrls(database, titles) {
+  const ids = titles.map((item) => item.image.slice(19));
+  if (!ids.length) return new Map();
+  const posters = await database.collection("uploads").find({ _id: { $in: ids }, kind: "poster", status: "ready" }, { projection: { key: 1 } }).toArray();
+  const urls = await Promise.all(posters.map((poster) => getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: poster.key }), { expiresIn: 10 * 60 })));
+  return new Map(posters.map((poster, index) => [poster._id, urls[index]]));
+}
+
 export async function deleteMedia(database, references, contentId, getStorage = storage) {
   const ids = [...references].map((reference) => isMediaRef(reference) ? reference.slice(13) : isPosterPath(reference) ? reference.slice(19) : null).filter(Boolean);
   if (!ids.length && !contentId) return;
