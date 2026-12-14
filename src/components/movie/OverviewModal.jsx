@@ -90,11 +90,6 @@ export default function OverviewModal() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/55 to-black/25" />
 
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-            <div className="mb-2 flex items-center gap-3 text-xs font-semibold tracking-[0.18em] text-amber-400/90 uppercase">
-              <span>{isSeries ? "SERIES" : "FEATURE FILM"}</span>
-              <span className="text-white/30">•</span>
-              <span className="text-white/60">ISTREM COLLECTION</span>
-            </div>
 
             <h1
               id="overview-modal-title"

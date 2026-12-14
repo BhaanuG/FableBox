@@ -68,11 +68,9 @@ export default function MediaRoutePage() {
               fetchPriority="high"
               decoding="async"
             />
-            <figcaption>ISTREM COLLECTION</figcaption>
           </figure>
 
           <div className="media-detail-copy">
-            <span className="media-detail-kicker">{isSeries ? "SERIES" : "FEATURE FILM"}</span>
             <h1 id="media-detail-title">{item.title}</h1>
             <div className="media-detail-meta" aria-label="Title information">
               {metadata.map((part) => (
