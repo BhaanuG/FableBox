@@ -4381,8 +4381,11 @@
 .content-card .card-preview-info span { font-size: 11px; }
 .content-card .card-actions { gap: 9px; }
 .content-card .card-action { width: 36px; height: 36px; }
+.content-rail .rail-track { width: calc(100% + 4vw); margin-left: -4vw; padding-left: 4vw; scroll-padding-inline: 4vw; }
+.media-detail-related .rail-track { width: 100%; margin-left: 0; padding-left: 2px; }
 @media (hover: hover) and (pointer: fine) and (min-width: 681px) {
-  .content-card:hover, .content-card:focus-within { transform: translateY(-18px) scale(1.18); }
+  .content-card:hover, .content-card:focus-within { transform: translateY(-12px) scale(1.08); }
+  .browse-grid .content-card:hover, .browse-grid .content-card:focus-within { transform: translateY(-6px) scale(1.02); }
   .content-card:first-child:hover, .content-card:first-child:focus-within { transform-origin: left center; }
   .content-card:last-child:hover, .content-card:last-child:focus-within { transform-origin: right center; }
   .content-card .card-preview { padding: 14px; border-radius: 0 0 12px 12px; background: #181818; }
