@@ -134,7 +134,7 @@ export default function ContentRail({
         onKeyDown={handleRailKeyDown}
       >
         {items.map((item) => (
-          <Card key={item.id} item={item} progress={progressById?.[item.id]?.percent ?? null} />
+          <Card key={item.id} item={item} progress={progressById?.[item.id]?.percent ?? null} progressInfo={progressById?.[item.id]} />
         ))}
       </div>
     </section>

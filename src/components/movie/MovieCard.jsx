@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
 
-export default function MovieCard({ item, variant = "poster", progress = null, progressLabel }) {
+export default function MovieCard({ item, variant = "poster", progress = null, progressInfo, progressLabel }) {
   const { showToast, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -135,6 +135,10 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
           />
         )}
         <div className="card-preview">
+          {isContinue && progressInfo?.duration > 0 && <div className="card-preview-progress">
+            <span><i style={{ width: `${Math.min(100, Math.max(0, progress || 0))}%` }} /></span>
+            <small>{Math.floor((progressInfo.currentTime || 0) / 60)} of {Math.ceil(progressInfo.duration / 60)}m</small>
+          </div>}
           <div className="card-preview-copy">
             <div className="card-preview-info">
               <b>{item.title}</b>
@@ -179,9 +183,9 @@ export function LandscapeCard({ item }) {
   return <MovieCard item={item} variant="landscape" />;
 }
 
-export function ContinueWatchingCard({ item, progress, progressLabel }) {
+export function ContinueWatchingCard({ item, progress, progressInfo, progressLabel }) {
   return (
-    <MovieCard item={item} variant="continue" progress={progress} progressLabel={progressLabel} />
+    <MovieCard item={item} variant="continue" progress={progress} progressInfo={progressInfo} progressLabel={progressLabel} />
   );
 }
 
