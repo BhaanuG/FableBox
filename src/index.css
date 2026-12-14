@@ -4305,3 +4305,36 @@
 .admin-season-tabs button span { margin-left: 6px; opacity: .65; }
 .admin-add-episode { justify-self: start; }
 .admin-season-tabs button:focus-visible, .media-season-tabs button:focus-visible, .admin-add-episode:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Artwork stays clear until a title is previewed. */
+.desktop-nav { gap: clamp(4px, .7vw, 12px); }
+.desktop-nav a { height: auto; min-height: 42px; padding: 0 18px; border-radius: 999px; transition: background .2s, color .2s; }
+.desktop-nav a.active { background: rgba(255, 255, 255, .17); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.desktop-nav a.active::after { content: none; }
+.desktop-nav a:hover { background: rgba(255, 255, 255, .1); }
+.content-card .card-art { box-shadow: none; }
+.content-card .card-open img { border-radius: inherit; }
+.content-card .card-preview { min-height: 0; }
+.content-card .card-preview-info { gap: 7px; }
+.content-card .card-preview-info b { font-size: 15px; }
+.content-card .card-preview-info span { font-size: 11px; }
+.content-card .card-actions { gap: 9px; }
+.content-card .card-action { width: 36px; height: 36px; }
+@media (hover: hover) and (pointer: fine) and (min-width: 681px) {
+  .content-card:hover, .content-card:focus-within { transform: translateY(-18px) scale(1.18); }
+  .content-card:first-child:hover, .content-card:first-child:focus-within { transform-origin: left center; }
+  .content-card:last-child:hover, .content-card:last-child:focus-within { transform-origin: right center; }
+  .content-card .card-preview { padding: 14px; border-radius: 0 0 12px 12px; background: #181818; }
+  .content-card .card-art { border-radius: 12px 12px 0 0; }
+}
+@media (hover: none), (pointer: coarse) {
+  .content-card.is-expanded { z-index: 11; padding-bottom: 136px; }
+  .content-card.is-expanded .card-art { overflow: visible; }
+  .content-card .card-preview { inset: 100% 0 auto; min-height: 136px; padding: 12px; flex-direction: column-reverse; align-items: stretch; background: #181818; border-radius: 0 0 12px 12px; box-shadow: 0 12px 24px #0009; transform: none; }
+  .content-card.is-expanded .card-preview { opacity: 1; visibility: visible; pointer-events: auto; }
+  .content-card:not(.is-expanded) .card-preview { opacity: 0; visibility: hidden; pointer-events: none; }
+  .content-card .card-preview-info b { font-size: 14px; }
+  .content-card .card-preview-info span { font-size: 11px; }
+  .mobile-nav a.active { margin: 5px 2px; border-radius: 14px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .mobile-nav a.active svg { color: #fff; }
+}

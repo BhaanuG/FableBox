@@ -1,15 +1,11 @@
-import BookmarkX from "lucide-react/icons/bookmark-x";
 import Check from "lucide-react/icons/check";
 import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
-
-function getYear(item) {
-  return item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || "";
-}
 
 export default function MovieCard({ item, variant = "poster", progress = null, progressLabel }) {
   const { showToast, openOverview, myList, toggleList } = useBingeo();
@@ -17,7 +13,24 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   const location = useLocation();
   const listed = myList.includes(item.id);
   const isSeries = item.type === "Series" || variant === "series";
-  const year = getYear(item);
+  const [expanded, setExpanded] = useState(false);
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const closeOutside = (event) => {
+      if (!cardRef.current?.contains(event.target)) setExpanded(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [expanded]);
 
   const openDetails = () => {
     openOverview(item);
@@ -82,9 +95,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   }
 
   const isContinue = variant === "continue";
-  const isSavedCard = variant === "saved";
   const isLandscape = variant === "landscape" || isContinue;
-  const captionMeta = isContinue ? progressLabel || item.meta : isSeries ? item.meta : year;
   const cardClass = [
     "content-card",
     `card-${variant}`,
@@ -96,22 +107,22 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
     .join(" ");
 
   return (
-    <article className={cardClass}>
+    <article ref={cardRef} className={`${cardClass}${expanded ? " is-expanded" : ""}`}>
       <div className="card-art">
         <button
           className="card-open"
-          onClick={openDetails}
-          aria-label={`View details for ${item.title}`}
+          onClick={() => {
+            if (window.matchMedia("(hover: none), (pointer: coarse)").matches && !expanded) {
+              setExpanded(true);
+            } else {
+              openDetails();
+            }
+          }}
+          aria-label={`${expanded ? "View details for" : "Preview"} ${item.title}`}
+          aria-expanded={expanded}
         >
           {image}
-          <span className="card-shade" />
         </button>
-        {isSeries && variant !== "series" && <span className="card-type">Series</span>}
-        {isSavedCard && (
-          <span className="card-saved-mark" aria-label="Saved to My List">
-            <Check size={13} />
-          </span>
-        )}
         {isContinue && Number.isFinite(progress) && (
           <div
             className="card-progress"
@@ -127,11 +138,8 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
           <div className="card-preview-copy">
             <div className="card-preview-info">
               <b>{item.title}</b>
-              <span>
-                {item.meta}
-              </span>
+              <span>{isContinue ? progressLabel || item.meta : item.meta}</span>
             </div>
-            {item.description && <p>{item.description}</p>}
           </div>
           <div className="card-actions" role="group" aria-label={`${item.title} actions`}>
             <button
@@ -148,68 +156,16 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             >
               <Info size={16} />
             </button>
-            {!isSavedCard && (
-              <button
-                className={`card-action${listed ? " active" : ""}`}
-                onClick={toggleSaved}
-                aria-label={
-                  listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`
-                }
-                aria-pressed={listed}
-              >
-                {listed ? <Check size={16} /> : <Plus size={16} />}
-              </button>
-            )}
+            <button
+              className={`card-action${listed ? " active" : ""}`}
+              onClick={toggleSaved}
+              aria-label={listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`}
+              aria-pressed={listed}
+            >
+              {listed ? <Check size={16} /> : <Plus size={16} />}
+            </button>
           </div>
         </div>
-      </div>
-      <div className="card-caption">
-        <div>
-          <b>{item.title}</b>
-          <span>{captionMeta}</span>
-        </div>
-        {isContinue && (
-          <button className="resume-action" onClick={play} aria-label={`Resume ${item.title}`}>
-            <Play size={13} fill="currentColor" />
-          </button>
-        )}
-        {isSavedCard && (
-          <button
-            className="saved-remove"
-            onClick={toggleSaved}
-            aria-label={`Remove ${item.title} from My List`}
-            title="Remove from My List"
-          >
-            <BookmarkX size={16} />
-          </button>
-        )}
-      </div>
-      <div className="card-touch-actions" role="group" aria-label={`${item.title} quick actions`}>
-        <button
-          className="card-touch-play"
-          onClick={play}
-          aria-label={`${isContinue ? "Resume" : "Play"} ${item.title}`}
-        >
-          <Play size={13} fill="currentColor" />
-          <span>{isContinue ? "Resume" : "Play"}</span>
-        </button>
-        <button onClick={openDetails} aria-label={`Details for ${item.title}`}>
-          <Info size={14} />
-          <span>Details</span>
-        </button>
-        {!isSavedCard && (
-          <button
-            className={listed ? "is-saved" : ""}
-            onClick={toggleSaved}
-            aria-label={
-              listed ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`
-            }
-            aria-pressed={listed}
-          >
-            {listed ? <Check size={14} /> : <Plus size={14} />}
-            <span>{listed ? "Saved" : "My List"}</span>
-          </button>
-        )}
       </div>
     </article>
   );
