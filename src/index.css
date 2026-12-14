@@ -4307,6 +4307,7 @@
 .admin-season-tabs button:focus-visible, .media-season-tabs button:focus-visible, .admin-add-episode:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .home-feature .hero-actions { margin-top: 28px; }
+.home-content .card-preview-info b { display: none; }
 @media (max-width: 680px) {
   .home-feature .hero-actions { grid-template-columns: 1fr 1fr; }
 }

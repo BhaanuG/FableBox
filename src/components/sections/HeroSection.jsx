@@ -12,11 +12,10 @@ export default function HeroSection({ item: heroTitle }) {
   const runtime = heroTitle.meta.match(/\b\d+\s*h(?:\s*\d+\s*m)?\b|\b\d+\s*m\b/i)?.[0];
 
   return (
-    <section className="hero">
+    <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
       <img className="hero-backdrop" src={heroTitle.image} alt="" fetchPriority="high" decoding="async" />
       <div className="hero-shade" />
       <div className="hero-copy">
-        <h1>{heroTitle.title}</h1>
         <div className="hero-meta">
           {year && <span>{year}</span>}
           {runtime && <span>{runtime}</span>}
