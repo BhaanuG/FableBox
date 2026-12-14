@@ -114,6 +114,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     if (latestJob.status === "failed") { setStatus("Failed"); setError(latestJob.error || "Processing failed."); }
     if (latestJob.status === "ready" && notified.current !== latestJob.id) {
       notified.current = latestJob.id;
+      setError("");
       setStatus("Ready");
       if (title?.id) uploadHandle(handleKey(title.id), null).catch(() => {});
       Promise.resolve(readyCallback.current(title?.id)).catch(() => setError("Could not refresh the title."));
@@ -132,7 +133,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   };
 
   const upload = async (file, handle) => {
-    if (!file) return;
+    if (!file || controller.current) return;
     setDiscardedId(null);
     setError(""); setProgress(0); setTransferredBytes(0); setSpeed(0); setRemainingSeconds(null); setElapsedSeconds(0); setStatus("Preparing"); setFileName(file.name); setFileSize(file.size); setFinalizeId(null);
     const abort = new AbortController();
@@ -231,7 +232,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setFileName("");
-      if (cancelledByUser) {
+      const finished = id && targetId.current && (await request(`/api/admin/uploads?contentId=${targetId.current}`, "GET").catch(() => null))?.uploads?.some((job) => job.id === id && job.status === "ready");
+      if (finished) {
+        setError(""); setStatus("Ready"); setProgress(100); setTransferredBytes(file.size);
+        await uploadHandle(handleKey(targetId.current), null).catch(() => {});
+        if (notified.current !== id) { notified.current = id; await onReady(targetId.current).catch(() => setError("Could not refresh the title.")); }
+      } else if (cancelledByUser) {
         setStatus("Cancelling");
         try {
           if (id) await request(`/api/admin/uploads/${id}`, "DELETE");
