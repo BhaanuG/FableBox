@@ -4,10 +4,10 @@ import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, re
 import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
 
-test("watch codes use 12 alphanumeric characters and differ across requests", () => {
+test("watch codes use 15 alphanumeric characters and differ across requests", () => {
   const codes = Array.from({ length: 1000 }, newWatchCode);
   assert.equal(new Set(codes).size, codes.length);
-  assert.ok(codes.every((code) => /^[A-Za-z0-9]{12}$/.test(code)));
+  assert.ok(codes.every((code) => /^[A-Za-z0-9]{15}$/.test(code)));
 });
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",
@@ -123,7 +123,7 @@ test("a published movie can issue and redeem a watch ticket", async () => {
   };
   const issued = await call("/watch-tickets", { id: movie.id });
   assert.equal(issued.status, 201);
-  assert.match(issued.data.code, /^[A-Za-z0-9]{12}$/);
+  assert.match(issued.data.code, /^[A-Za-z0-9]{15}$/);
   const redeemed = await call(`/watch-tickets/${issued.data.code}`);
   assert.equal(redeemed.data.error, "Media unavailable");
 });

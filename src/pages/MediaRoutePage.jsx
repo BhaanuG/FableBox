@@ -156,7 +156,7 @@ export function MovieRoutePage() {
 }
 
 export function WatchRoutePage() {
-  const { slug: code } = useParams();
+  const { code } = useParams();
   const { allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
   const redeemed = useRef(null);
   const [error, setError] = useState("");

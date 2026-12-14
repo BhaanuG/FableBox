@@ -17,8 +17,8 @@ export function mediaDetailsPath(item) {
   return `/Movie/${item.id}-${titleToSlug(item.title)}`
 }
 
-export function mediaWatchPath(code) {
-  return `/Play/${code}`
+export function mediaWatchPath(item, code) {
+  return `/Play/${titleToSlug(item.title)}/${code}`
 }
 
 export async function startWatch(item, navigate, from, showToast) {
@@ -29,7 +29,7 @@ export async function startWatch(item, navigate, from, showToast) {
     })
     if (!response.ok) throw new Error('Could not start playback.')
     const { code } = await response.json()
-    navigate(mediaWatchPath(code), { state: { from } })
+    navigate(mediaWatchPath(item, code), { state: { from } })
   } catch {
     showToast('Could not start playback. Try again.')
   }
