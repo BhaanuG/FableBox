@@ -10,7 +10,7 @@ export default function HeroSection({ item: heroTitle }) {
   const { showToast, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
-  const metadata = heroTitle.meta.split("•").map((item) => item.trim());
+  const metadata = heroTitle.meta.split(/[•·]/).map((item) => item.trim()).filter(Boolean);
   const isSaved = myList.includes(heroTitle.id);
   return (
     <section className="hero">
@@ -23,9 +23,6 @@ export default function HeroSection({ item: heroTitle }) {
       />
       <div className="hero-shade" />
       <div className="hero-copy">
-        <div className="original-label">
-          <i /> IStrem Spotlight
-        </div>
         <h1>{heroTitle.title}</h1>
         <div className="hero-meta">
           {metadata.map((item) => (
@@ -40,7 +37,7 @@ export default function HeroSection({ item: heroTitle }) {
               startWatch(heroTitle, navigate, location.pathname, showToast);
             }}
           >
-            <Play size={19} fill="currentColor" /> Play Now
+            <Play size={19} fill="currentColor" /> Play
           </button>
           <button
             className="secondary-btn"

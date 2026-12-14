@@ -3919,47 +3919,31 @@
 
 /* Featured home panel */
 .home-feature {
-  height: calc(100dvh - 96px);
-  min-height: 560px;
+  height: min(850px, calc(100svh - 150px));
+  min-height: 540px;
   margin: 80px 4vw 0;
-  padding: 12px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
   overflow: hidden;
-  border: 1px solid #ffffff26;
-  border-radius: 24px;
-  background: #20201fc9;
-  box-shadow: 0 28px 70px #0008;
-  backdrop-filter: blur(18px);
+  border-radius: 32px;
+  background: #1b1b1b;
+  box-shadow: 0 24px 64px #0008;
 }
-.home-feature .hero { height: 100%; min-height: 0; border-radius: 16px; }
-.home-feature .hero-shade { background: linear-gradient(90deg, #000f, #0009 52%, #0001), linear-gradient(0deg, #000c, transparent 50%); }
-.home-feature .hero-copy { width: min(520px, 70%); margin: 0 0 0 clamp(22px, 3vw, 48px); }
-.home-feature .hero h1 { font-size: clamp(43px, 4.4vw, 70px); }
-.home-feature + .home-content { padding-top: 26px; }
+.home-feature .hero { height: 100%; min-height: 0; padding: 48px clamp(30px, 4vw, 76px); align-items: flex-end; border-radius: inherit; }
+.home-feature .hero-backdrop { object-position: center 42%; transform: none; }
+.home-feature .hero-shade { background: linear-gradient(90deg, #000b 0%, #0005 38%, transparent 76%), linear-gradient(0deg, #080808ec 0%, #08080894 23%, transparent 68%); }
+.home-feature .hero-copy { width: min(620px, 54%); margin: 0; }
+.home-feature .hero h1 { margin: 0 0 18px; font-size: clamp(46px, 5.3vw, 82px); line-height: 1; }
+.home-feature .hero-meta { gap: 8px 18px; font-size: 15px; font-weight: 600; }
+.home-feature .hero-description { max-width: 540px; margin: 18px 0 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.home-feature .hero-actions { margin-top: 24px; }
+.home-feature .hero-actions button { min-height: 52px; border-radius: 999px; }
+.home-feature + .home-content { padding-top: 32px; }
 @media (max-width: 1099px) {
   .home-feature { margin-inline: 3vw; }
-  .home-feature .hero-copy { width: min(520px, 82%); }
-}
-@media (max-width: 680px) {
-  .home-feature { height: calc(100dvh - 72px); min-height: 520px; margin: 60px 0 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
-  .home-feature .hero { border-radius: 0; }
-  .home-feature .hero-copy { width: auto; margin-inline: 18px; }
+  .home-feature .hero-copy { width: min(600px, 70%); }
 }
 
 @media (max-width: 680px) {
   .side-rail { background: linear-gradient(#090909ed, #09090900); }
-  .home-feature { height: calc(100dvh - 60px); min-height: 0; }
-  .home-feature .hero { padding-bottom: 90px; }
-  .home-feature .hero-shade { background: linear-gradient(0deg, #141414 0%, #141414e8 12%, #0008 46%, #0002 80%); }
-  .home-feature .hero-copy { margin-inline: 5vw; }
-  .home-feature .hero h1 { font-size: clamp(38px, 11vw, 58px); line-height: 1.02; }
-  .home-feature .hero-description { display: -webkit-box; overflow: hidden; max-width: 32rem; font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-  .hero-actions { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; }
-  .hero-actions .hero-save-btn { grid-column: auto; width: 48px; padding: 0; border-radius: 4px; }
-  .hero-save-btn span { display: none; }
-  .hero-actions .primary-btn, .hero-actions .secondary-btn { padding: 0 8px; font-size: 12px; }
   .content-rail { padding-block: 8px 18px; padding-left: 4vw; }
   .rail-heading { padding-right: 4vw; }
   .rail-heading h2 { font-size: 19px; }
@@ -3991,38 +3975,28 @@
 @media (max-width: 680px) {
   .side-rail .search-trigger { display: none; }
   .side-rail .profile { width: 38px; height: 38px; border: 1px solid #ffffff38; border-radius: 50%; background: #343434; }
-  .home-feature { height: clamp(520px, 72dvh, 700px); }
-  .home-feature .hero { padding: 60px 0 40px; }
-  .home-feature .hero-backdrop { object-position: 92% center; transform: scale(1.12); transform-origin: 80% 65%; }
-  .home-feature .hero-shade { background: linear-gradient(0deg, #141414 0%, #141414e8 8%, #000a 48%, #0002 80%); }
-  .home-feature .hero h1 { margin-bottom: 10px; font-size: clamp(36px, 10vw, 52px); }
-  .home-feature .hero-meta { font-size: 12px; }
-  .home-feature .hero-description { margin-block: 12px 0; -webkit-line-clamp: 2; }
-  .home-feature .hero-actions { margin-top: 18px; }
-  .home-feature + .home-content { padding-top: 14px; }
 }
 
 @media (max-width: 680px) {
   .home-feature {
     width: 92vw;
-    height: clamp(340px, 54svh, 520px);
+    height: clamp(320px, calc(100svh - 155px), 620px);
     min-height: 0;
     margin: 72px auto 0;
-    overflow: hidden;
-    border: 0;
     border-radius: 18px;
-    background: #1d1d1d;
     box-shadow: 0 16px 32px #0007;
   }
-  .home-feature .hero { height: 100%; padding: 20px 0 22px; border-radius: 18px; }
-  .home-feature .hero-backdrop { object-position: 94% center; transform: scale(1.16); }
-  .home-feature .hero-shade { background: linear-gradient(0deg, #080808f5 0%, #080808cf 25%, #08080835 70%, transparent); }
-  .home-feature .hero-copy { margin-inline: 18px; }
-  .home-feature .hero h1 { margin: 10px 0 8px; font-size: clamp(32px, 9vw, 44px); }
-  .home-feature .hero-meta { gap: 10px; font-size: 11px; }
-  .home-feature .hero-description { margin-top: 8px; font-size: 12px; line-height: 1.35; -webkit-line-clamp: 2; }
-  .home-feature .hero-actions { margin-top: 14px; }
-  .home-feature .hero-actions button { min-height: 42px; }
+  .home-feature .hero { height: 100%; padding: 20px 18px 22px; }
+  .home-feature .hero-backdrop { object-position: 64% center; transform: none; }
+  .home-feature .hero-shade { background: linear-gradient(0deg, #080808f2 0%, #080808a8 35%, transparent 82%); }
+  .home-feature .hero-copy { width: 100%; margin: 0; }
+  .home-feature .hero h1 { margin-bottom: 10px; font-size: clamp(32px, 9vw, 46px); }
+  .home-feature .hero-meta { gap: 6px 10px; font-size: 12px; }
+  .home-feature .hero-description { margin-top: 10px; font-size: 12px; line-height: 1.4; -webkit-line-clamp: 2; }
+  .home-feature .hero-actions { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; margin-top: 16px; }
+  .home-feature .hero-actions button { min-height: 44px; padding: 0 8px; font-size: 12px; }
+  .home-feature .hero-save-btn { width: 44px; padding: 0; }
+  .home-feature .hero-save-btn span { display: none; }
   .home-feature + .home-content { padding-top: 20px; }
 }
 
