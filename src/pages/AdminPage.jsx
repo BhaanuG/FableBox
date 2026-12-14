@@ -130,7 +130,7 @@ export default function AdminPage() {
         <Link to="/Home">Back to IStrem</Link>
       </nav>
       <header className="admin-head">
-        <div><span>ISTREM ADMIN</span><h1>{section}</h1><p>{section === "Content" ? "Manage the movie and series catalog" : "Accounts and viewing activity"}</p></div>
+        <div><span>ISTREM ADMIN</span><h1>{section === "Content" ? "Your titles" : "Users"}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p></div>
         {section === "Users" && <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div>}
       </header>
       <div className="admin-tabs" role="group" aria-label="Admin sections">

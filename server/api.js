@@ -73,24 +73,25 @@ const validActivity = ({ myList, watchProgress, watchHistory }) => {
   return true;
 };
 
-const contentFields = ["title", "type", "meta", "description", "genre", "image", "videoSrc", "episodes", "published"];
+const contentFields = ["title", "type", "meta", "description", "genre", "image", "portraitImage", "videoSrc", "episodes", "published"];
 const validUrl = (value) => !value || (() => { try { return new URL(value).protocol === "https:"; } catch { return false; } })();
 const validImage = (value) => isPosterPath(value) || validUrl(value);
 const validVideo = (value) => isMediaRef(value) || validUrl(value);
-const mediaReferences = (item) => new Set([item?.image, item?.videoSrc, ...(item?.episodes || []).flatMap((episode) => [episode.image, episode.videoSrc])]
+const mediaReferences = (item) => new Set([item?.image, item?.portraitImage, item?.videoSrc, ...(item?.episodes || []).flatMap((episode) => [episode.image, episode.videoSrc])]
   .filter((value) => isPosterPath(value) || isMediaRef(value)));
 const seriesEpisodes = (item) => item.episodes || (item.type === "Series" && item.videoSrc ? [{ season: 1, number: 1, title: "Episode 1", description: "", image: "", videoSrc: item.videoSrc }] : []);
 export const parseContent = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const item = Object.fromEntries(contentFields.map((key) => [key, body[key]]));
-  for (const key of ["title", "meta", "description", "genre", "image", "videoSrc"]) {
+  item.portraitImage ??= "";
+  for (const key of ["title", "meta", "description", "genre", "image", "portraitImage", "videoSrc"]) {
     if (typeof item[key] !== "string") return null;
     item[key] = item[key].trim();
   }
   if (!item.title || item.title.length > 100 || !item.meta || item.meta.length > 60 ||
     item.description.length > 1000 || item.genre.length > 80 ||
-    item.image.length > 2048 || item.videoSrc.length > 2048 ||
-    !validImage(item.image) || !validVideo(item.videoSrc) ||
+    item.image.length > 2048 || item.portraitImage.length > 2048 || item.videoSrc.length > 2048 ||
+    !validImage(item.image) || !validImage(item.portraitImage) || !validVideo(item.videoSrc) ||
     !["Movie", "Series"].includes(item.type) || typeof item.published !== "boolean") return null;
   if (item.type === "Movie") {
     if (item.episodes && (!Array.isArray(item.episodes) || item.episodes.length)) return null;
@@ -119,7 +120,7 @@ export const parseContent = (body) => {
   return item;
 };
 const publicContent = (item) => ({ id: item.id, title: item.title, type: item.type, meta: item.meta,
-  description: item.description, genre: item.genre, image: item.image, videoSrc: item.videoSrc,
+  description: item.description, genre: item.genre, image: item.image, portraitImage: item.portraitImage || "", videoSrc: item.videoSrc,
   episodes: seriesEpisodes(item), published: item.published,
 });
 export const catalogContent = (item) => {
@@ -169,6 +170,11 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
     try {
       const path = new URL(req.url, "http://localhost").pathname;
       const method = req.method;
+      if (path === "/app-icon.svg" && method === "GET") {
+        res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" });
+        res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#141414"/><path fill="#c84d46" d="M115 373 170 85h72l-55 288zm115 0 55-288h72l-55 288zm115 0 55-288h72l-55 288z"/></svg>');
+        return;
+      }
       if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) return send(res, 405, { error: "Method not allowed" });
       if (method !== "GET") {
         const origin = req.headers.origin;
@@ -220,7 +226,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         const [settings, posterUrls] = await Promise.all([
           database.collection("settings").findOne({ _id: "catalog" }), catalogPosterUrls(database, titles),
         ]);
-        return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(item.image.slice(19)) || "" })),
+        return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(item.image.slice(19)) || "",
+          portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(item.portraitImage.slice(19)) || "" : "" })),
           posterExpiresAt: Date.now() + 10 * 60 * 1000, featuredId: settings?.featuredId || null });
       }
       if (path === "/watch-tickets" && method === "POST") {

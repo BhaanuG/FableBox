@@ -87,9 +87,9 @@ export const catalogReady = (item) => Boolean(isPosterPath(item?.image) && (item
   ? isMediaRef(item.videoSrc) : item.type === "Series" && (item.episodes || []).some((episode) => isMediaRef(episode.videoSrc))));
 
 export async function catalogPosterUrls(database, titles) {
-  const ids = titles.map((item) => item.image.slice(19));
+  const ids = titles.flatMap((item) => [item.image, item.portraitImage].filter(isPosterPath).map((path) => path.slice(19)));
   if (!ids.length) return new Map();
-  const posters = await database.collection("uploads").find({ _id: { $in: ids }, kind: "poster", status: "ready" }, { projection: { key: 1 } }).toArray();
+  const posters = await database.collection("uploads").find({ _id: { $in: ids }, kind: { $in: ["poster", "portrait"] }, status: "ready" }, { projection: { key: 1 } }).toArray();
   const urls = await Promise.all(posters.map((poster) => getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: poster.key }), { expiresIn: 10 * 60 })));
   return new Map(posters.map((poster, index) => [poster._id, urls[index]]));
 }
@@ -148,10 +148,10 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const body = await readBody(req);
     const { kind, contentId, size, mime, fingerprint } = body || {};
     if (!Number.isSafeInteger(contentId) || contentId < 1 || !Number.isSafeInteger(size) || size < 1 ||
-      !["poster", "video"].includes(kind) || size > (kind === "poster" ? maxPosterSize : maxVideoSize) ||
+      !["poster", "portrait", "video"].includes(kind) || size > (kind !== "video" ? maxPosterSize : maxVideoSize) ||
       !/^[0-9a-f]{64}$/.test(fingerprint || "")) return send(res, 400, { error: "Invalid upload" });
     const allowedPosters = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-    if (kind === "poster" ? !allowedPosters[mime] : !["video/mp4", "video/quicktime", "video/x-matroska"].includes(mime)) return send(res, 400, { error: "Unsupported file type" });
+    if (kind !== "video" ? !allowedPosters[mime] : !["video/mp4", "video/quicktime", "video/x-matroska"].includes(mime)) return send(res, 400, { error: "Unsupported file type" });
     const title = await content.findOne({ id: contentId });
     if (!title) return send(res, 404, { error: "Title not found" });
     let episode = null;
@@ -169,7 +169,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
         completedParts: parts.filter((part) => part.Size === Math.min(chunkSize, size - (part.PartNumber - 1) * chunkSize)).map((part) => part.PartNumber) });
     }
     const id = randomUUID();
-    const key = kind === "poster" ? `posters/${id}.${allowedPosters[mime]}` : `sources/${id}`;
+    const key = kind !== "video" ? `posters/${id}.${allowedPosters[mime]}` : `sources/${id}`;
     const client = getStorage();
     const record = { _id: id, kind, contentId, episode, size, mime, fingerprint, key, status: "uploading", createdAt: new Date() };
     const started = await client.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: mime }));
@@ -239,15 +239,16 @@ export async function handleMedia(req, res, { database, user, session, content, 
       await client.send(new CompleteMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId,
         MultipartUpload: { Parts: parts.map(({ PartNumber, ETag }) => ({ PartNumber, ETag })) } }));
     }
-    if (upload.kind === "poster") {
+    if (upload.kind !== "video") {
       const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
       if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });
       const previous = await content.findOne({ id: upload.contentId });
       if (!previous) { await deleteMedia(database, [posterPath(upload._id)]); return send(res, 404, { error: "Title not found" }); }
-      await content.updateOne({ id: upload.contentId }, { $set: { image: posterPath(upload._id), updatedAt: new Date() } });
+      const field = upload.kind === "portrait" ? "portraitImage" : "image";
+      await content.updateOne({ id: upload.contentId }, { $set: { [field]: posterPath(upload._id), updatedAt: new Date() } });
       await uploads.updateOne({ _id: upload._id }, { $set: { status: "ready", completedAt: new Date() } });
-      if (isPosterPath(previous.image) && previous.image !== posterPath(upload._id)) await deleteMedia(database, [previous.image]);
-      return send(res, 200, { image: posterPath(upload._id), status: "ready" });
+      if (isPosterPath(previous[field]) && previous[field] !== posterPath(upload._id)) await deleteMedia(database, [previous[field]]);
+      return send(res, 200, { [field]: posterPath(upload._id), status: "ready" });
     }
     const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
     if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });
@@ -268,8 +269,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
   }
   const posterMatch = path.match(/^\/media\/posters\/([0-9a-f-]{36})$/i);
   if (posterMatch && method === "GET" && mediaId.test(posterMatch[1])) {
-    const upload = await uploads.findOne({ _id: posterMatch[1], kind: "poster", status: "ready" });
-    const title = upload && await content.findOne({ id: upload.contentId, image: posterPath(upload._id) });
+    const upload = await uploads.findOne({ _id: posterMatch[1], kind: { $in: ["poster", "portrait"] }, status: "ready" });
+    const title = upload && await content.findOne({ id: upload.contentId, $or: [{ image: posterPath(upload._id) }, { portraitImage: posterPath(upload._id) }] });
     if (!title || (user.role !== "admin" && (!title.published || !catalogReady(title)))) return send(res, 404, { error: "Poster not found" });
     const url = await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 60 });
     res.writeHead(302, { Location: url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });

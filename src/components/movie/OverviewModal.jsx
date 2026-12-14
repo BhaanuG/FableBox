@@ -82,11 +82,14 @@ export default function OverviewModal() {
 
         {/* Hero Banner */}
         <div className="relative h-[320px] w-full overflow-hidden sm:h-[420px]">
+          <picture className="block h-full w-full">
+          {overviewItem.portraitImage && <source media="(max-width: 680px)" srcSet={overviewItem.portraitImage} />}
           <img
             src={overviewItem.image}
             alt={`${overviewItem.title} backdrop`}
             className="h-full w-full object-cover object-center"
           />
+          </picture>
           <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/55 to-black/25" />
 
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
@@ -107,10 +110,11 @@ export default function OverviewModal() {
                 type="button"
                 className={`media-detail-save${listed ? " is-saved" : ""}`}
                 onClick={() => toggleList(overviewItem.id)}
+                aria-label={listed ? `Remove ${overviewItem.title} from My List` : `Add ${overviewItem.title} to My List`}
                 aria-pressed={listed}
               >
                 {listed ? <Check size={17} /> : <Plus size={17} />}
-                {listed ? "In My List" : "Add To My List"}
+                <span>{listed ? "In My List" : "Add To My List"}</span>
               </button>
               <button
                 type="button"

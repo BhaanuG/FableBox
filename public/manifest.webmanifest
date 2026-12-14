@@ -1,5 +1,5 @@
 {
-  "id": "/Home",
+  "id": "/",
   "name": "IStrem",
   "short_name": "IStrem",
   "start_url": "/Home",
@@ -8,7 +8,6 @@
   "background_color": "#141414",
   "theme_color": "#141414",
   "icons": [
-    { "src": "/bingeo-icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/bingeo-icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/api/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

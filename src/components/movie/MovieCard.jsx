@@ -40,7 +40,9 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   };
   const toggleSaved = () => toggleList(item.id);
   const image = (
-    <img
+    <picture>
+      {item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}
+      <img
       src={item.image}
       alt=""
       loading="lazy"
@@ -52,7 +54,8 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
           .closest(".card-art, .compact-card-art")
           ?.classList.add("artwork-missing");
       }}
-    />
+      />
+    </picture>
   );
 
   if (variant === "compact") {
@@ -134,6 +137,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             style={{ "--progress": `${Math.min(100, Math.max(0, progress))}%` }}
           />
         )}
+        {isContinue && <button type="button" className="card-mobile-play" onClick={play} aria-label={`Resume ${item.title}`}><Play size={22} fill="currentColor" /></button>}
         <div className="card-preview">
           {isContinue && progressInfo?.duration > 0 && <div className="card-preview-progress">
             <span><i style={{ width: `${Math.min(100, Math.max(0, progress || 0))}%` }} /></span>

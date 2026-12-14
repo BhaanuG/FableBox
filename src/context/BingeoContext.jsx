@@ -23,10 +23,13 @@ export function BingeoProvider({ children }) {
       const data = await response.json();
       setCatalog((current) => {
         const previous = new Map(current.titles.map((item) => [item.id, item]));
-        const titles = data.titles.map(({ posterUrl, ...item }) => {
+        const titles = data.titles.map(({ posterUrl, portraitPosterUrl, ...item }) => {
           const cached = previous.get(item.id);
           const reuse = cached?.posterRef === item.image && cached.posterExpiresAt > Date.now() + 60_000;
-          return { ...item, posterRef: item.image, image: reuse ? cached.image : posterUrl || item.image,
+          const reusePortrait = cached?.portraitPosterRef === item.portraitImage && cached.posterExpiresAt > Date.now() + 60_000;
+          return { ...item, posterRef: item.image, portraitPosterRef: item.portraitImage,
+            image: reuse ? cached.image : posterUrl || item.image,
+            portraitImage: reusePortrait ? cached.portraitImage : portraitPosterUrl || item.portraitImage,
             posterExpiresAt: reuse ? cached.posterExpiresAt : data.posterExpiresAt };
         });
         return JSON.stringify(current.titles) === JSON.stringify(titles) &&

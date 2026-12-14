@@ -8,7 +8,7 @@ function uploadHarness(kind) {
   const records = new Map();
   const objects = new Map();
   const parts = new Map();
-  const title = { id: 1, type: "Movie", image: "", videoSrc: "", episodes: [] };
+  const title = { id: 1, type: "Movie", image: "", portraitImage: "", videoSrc: "", episodes: [] };
   const uploads = {
     find: (query = {}) => ({ limit: () => ({ toArray: async () => [...records.values()].filter((record) => query.status === record.status || query.contentId === record.contentId) }), toArray: async () => [...records.values()].filter((record) => query.status === record.status || query.contentId === record.contentId) }),
     insertOne: async (record) => { records.set(record._id, record); },

@@ -61,6 +61,8 @@ export default function MediaRoutePage() {
 
         <section className="media-detail-feature" aria-labelledby="media-detail-title">
           <figure className="media-detail-art-wrap">
+            <picture>
+            {item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}
             <img
               className="media-detail-art"
               src={item.image}
@@ -68,6 +70,7 @@ export default function MediaRoutePage() {
               fetchPriority="high"
               decoding="async"
             />
+            </picture>
           </figure>
 
           <div className="media-detail-copy">

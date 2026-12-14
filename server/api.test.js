@@ -12,7 +12,7 @@ test("watch codes use 15 alphanumeric characters and differ across requests", ()
 });
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",
-  image: "https://example.com/poster.jpg", videoSrc: "", published: true };
+  image: "https://example.com/poster.jpg", portraitImage: "", videoSrc: "", published: true };
 
 test("a title stays out of the catalog until artwork and video are uploaded", () => {
   assert.equal(parseContent({ ...title, image: "" })?.image, "");
@@ -21,6 +21,7 @@ test("a title stays out of the catalog until artwork and video are uploaded", ()
   assert.equal(parseContent({ ...title, type: "Other" }), null);
   assert.equal(parseContent({ ...title, published: "true" }), null);
   assert.equal(parseContent(title)?.title, "Example");
+  assert.equal(parseContent({ ...title, portraitImage: "javascript:alert(1)" }), null);
   const id = "123e4567-e89b-42d3-a456-426614174000";
   assert.equal(catalogReady({ ...title, image: `/api/media/posters/${id}` }), false);
   assert.equal(catalogReady({ ...title, image: `/api/media/posters/${id}`, videoSrc: `bingeo:video:${id}` }), true);

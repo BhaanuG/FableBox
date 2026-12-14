@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useBingeo } from "../context/BingeoContext";
 import AdminMediaUpload from "./AdminMediaUpload";
 
-const newTitle = (type = "Movie") => ({ title: "", type, meta: "", description: "", genre: "", image: "", videoSrc: "", episodes: [], published: true });
+const newTitle = (type = "Movie") => ({ title: "", type, meta: "", description: "", genre: "", image: "", portraitImage: "", videoSrc: "", episodes: [], published: true });
 const isReady = (item) => Boolean(item?.image?.startsWith("/api/media/posters/") && (item.type === "Movie"
   ? item.videoSrc?.startsWith("bingeo:video:") : item.episodes?.some((episode) => episode.videoSrc?.startsWith("bingeo:video:"))));
 
@@ -168,7 +168,7 @@ export default function AdminContentEditor() {
         <label className="admin-search"><span className="sr-only">Search titles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>
-          <button type="button" className="admin-catalog-art" onClick={() => choose(item)} aria-label={`Edit ${item.title}`}>{item.image ? <img src={item.image} alt="" loading="lazy" /> : <span>No artwork</span>}</button>
+          <button type="button" className="admin-catalog-art" onClick={() => choose(item)} aria-label={`Edit ${item.title}`}><picture>{item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}{item.image && <img src={item.image} alt="" loading="lazy" />}</picture></button>
           <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) ? "is-live" : ""}>{item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}{featuredId === item.id ? " · Home feature" : ""}</span></div>
           <div className="admin-catalog-operations"><button type="button" onClick={() => choose(item)}>Edit</button><button type="button" disabled={busy || !item.published || !isReady(item) || featuredId === item.id} onClick={() => feature(item)}>{featuredId === item.id ? "On Home" : "Set Home"}</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
         </article>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
@@ -188,6 +188,8 @@ export default function AdminContentEditor() {
           <div className="admin-editor-block-head"><h3 id="admin-files-label">Files</h3><p>Published titles appear on Home when their artwork and video are ready.</p></div>
           <div className="admin-media-grid">
           <AdminMediaUpload key="poster" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
+            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />
+          <AdminMediaUpload key="portrait" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="portrait" latestJob={latestUpload("portrait")} disabled={uploadDisabled}
             onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />
           {form.type === "Movie" && <AdminMediaUpload key="movie-video" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
             onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); setEditorOpen(false); }} />}

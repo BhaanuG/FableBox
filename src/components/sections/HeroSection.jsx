@@ -13,7 +13,10 @@ export default function HeroSection({ item: heroTitle }) {
 
   return (
     <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
-      <img className="hero-backdrop" src={heroTitle.image} alt="" fetchPriority="high" decoding="async" />
+      <picture>
+        {heroTitle.portraitImage && <source media="(max-width: 680px)" srcSet={heroTitle.portraitImage} />}
+        <img className="hero-backdrop" src={heroTitle.image} alt="" fetchPriority="high" decoding="async" />
+      </picture>
       <div className="hero-shade" />
       <div className="hero-copy">
         <div className="hero-meta">
