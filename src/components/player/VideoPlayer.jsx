@@ -53,11 +53,24 @@ export default function VideoPlayer() {
   }, []);
   const toggleFullscreen = useCallback(async () => {
     try {
-      if (!document.fullscreenElement) await playerRef.current?.requestFullscreen?.();
-      else await document.exitFullscreen?.();
+      if (!document.fullscreenElement) {
+        await playerRef.current?.requestFullscreen?.();
+        if (window.matchMedia("(pointer: coarse)").matches) {
+          try { await screen.orientation?.lock?.("landscape"); } catch { /* Orientation locking is not available in every browser. */ }
+        }
+      } else {
+        screen.orientation?.unlock?.();
+        await document.exitFullscreen?.();
+      }
     } catch {
       // Fullscreen may be unavailable in embedded or restricted preview contexts.
     }
+  }, []);
+
+  useEffect(() => {
+    const unlockOrientation = () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); };
+    document.addEventListener("fullscreenchange", unlockOrientation);
+    return () => document.removeEventListener("fullscreenchange", unlockOrientation);
   }, []);
 
   useEffect(() => {

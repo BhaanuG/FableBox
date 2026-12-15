@@ -4550,3 +4550,26 @@
   .admin-topbar > a { padding-inline: 10px; font-size: 12px; }
   .admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.player:fullscreen { width: 100vw; height: 100dvh; }
+@media (max-width: 680px) {
+  .hero-meta { font-size: 13px; }
+  .hero-description { font-size: 14px; line-height: 1.5; }
+  .hero-actions button { min-height: 48px; font-size: 14px; }
+  .media-detail-copy h1 { font-size: clamp(30px, 8vw, 44px); line-height: 1.08; }
+  .media-detail-meta { font-size: 12px; line-height: 1.5; }
+  .media-detail-description { font-size: 15px; line-height: 1.6; }
+  .media-detail-facts span { font-size: 12px; }
+  .media-detail-facts b { font-size: 16px; }
+  .media-detail-actions .primary-btn, .media-detail-save { min-height: 48px; font-size: 12px; }
+  .player-title-block h1 { font-size: clamp(17px, 5vw, 22px); }
+  .player-title-block p { max-width: 76vw; font-size: 12px; line-height: 1.4; }
+  .player-time { font-size: 12px; }
+  .player-controls { padding: 16px 16px max(18px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  .player-top { padding: 12px 22px; }
+  .player-controls { padding: 12px 22px max(14px, env(safe-area-inset-bottom)); }
+  .player-title-block h1 { font-size: 18px; }
+  .player-title-block p { font-size: 11px; }
+}
