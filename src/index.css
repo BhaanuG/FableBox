@@ -2544,19 +2544,23 @@
   margin: 0 auto;
 }
 .media-detail-back {
-  min-height: 38px;
+  min-height: 42px;
   margin: 0 0 28px;
-  padding: 0 12px 0 0;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 0;
-  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  appearance: none;
+  background-color: transparent;
   color: #c2beb4;
   font-size: 11px;
-  transition: color 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 .media-detail-back:hover {
+  border-color: #ffffff24;
+  background-color: #ffffff0a;
   color: #fff;
 }
 .media-detail-feature {
