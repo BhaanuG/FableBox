@@ -234,7 +234,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         const query = new URL(req.url, "http://localhost").searchParams;
         const season = query.has("season") ? Number(query.get("season")) : null;
         const number = query.has("episode") ? Number(query.get("episode")) : null;
-        const item = await content.findOne({ id, published: true }, { projection: { type: 1, videoSrc: 1, episodes: 1, published: 1 } });
+        const item = await content.findOne({ id, published: true }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1 } });
         if (!item || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
         let episode = null;
         let source = item.videoSrc;
