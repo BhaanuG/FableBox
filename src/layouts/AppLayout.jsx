@@ -11,7 +11,7 @@ import { mediaDetailsPath } from "../utils/mediaRoutes";
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { toast } = useBingeo();
+  const { toast, overviewItem } = useBingeo();
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -40,7 +40,7 @@ export default function AppLayout() {
       <main key={location.pathname} className="route-view">
         <Outlet />
       </main>
-      <MobileNav />
+      {!overviewItem && <MobileNav />}
       <Footer />
       <OverviewModal />
       <VideoPlayer />
