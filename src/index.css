@@ -4574,7 +4574,8 @@
 .admin-account-detail .admin-activity { background: #222; }
 .admin-account-detail .admin-stats > div, .admin-account-detail .admin-account-facts > div { background: #222; }
 .admin-user-list button.active { box-shadow: inset 3px 0 #e50914; }
-.admin-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+#root { width: 100%; min-width: 0; overflow-x: clip; }
+.admin-page { box-sizing: border-box; width: 100vw; max-width: 100vw; min-width: 0; overflow-x: clip; }
 .admin-head, .admin-tabs, .admin-layout, .admin-cms-actions, .admin-cms-editor { width: 100%; max-width: 100%; min-width: 0; }
 .admin-cms-editor, .admin-cms-form, .admin-cms-form > *, .admin-editor-block, .admin-media-grid, .admin-media-upload { min-width: 0; }
 .admin-cms-editor { overflow: visible; }
