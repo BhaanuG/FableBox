@@ -144,7 +144,7 @@ export default function AdminContentEditor() {
       setSelectedId(data.title.id); setForm(data.title);
       sessionStorage.setItem("admin-selected-title", data.title.id);
       refreshCatalog(); setNotice(`${data.title.title} saved.`);
-      if (!selected) navigate(`/Admin/Content/${data.title.id}/Edit`, { replace: true });
+      navigate(`/Admin/Content/${data.title.id}/Edit`, { replace: true });
       return data.title;
     } catch (reason) { setError(reason.message); throw reason; }
     finally { setBusy(false); }
@@ -243,7 +243,7 @@ export default function AdminContentEditor() {
             <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Publish to viewers</strong><small>Shows on Home and in the catalog when the files are ready.</small></span></label>
             <div className="admin-publish-actions">{selected && <button type="button" disabled={busy} onClick={() => remove()}>Delete title</button>}</div>
           </section>}
-          {!isUploadView && <div className="admin-cms-form-actions"><span>{changed ? "Unsaved changes" : selected ? "All changes saved" : "Save to create this title"}</span><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button></div>}
+          {!isUploadView && <div className="admin-cms-form-actions"><span>{changed ? "Unsaved changes" : selected ? "All changes saved" : "Save to create this title"}</span><button type="submit" disabled={busy}>{busy ? "Saving..." : `Save ${form.type}`}</button></div>}
         </form>
       </section>}
     </div>
