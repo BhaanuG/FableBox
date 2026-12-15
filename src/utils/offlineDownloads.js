@@ -1,6 +1,7 @@
 const databaseName = "istrem-offline-media";
 const storeName = "downloads";
 const chunkSize = 8 * 1024 * 1024;
+const activeControllers = new Map();
 
 function database() {
   return new Promise((resolve, reject) => {
@@ -19,6 +20,14 @@ function readRequest(request) {
 }
 
 export const offlineKey = (id, episode) => `${id}${episode ? `-s${episode.season}e${episode.number}` : "-movie"}`;
+export function registerOfflineDownload(key, controller) { activeControllers.set(key, controller); }
+export function unregisterOfflineDownload(key, controller) {
+  if (activeControllers.get(key) === controller) activeControllers.delete(key);
+}
+export function cancelOfflineDownload(key) { activeControllers.get(key)?.abort(); }
+export function cancelOfflineDownloadsForTitle(id) {
+  for (const [key, controller] of activeControllers) if (key.startsWith(`${id}-s`)) controller.abort();
+}
 export function formatDownloadSize(bytes = 0) {
   if (bytes < 1_000_000) return `${(bytes / 1_000).toFixed(0)} KB`;
   if (bytes < 1_000_000_000) return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 3 : 2)} MB`;

@@ -61,7 +61,7 @@ const validActivity = ({ myList, watchProgress, watchHistory }) => {
   if (!Array.isArray(myList) || myList.length > 100 || myList.some((id) => !Number.isSafeInteger(id) || id < 1)) return false;
   if (!watchProgress || typeof watchProgress !== "object" || Array.isArray(watchProgress)) return false;
   if (!watchHistory || typeof watchHistory !== "object" || Array.isArray(watchHistory)) return false;
-  if (Object.keys(watchProgress).length > 100 || Object.keys(watchHistory).length > 100) return false;
+  if (Object.keys(watchProgress).length > 1000 || Object.keys(watchHistory).length > 1000) return false;
   for (const [id, value] of Object.entries(watchProgress)) {
     if (!Number.isSafeInteger(Number(id)) || Number(id) < 1 || !value || typeof value !== "object" ||
       !Number.isFinite(value.percent) || value.percent < 0 || value.percent > 100) return false;
@@ -369,7 +369,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         return send(res, 200, { ok: true });
       }
       if (path === "/me/activity" && method === "PUT") {
-        const body = await readBody(req);
+        const body = await readBody(req, 256 * 1024);
         if (body.ownerId !== user._id.toString()) return send(res, 403, { error: "Wrong account" });
         if (!validActivity(body)) return send(res, 400, { error: "Invalid activity" });
         await users.updateOne({ _id: user._id }, { $set: { myList: body.myList, watchProgress: body.watchProgress, watchHistory: body.watchHistory, updatedAt: new Date() } });

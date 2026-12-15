@@ -13,6 +13,8 @@ export function BingeoProvider({ children }) {
   const [watchHistory, setWatchHistory] = useState({});
   const [activityUserId, setActivityUserId] = useState(null);
   const saveChain = useRef(Promise.resolve());
+  const saveTimer = useRef(null);
+  const pendingActivity = useRef(null);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
   const [catalog, setCatalog] = useState({ titles: [], loading: true, error: "" });
@@ -61,17 +63,22 @@ export function BingeoProvider({ children }) {
   }, [session?.id]);
 
   useEffect(() => {
-    if (!session || session.offline || activityUserId !== session.id) return;
-    const timer = window.setTimeout(() => {
-      const body = JSON.stringify({ ownerId: session.id, myList, watchProgress, watchHistory });
+    pendingActivity.current = { session, activityUserId, myList, watchProgress, watchHistory };
+    if (!session || session.offline || activityUserId !== session.id || saveTimer.current) return;
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = null;
+      const current = pendingActivity.current;
+      if (!current?.session || current.session.offline || current.activityUserId !== current.session.id) return;
+      const body = JSON.stringify({ ownerId: current.session.id, myList: current.myList,
+        watchProgress: current.watchProgress, watchHistory: current.watchHistory });
       saveChain.current = saveChain.current.then(async () => {
         const response = await fetch("/api/me/activity", {
           method: "PUT", headers: { "Content-Type": "application/json" }, body,
         });
         if (!response.ok) throw new Error("Save failed");
       }).catch(() => showToast("Could not save your viewing activity."));
-    }, 500);
-    return () => window.clearTimeout(timer);
+    }, 750);
+    return undefined;
   }, [session?.id, activityUserId, myList, watchProgress, watchHistory]);
 
   const searchResults = useMemo(
@@ -222,18 +229,18 @@ export function BingeoProvider({ children }) {
       if (currentTime <= 0) return current;
       const percent = Math.min(95, Math.round((currentTime / duration) * 100));
       const previous = current[id];
-      if (previous && previous.episodeKey === episodeKey && Math.abs(previous.percent - percent) < 1) return current;
+      if (previous && previous.episodeKey === episodeKey && Math.abs(previous.percent - percent) < 1 && currentTime - previous.currentTime < 10) return current;
       return { ...current, [id]: { currentTime, duration, percent, episodeKey, updatedAt: Date.now() } };
     });
     setWatchHistory((current) => ({
       ...current,
-      [id]: {
-        ...(current[id] || {}),
-        lastWatchedAt: Date.now(),
-        percent: completed ? 100 : Math.min(95, Math.round((currentTime / duration) * 100)),
-        completed: completed || (current[id]?.episodeKey === episodeKey && current[id]?.completed) || false,
-        episodeKey,
-      },
+      [id]: (() => {
+        const previous = current[id] || {};
+        const percent = completed ? 100 : Math.min(95, Math.round((currentTime / duration) * 100));
+        if (previous.episodeKey === episodeKey && previous.percent === percent && Date.now() - (previous.lastWatchedAt || 0) < 15_000) return previous;
+        return { ...previous, lastWatchedAt: Date.now(), percent,
+          completed: completed || (previous.episodeKey === episodeKey && previous.completed) || false, episodeKey };
+      })(),
     }));
   };
 

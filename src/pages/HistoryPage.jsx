@@ -41,7 +41,9 @@ export default function HistoryPage() {
     return true;
   });
   const startTitle = (item) => {
-    startWatch(item, navigate, location.pathname, showToast);
+    const episodeKey = watchProgress[item.id]?.episodeKey;
+    const episode = item.episodes?.find((entry) => `${entry.season}:${entry.number}` === episodeKey);
+    startWatch(episode ? { ...item, episode } : item, navigate, location.pathname, showToast);
   };
   const isSeries = (item) => item.type === "Series";
 
