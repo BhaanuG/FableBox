@@ -4147,12 +4147,12 @@
 .admin-episode-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .admin-episode-wide { grid-column: 1 / -1; }
 .admin-episode-remove { min-height: 44px; margin-top: 14px; padding: 0 12px; border: 1px solid #ffffff35; border-radius: 7px; background: #333; color: #fff; }
-.admin-publish-panel { min-height: 280px; align-content: start; }
+.admin-publish-panel { min-height: 0; align-content: start; }
 .admin-publish-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
 .admin-publish-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #ffffff26; border-radius: 7px; background: #292929; color: #fff; }
 .admin-publish-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .admin-publish-actions button:last-child { color: #ffb7b1; }
-.admin-cms-form-actions { position: sticky; bottom: 0; z-index: 2; justify-content: space-between; margin: 0 -8px -8px; padding: 14px 8px 8px; border-top: 1px solid #ffffff22; background: #1b1b1b; }
+.admin-cms-form-actions { position: static; justify-content: space-between; min-width: 0; margin: 0; padding: 18px 0 0; border-top: 1px solid #ffffff22; background: transparent; backdrop-filter: none; }
 .admin-cms-form-actions span { color: #aaa; font-size: 12px; }
 .admin-cms-actions button:hover, .admin-cms-form-actions button:hover { filter: brightness(.88); }
 .admin-cms-actions button:focus-visible, .admin-cms-form-actions button:focus-visible, .admin-tabs a:focus-visible, .admin-cms-filter button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -4536,7 +4536,6 @@
 .admin-user-list button.active { box-shadow: inset 3px 0 #e50914; }
 .admin-page { width: 100%; min-width: 0; }
 .admin-head, .admin-tabs, .admin-layout, .admin-cms-actions, .admin-cms-editor { width: 100%; max-width: none; }
-.admin-cms-form-actions { position: sticky; bottom: 0; z-index: 2; }
 @media (max-width: 750px) {
   .admin-page { padding-top: 92px; }
   .admin-head { align-items: start; margin-bottom: 18px; }
