@@ -22,7 +22,7 @@ export default function HomePage() {
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <>
-      {heroTitle && <section className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
+      {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-poster": `url(${JSON.stringify(heroTitle.image)})`, "--home-poster-mobile": `url(${JSON.stringify(heroTitle.portraitImage || heroTitle.image)})` }}><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className="home-empty"><h1>{catalogLoading ? "Loading iStrem" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || "Check back soon for movies and series."}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail
