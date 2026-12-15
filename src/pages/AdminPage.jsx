@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import Brand from "../components/common/Brand";
 import AdminContentEditor from "./AdminContentEditor";
 
 export default function AdminPage() {
@@ -126,11 +127,11 @@ export default function AdminPage() {
   return (
     <div className="admin-page">
       <nav className="admin-topbar" aria-label="Admin navigation">
-        <strong>IStrem <span>Admin</span></strong>
+        <div className="admin-topbar-brand"><Brand compact /><strong>Admin <span>Workspace</span></strong></div>
         <Link to="/Home">Back to IStrem</Link>
       </nav>
       <header className="admin-head">
-        <div><span>ISTREM ADMIN</span><h1>{section === "Content" ? "Your titles" : "Users"}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p></div>
+        <div><span>ISTREM ADMIN</span><h1>{section}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p></div>
         {section === "Users" && <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div>}
       </header>
       <div className="admin-tabs" role="group" aria-label="Admin sections">
