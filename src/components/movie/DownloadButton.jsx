@@ -1,17 +1,19 @@
 import Check from "lucide-react/icons/check";
 import Download from "lucide-react/icons/download";
 import LoaderCircle from "lucide-react/icons/loader-circle";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
-import { downloadMedia, getOfflineDownload, offlineKey } from "../../utils/offlineDownloads";
+import { downloadMedia, formatDownloadSize, formatRemainingTime, getOfflineDownload, offlineKey } from "../../utils/offlineDownloads";
 
-export default function DownloadButton({ item, episode, className = "card-action", label = false }) {
+export default function DownloadButton({ item, episode, className = "card-action", label = false, resumeLabel = "Resume", progressDetails = true }) {
   const { showToast } = useBingeo();
   const key = offlineKey(item.id, episode);
   const [record, setRecord] = useState(null);
   const [progress, setProgress] = useState(null);
   const [busy, setBusy] = useState(false);
   const [controller, setController] = useState(null);
+  const startedAt = useRef(0);
+  const lastProgressAt = useRef(0);
 
   useEffect(() => {
     const update = async () => {
@@ -20,7 +22,7 @@ export default function DownloadButton({ item, episode, className = "card-action
           const episodes = (item.episodes || []).filter((entry) => Number.isSafeInteger(entry.season) && Number.isSafeInteger(entry.number));
           const records = await Promise.all(episodes.map((entry) => getOfflineDownload(offlineKey(item.id, entry))));
           setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial" });
-      } else setRecord(await getOfflineDownload(key));
+        } else setRecord(await getOfflineDownload(key));
       } catch { setRecord(null); }
     };
     update();
@@ -46,14 +48,30 @@ export default function DownloadButton({ item, episode, className = "card-action
     try {
       for (let index = 0; index < episodes.length; index++) {
         const current = episodes[index];
-          await downloadMedia(current ? { ...item, videoSrc: "" } : item, current, (done, total) => {
-          setProgress({ index: index + 1, count: episodes.length, percent: Math.floor(done / total * 100) });
+        const savedRecord = await getOfflineDownload(offlineKey(item.id, current));
+        const startingBytes = savedRecord?.downloadedBytes || 0;
+        startedAt.current = performance.now();
+        lastProgressAt.current = 0;
+        await downloadMedia(current ? { ...item, videoSrc: "" } : item, current, (done, total) => {
+          const now = performance.now();
+          if (now - lastProgressAt.current < 400 && done < total) return;
+          lastProgressAt.current = now;
+          const elapsed = Math.max((now - startedAt.current) / 1000, 0.1);
+          const speed = Math.max(0, done - startingBytes) / elapsed;
+          const currentProgress = { key: offlineKey(item.id, current), done, total, speed,
+            remainingSeconds: speed ? (total - done) / speed : null,
+            index: index + 1, count: episodes.length, percent: Math.floor(done / total * 100) };
+          setProgress(currentProgress);
+          window.dispatchEvent(new CustomEvent("istrem:download-progress", { detail: { ...currentProgress, active: true } }));
         }, abort.signal);
       }
       showToast(`Downloaded ${episode?.title || item.title}.`);
     } catch (error) {
       if (error.name !== "AbortError") showToast(error.message || "Download failed. Try again.");
     } finally {
+      episodes.forEach((current) => window.dispatchEvent(new CustomEvent("istrem:download-progress", {
+        detail: { key: offlineKey(item.id, current), active: false },
+      })));
       setBusy(false);
       setController(null);
       setProgress(null);
@@ -62,19 +80,19 @@ export default function DownloadButton({ item, episode, className = "card-action
 
   const downloaded = record?.status === "ready";
   const isFullyDownloadedSeries = item.type === "Series" && !episode && record?.status === "ready";
-
   return (
     <button
       type="button"
       className={className}
       onClick={start}
       aria-label={busy ? `Cancel download of ${episode?.title || item.title}` : downloaded ? `${episode?.title || item.title} downloaded` : `Download ${episode?.title || item.title}`}
-      title={busy ? progress ? `${progress.index}/${progress.count} · ${progress.percent}%` : "Preparing download" : downloaded ? "Downloaded" : "Download"}
+      title={busy ? progress ? `${progress.percent}%` : "Preparing download" : downloaded ? "Downloaded" : "Download"}
       aria-pressed={downloaded}
       disabled={!busy && (downloaded || isFullyDownloadedSeries)}
     >
-          {busy ? <LoaderCircle size={16} className="animate-spin" /> : downloaded ? <Check size={16} /> : <Download size={16} />}
-      {label && <span>{busy ? progress ? `${progress.index}/${progress.count} · ${progress.percent}%` : "Preparing" : downloaded ? "Downloaded" : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
+      {busy ? <LoaderCircle size={16} className="animate-spin" /> : downloaded ? <Check size={16} /> : <Download size={16} />}
+      {label && <span>{busy ? progress ? `${progress.percent}%` : "Preparing" : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
+      {label && progressDetails && busy && progress && <span className="download-button-detail">{formatDownloadSize(progress.done)} / {formatDownloadSize(progress.total)} · {formatDownloadSize(progress.speed)}/s · {formatRemainingTime(progress.remainingSeconds)}</span>}
     </button>
   );
 }

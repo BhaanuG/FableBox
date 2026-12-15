@@ -19,6 +19,17 @@ function readRequest(request) {
 }
 
 export const offlineKey = (id, episode) => `${id}${episode ? `-s${episode.season}e${episode.number}` : "-movie"}`;
+export function formatDownloadSize(bytes = 0) {
+  if (bytes < 1_000_000) return `${(bytes / 1_000).toFixed(0)} KB`;
+  if (bytes < 1_000_000_000) return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 3 : 2)} MB`;
+  return `${(bytes / 1_000_000_000).toFixed(2)} GB`;
+}
+
+export function formatRemainingTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "Estimating time";
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 60 ? `${minutes}m left` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m left`;
+}
 
 export async function listOfflineDownloads() {
   const db = await database();
@@ -161,6 +172,7 @@ export async function downloadMedia(item, episode, onProgress, signal) {
     await saveRecord(record);
     return record;
   } catch (error) {
+    record.status = "paused";
     record.updatedAt = Date.now();
     await saveRecord(record);
     throw error;
