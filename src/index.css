@@ -4487,6 +4487,24 @@
   .mobile-nav a.active svg { color: #fff; }
 }
 
+@media (max-width: 680px) {
+  .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .mobile-nav {
+    inset: auto 4vw calc(10px + env(safe-area-inset-bottom));
+    height: 78px;
+    padding: 5px;
+    border: 1px solid #ffffff24;
+    border-radius: 999px;
+    background: rgba(43, 43, 43, .96);
+    box-shadow: 0 10px 35px #0009;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .mobile-nav a { gap: 5px; font-size: 12px; }
+  .mobile-nav a svg { width: 28px; height: 28px; stroke-width: 1.7; }
+  .mobile-nav a.active { margin: 0; border-radius: 999px; background: #383838; }
+}
+
 /* Admin surfaces follow the same open, image-led layout as the viewer catalog. */
 .admin-page { padding-top: 112px; background: radial-gradient(ellipse at 50% 0, #1c1c1c 0, #111 42rem); }
 .admin-topbar { background: #111e; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
