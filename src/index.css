@@ -4332,7 +4332,9 @@
   .home-content .card-continue .card-action { min-width: 44px; min-height: 44px; border: 0; background: transparent; }
   .home-content .card-mobile-play { display: grid; position: absolute; z-index: 3; top: 41%; left: 50%; width: 52px; height: 52px; place-items: center; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #0009; color: white; transform: translate(-50%, -50%); }
   .overview-dialog { max-height: 100dvh; border: 0; border-radius: 0; }
-  .overview-dialog > div:first-of-type { height: min(108vw, 520px); }
+  .overview-dialog > div:first-of-type { height: min(150vw, 72dvh); }
+  .overview-dialog > div:first-of-type picture { background: #141414; }
+  .overview-dialog > div:first-of-type picture img { object-fit: contain; }
   .overview-dialog h1 { font-family: Arial, Helvetica, sans-serif; font-size: clamp(25px, 7vw, 36px); }
   .overview-dialog .media-detail-save { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
   .overview-dialog .media-detail-save span { display: none; }
