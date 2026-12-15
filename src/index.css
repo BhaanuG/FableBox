@@ -2559,8 +2559,6 @@
   transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 .media-detail-back:hover {
-  border-color: #ffffff24;
-  background-color: #ffffff0a;
   color: #fff;
 }
 .media-detail-feature {
@@ -3969,6 +3967,14 @@
 }
 
 @media (max-width: 680px) {
+  .app.is-media-overview { padding-bottom: 0; }
+  .app.is-media-overview .mobile-nav { display: none; }
+  .media-detail-back,
+  .media-detail-back:hover,
+  .media-detail-back:active {
+    border-color: transparent;
+    background: transparent;
+  }
   .browse-page, .library-page, .history-page, .search-page, .profile-page {
     width: 100%;
     min-width: 0;

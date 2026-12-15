@@ -35,7 +35,7 @@ export default function AppLayout() {
     return () => window.removeEventListener("istrem:open-media-page", openMediaPage);
   }, [location.pathname, location.search, navigate]);
   return (
-    <div className="app">
+    <div className={`app${location.pathname.startsWith("/Movie/") ? " is-media-overview" : ""}`}>
       <Header />
       <main key={location.pathname} className="route-view">
         <Outlet />
