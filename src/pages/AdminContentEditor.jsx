@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import Film from "lucide-react/icons/film";
 import { useBingeo } from "../context/BingeoContext";
 import AdminMediaUpload from "./AdminMediaUpload";
 
@@ -17,6 +18,7 @@ export default function AdminContentEditor() {
   const isUploadView = location.pathname.endsWith("/Upload");
   const isTitleView = Boolean(routeId) && !isEditView && !isUploadView;
   const editorOpen = Boolean(routeType || isEditView || isUploadView);
+  const libraryOpen = !editorOpen && !isTitleView;
   const [items, setItems] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const addDialog = useRef(null);
@@ -194,8 +196,8 @@ export default function AdminContentEditor() {
       </div>
     </dialog>
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
-    <div className={`admin-layout admin-cms-layout${editorOpen ? "" : " is-library-view"}`}>
-      {!editorOpen && <section className="admin-users" aria-label="Content catalog">
+    <div className={`admin-layout admin-cms-layout${libraryOpen ? " is-library-view" : ""}`}>
+      {libraryOpen && <section className="admin-users" aria-label="Content catalog">
         <label className="admin-search"><span className="sr-only">Search titles as you type</span><input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>
@@ -204,18 +206,18 @@ export default function AdminContentEditor() {
           <div className="admin-catalog-operations"><button type="button" onClick={() => navigate(`/Admin/Content/${item.id}`)}>View</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
         </article>) : <p className="admin-message">{query.trim() ? "No matching titles." : "No titles yet. Add your first movie or series."}</p>}</div>
       </section>}
-      {isTitleView && selected && <section className="admin-details admin-cms-editor admin-title-view" aria-label="Content details">
+      {isTitleView && (loading ? <p className="admin-message">Loading title...</p> : selected ? <section className="admin-details admin-cms-editor admin-title-view" aria-label="Content details">
         <button type="button" className="admin-editor-back" onClick={() => navigate("/Admin/Content")}>Back to content library</button>
-        <div className="admin-details-head"><div><span>{selected.type.toUpperCase()}</span><h2>{selected.title}</h2><p>{selected.meta}</p></div><button type="button" onClick={() => choose(selected)}>Edit</button></div>
-        <p className="admin-title-description">{selected.description}</p>
+        <div className="admin-title-view-head"><div><span>{selected.type}</span><h2>{selected.title}</h2><p>{selected.meta}{selected.genre ? ` · ${selected.genre}` : ""}</p></div><button type="button" onClick={() => choose(selected)}>Edit</button></div>
+        {selected.description && <p className="admin-title-description">{selected.description}</p>}
         <div className="admin-title-artwork">
           {selected.image && <figure><img src={selected.image} alt={`${selected.title} landscape artwork`} /><figcaption>Landscape artwork</figcaption></figure>}
           {selected.portraitImage && <figure><img src={selected.portraitImage} alt={`${selected.title} portrait artwork`} /><figcaption>Portrait artwork</figcaption></figure>}
         </div>
-        <section className="admin-title-files"><div className="admin-editor-block-head"><h3>Video</h3><button type="button" onClick={() => navigate(`/Admin/Content/${selected.id}/Upload`)}>Open File Manager</button></div>
-          {selected.type === "Movie" ? selected.videoSrc?.startsWith("https://") ? <video controls preload="metadata" src={selected.videoSrc} /> : <p>Video file stored. Open File Manager to replace or review its upload status.</p> : selected.episodes?.length ? <ul>{selected.episodes.map((episode) => <li key={`${episode.season}:${episode.number}`}>Season {episode.season}, episode {episode.number}: {episode.title} {episode.videoSrc?.startsWith("https://") && <video controls preload="metadata" src={episode.videoSrc} />}</li>)}</ul> : <p>No episodes added.</p>}
+        <section className="admin-title-files"><div className="admin-editor-block-head"><div><h3>{selected.type === "Series" ? "Episodes" : "Video"}</h3><p>{selected.type === "Series" ? `${selected.episodes?.length || 0} episodes` : "Title video"}</p></div><button type="button" onClick={() => navigate(`/Admin/Content/${selected.id}/Upload`)}>Open File Manager</button></div>
+          {selected.type === "Movie" ? selected.videoSrc?.startsWith("https://") ? <video controls preload="metadata" src={selected.videoSrc} /> : <div className="admin-video-frame"><Film aria-hidden="true" /><span>Video frame</span><small>Preview this stored video from the player.</small></div> : selected.episodes?.length ? <ul>{selected.episodes.map((episode) => <li key={`${episode.season}:${episode.number}`}><span>Season {episode.season}, episode {episode.number}: {episode.title}</span>{episode.videoSrc?.startsWith("https://") ? <video controls preload="metadata" src={episode.videoSrc} /> : <div className="admin-video-frame"><Film aria-hidden="true" /><span>Video frame</span></div>}</li>)}</ul> : <p>No episodes added.</p>}
         </section>
-      </section>}
+      </section> : <p className="admin-error" role="alert">This title could not be found.</p>)}
       {editorOpen && <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <button type="button" className="admin-editor-back" onClick={() => { if (!changed || window.confirm("Discard unsaved edits?")) navigate(isUploadView ? `/Admin/Content/${selectedId}/Edit` : "/Admin/Content"); }}>{isUploadView ? "Back to title details" : "Back to content library"}</button>
         <div className="admin-details-head"><div><span>{form.type.toUpperCase()} WORKSPACE</span><h2>{form.title || (selected ? `Edit ${form.type.toLowerCase()}` : `New ${form.type.toLowerCase()}`)}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Add the series details, artwork, and episodes" : "Add the movie details, artwork, and video"}</p></div><span className={`admin-title-status ${form.published && isReady(form) ? "is-live" : ""}`}>{form.published && isReady(form) ? "Live" : form.published ? "Waiting for files" : "Unpublished"}</span></div>
