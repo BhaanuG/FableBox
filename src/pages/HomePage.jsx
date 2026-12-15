@@ -1,14 +1,24 @@
+import { useEffect, useRef, useState } from "react";
 import ContentRail from "../components/movie/ContentRail";
 import HeroSection from "../components/sections/HeroSection";
 import { useAuth } from "../context/AuthContext";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { continueWatchingTitles } from "../utils/mediaRoutes";
+import { nextHomeTitle } from "../utils/homeTitleCycle";
 
 export default function HomePage() {
   useDocumentTitle("iStrem");
+  const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
   const { session } = useAuth();
-  const { movieTitles, seriesTitles, allTitles, watchProgress, heroTitle, catalogLoading, catalogError } = useBingeo();
+  const [heroTitle, setHeroTitle] = useState(null);
+  const selectedHero = useRef(false);
+  useEffect(() => {
+    if (!catalogLoading && !selectedHero.current && allTitles.length) {
+      selectedHero.current = true;
+      setHeroTitle(nextHomeTitle(allTitles, session?.id));
+    }
+  }, [allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <>

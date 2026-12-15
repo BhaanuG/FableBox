@@ -223,12 +223,10 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       if (!user) return send(res, 401, { error: "Sign in required" });
       if (path === "/catalog" && method === "GET") {
         const titles = (await content.find({ published: true }).sort({ id: -1 }).toArray()).filter(catalogReady);
-        const [settings, posterUrls] = await Promise.all([
-          database.collection("settings").findOne({ _id: "catalog" }), catalogPosterUrls(database, titles),
-        ]);
+        const posterUrls = await catalogPosterUrls(database, titles);
         return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(item.image.slice(19)) || "",
           portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(item.portraitImage.slice(19)) || "" : "" })),
-          posterExpiresAt: Date.now() + 10 * 60 * 1000, featuredId: settings?.featuredId || null });
+          posterExpiresAt: Date.now() + 10 * 60 * 1000 });
       }
       const downloadMatch = path.match(/^\/downloads\/(\d+)$/);
       if (downloadMatch && method === "GET") {
@@ -313,8 +311,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       if (path.startsWith("/admin/") && user.role !== "admin") return send(res, 403, { error: "Admin access required" });
       if (await handleMedia(req, res, { database, user, session, content, path, method, send, readBody }) !== false) return;
       if (path === "/admin/content" && method === "GET") {
-        return send(res, 200, { titles: (await content.find({}).sort({ id: 1 }).toArray()).map(publicContent),
-          featuredId: (await database.collection("settings").findOne({ _id: "catalog" }))?.featuredId || null });
+        return send(res, 200, { titles: (await content.find({}).sort({ id: 1 }).toArray()).map(publicContent) });
       }
       if (path === "/admin/content" && method === "POST") {
         const item = parseContent(await readBody(req, 1048576));
@@ -338,7 +335,6 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           const retained = mediaReferences(result);
           const removed = [...mediaReferences(previous)].filter((reference) => !retained.has(reference));
           await deleteMedia(database, removed);
-          if (!result.published || !catalogReady(result)) await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
           return send(res, 200, { title: publicContent(result) });
         }
         if (method === "DELETE") {
@@ -346,16 +342,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           const result = await content.deleteOne({ id });
           if (!result.deletedCount) return send(res, 404, { error: "Title not found" });
           await deleteMedia(database, mediaReferences(previous), id);
-          await database.collection("settings").updateOne({ _id: "catalog", featuredId: id }, { $set: { featuredId: null } });
           return send(res, 200, { ok: true });
         }
-      }
-      if (path === "/admin/featured" && method === "PUT") {
-        const { id } = await readBody(req);
-        if (id !== null && (!Number.isSafeInteger(id) || !catalogReady(await content.findOne({ id, published: true }))))
-          return send(res, 400, { error: "Choose a published Home title with artwork and video." });
-        await database.collection("settings").updateOne({ _id: "catalog" }, { $set: { featuredId: id } }, { upsert: true });
-        return send(res, 200, { featuredId: id });
       }
       if (path === "/me" && method === "PATCH") {
         const body = await readBody(req);

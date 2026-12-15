@@ -15,7 +15,7 @@ export function BingeoProvider({ children }) {
   const saveChain = useRef(Promise.resolve());
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
-  const [catalog, setCatalog] = useState({ titles: [], featuredId: null, loading: true, error: "" });
+  const [catalog, setCatalog] = useState({ titles: [], loading: true, error: "" });
   const refreshCatalog = async () => {
     try {
       const response = await fetch("/api/catalog");
@@ -32,9 +32,8 @@ export function BingeoProvider({ children }) {
             portraitImage: reusePortrait ? cached.portraitImage : portraitPosterUrl || item.portraitImage,
             posterExpiresAt: reuse ? cached.posterExpiresAt : data.posterExpiresAt };
         });
-        return JSON.stringify(current.titles) === JSON.stringify(titles) &&
-          current.featuredId === data.featuredId && !current.loading && !current.error
-          ? current : { titles, featuredId: data.featuredId, loading: false, error: "" };
+        return JSON.stringify(current.titles) === JSON.stringify(titles) && !current.loading && !current.error
+          ? current : { titles, loading: false, error: "" };
       });
     } catch {
       setCatalog((current) => current.error ? current : { ...current, loading: false, error: "Catalog unavailable" });
@@ -53,7 +52,6 @@ export function BingeoProvider({ children }) {
   const allTitles = catalog.titles;
   const movieTitles = allTitles.filter((item) => item.type === "Movie");
   const seriesTitles = allTitles.filter((item) => item.type === "Series");
-  const heroTitle = allTitles.find((item) => item.id === catalog.featuredId) || allTitles[0];
 
   useEffect(() => {
     setMyList(session?.myList || []);
@@ -242,7 +240,6 @@ export function BingeoProvider({ children }) {
         allTitles,
         movieTitles,
         seriesTitles,
-        heroTitle,
         catalogLoading: catalog.loading,
         catalogError: catalog.error,
         refreshCatalog,

@@ -9,7 +9,6 @@ const isReady = (item) => Boolean(item?.image?.startsWith("/api/media/posters/")
 export default function AdminContentEditor() {
   const { refreshCatalog } = useBingeo();
   const [items, setItems] = useState([]);
-  const [featuredId, setFeaturedId] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -41,7 +40,6 @@ export default function AdminContentEditor() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not load content.");
     setItems(data.titles);
-    setFeaturedId(data.featuredId);
     const next = data.titles.find((item) => item.id === (preferredId ?? Number(sessionStorage.getItem("admin-selected-title")))) || data.titles[0];
     setSelectedId(next?.id ?? null);
     setForm(next || newTitle());
@@ -54,7 +52,6 @@ export default function AdminContentEditor() {
     const fresh = data.titles.find((item) => item.id === id);
     if (fresh) {
       setItems(data.titles);
-      setFeaturedId(data.featuredId);
       setForm((current) => ({ ...current, image: fresh.image, portraitImage: fresh.portraitImage, videoSrc: fresh.videoSrc,
         episodes: current.episodes.map((episode) => ({ ...episode, videoSrc: fresh.episodes.find((entry) => entry.season === episode.season && entry.number === episode.number)?.videoSrc || episode.videoSrc })) }));
     }
@@ -73,7 +70,7 @@ export default function AdminContentEditor() {
         if (!response.ok) return;
         const data = await response.json();
         if (active) {
-          setItems(data.titles); setFeaturedId(data.featuredId);
+          setItems(data.titles);
           if (editorOpen && selectedId) {
             const fresh = data.titles.find((item) => item.id === selectedId);
             if (fresh) setForm((current) => JSON.stringify(current) === JSON.stringify(selected)
@@ -145,16 +142,8 @@ export default function AdminContentEditor() {
       if (remaining[0]) sessionStorage.setItem("admin-selected-title", remaining[0].id);
       else sessionStorage.removeItem("admin-selected-title");
       setSeason(Math.min(...(remaining[0]?.episodes?.length ? remaining[0].episodes.map((episode) => episode.season) : [1])));
-      if (featuredId === item.id) setFeaturedId(null);
       refreshCatalog(); setNotice("Title deleted.");
     }
-    catch (reason) { setError(reason.message); }
-    finally { setBusy(false); }
-  };
-  const feature = async (item = selected) => {
-    if (!item?.published || !isReady(item)) return;
-    setBusy(true); setError("");
-    try { const data = await request("/api/admin/featured", "PUT", { id: item.id }); setFeaturedId(data.featuredId); refreshCatalog(); setNotice(`${item.title} is now the Home feature.`); }
     catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   };
@@ -189,8 +178,8 @@ export default function AdminContentEditor() {
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>
           <button type="button" className="admin-catalog-art" onClick={() => choose(item)} aria-label={`Edit ${item.title}`}><picture>{item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}{(item.image || item.portraitImage) && <img src={item.image || item.portraitImage} alt="" loading="lazy" />}</picture></button>
-          <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) ? "is-live" : ""}>{item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}{featuredId === item.id ? " · Home feature" : ""}</span></div>
-          <div className="admin-catalog-operations"><button type="button" onClick={() => choose(item)}>Edit</button><button type="button" disabled={busy || !item.published || !isReady(item) || featuredId === item.id} onClick={() => feature(item)}>{featuredId === item.id ? "On Home" : "Set Home"}</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
+          <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) ? "is-live" : ""}>{item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</span></div>
+          <div className="admin-catalog-operations"><button type="button" onClick={() => choose(item)}>Edit</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
         </article>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
       </section>}
       {editorOpen && <section className="admin-details admin-cms-editor" aria-label="Content editor">
@@ -233,7 +222,7 @@ export default function AdminContentEditor() {
           <section className="admin-editor-block admin-publish-panel">
             <div className="admin-editor-block-head"><h3>Viewer access</h3><p>Control when this title appears on the website.</p></div>
             <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Publish to viewers</strong><small>Shows on Home and in the catalog when the files are ready.</small></span></label>
-            <div className="admin-publish-actions">{selected && <button type="button" disabled={busy || changed || !selected.published || !isReady(selected) || featuredId === selected.id} onClick={() => feature()}>{featuredId === selected.id ? "Featured on Home" : "Set as Home feature"}</button>}{selected && <button type="button" disabled={busy} onClick={() => remove()}>Delete title</button>}</div>
+            <div className="admin-publish-actions">{selected && <button type="button" disabled={busy} onClick={() => remove()}>Delete title</button>}</div>
           </section>
           <div className="admin-cms-form-actions"><span>{changed ? "Unsaved changes" : selected ? "All changes saved" : "Save to create this title"}</span><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save title"}</button></div>
         </form>
