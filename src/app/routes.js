@@ -4,14 +4,18 @@ import ProtectedRoute from "../layouts/ProtectedRoute";
 import SignInPage from "../pages/SignInPage";
 import RouteLoader from "../components/common/RouteLoader";
 import DownloadsPage from "../pages/DownloadsPage";
+import NotFoundPage from "../pages/NotFoundPage";
+import RouteErrorPage from "../components/common/RouteErrorPage";
 
 export const router = createBrowserRouter([
   {
     path: "/Sign-In",
     Component: SignInPage,
+    ErrorBoundary: RouteErrorPage,
   },
   {
     Component: ProtectedRoute,
+    ErrorBoundary: RouteErrorPage,
     HydrateFallback: RouteLoader,
     children: [
       { path: "/Admin", loader: () => redirect("/Admin/Content") },
@@ -68,7 +72,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "*",
-            lazy: async () => ({ Component: (await import("../pages/NotFoundPage")).default }),
+            Component: NotFoundPage,
           },
         ],
       },

@@ -1,4 +1,4 @@
-const CACHE = "istrem-shell-v1";
+const CACHE = "istrem-shell-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/istrem-icon.svg", "/icons/istrem-192.png", "/icons/istrem-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -29,8 +29,9 @@ self.addEventListener("fetch", (event) => {
     }).catch(async () => (await caches.match("/")) || Response.error()));
     return;
   }
-  if (url.pathname.startsWith("/assets/") || SHELL.includes(url.pathname)) event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+  if (url.pathname.startsWith("/assets/") || SHELL.includes(url.pathname)) event.respondWith(fetch(request).then((response) => {
     if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
+    else if (response.status === 404) caches.delete(CACHE);
     return response;
-  })));
+  }).catch(async () => (await caches.match(request)) || Response.error()));
 });
