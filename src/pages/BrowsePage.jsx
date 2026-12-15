@@ -8,25 +8,13 @@ export default function BrowsePage({ type }) {
   useDocumentTitle(`${type} | iStrem`);
 
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("Release Year: Newest");
   const { movieTitles, seriesTitles } = useBingeo();
   const isSeries = type === "Series";
   const sourceTitles = isSeries ? seriesTitles : movieTitles;
   const filteredTitles = useMemo(
-    () =>
-      sourceTitles
-        .filter(
-          (item) =>
-            `${item.title} ${item.genre} ${item.meta}`
-              .toLowerCase()
-              .includes(query.trim().toLowerCase()),
-        )
-        .sort((a, b) => {
-          if (sort === "Title A–Z") return a.title.localeCompare(b.title);
-          const year = (item) => Number(item.meta.match(/\b(?:19|20)\d{2}\b/)?.[0] || 0);
-          return sort === "Release Year: Oldest" ? year(a) - year(b) : year(b) - year(a);
-        }),
-    [sourceTitles, query, sort],
+    () => sourceTitles.filter((item) => `${item.title} ${item.genre} ${item.meta}`
+      .toLowerCase().includes(query.trim().toLowerCase())),
+    [sourceTitles, query],
   );
   const TitleCard = isSeries ? SeriesCard : PosterCard;
 
@@ -34,7 +22,6 @@ export default function BrowsePage({ type }) {
     <div className={`browse-page catalog-page ${isSeries ? "series-catalog" : "movies-catalog"}`}>
       <header className="catalog-intro">
         <div className="browse-head">
-          <span>{isSeries ? "STORIES IN EPISODES" : "THE FILM COLLECTION"}</span>
           <h1>{type}</h1>
           <p>
             {isSeries
@@ -54,44 +41,15 @@ export default function BrowsePage({ type }) {
       </header>
 
       <section className="catalog-results" aria-label={`${type} collection`}>
-        <div className="catalog-results-head">
-          <div>
-            <span>{isSeries ? "BROWSE SERIES" : "BROWSE FILMS"}</span>
-            <h2>
-              {query ? "Your Matches" : isSeries ? "All Series" : "All Films"}
-            </h2>
-          </div>
-          <span className="catalog-total" aria-live="polite" aria-atomic="true">
-            {filteredTitles.length} {filteredTitles.length === 1 ? "title" : "titles"}
-          </span>
-        </div>
-        <div className="filter-row">
-          <label className="sort-filter">
-            <span className="sr-only">Sort titles</span>
-            <select value={sort} onChange={(event) => setSort(event.target.value)}>
-              <option>Release Year: Newest</option>
-              <option>Release Year: Oldest</option>
-              <option>Title A–Z</option>
-            </select>
-          </label>
-        </div>
         {filteredTitles.length ? (
           <div className={`browse-grid ${isSeries ? "series-grid" : "movie-grid"}`}>
-            {filteredTitles.map((item) => (
-              <TitleCard key={item.id} item={item} />
-            ))}
+            {filteredTitles.map((item) => <TitleCard key={item.id} item={item} />)}
           </div>
         ) : (
           <div className="browse-empty">
             <h2>{query ? `No ${type} Match This Search` : `No ${type} Yet`}</h2>
             <p>{query ? "Try another title or clear the search." : "Check back soon for new titles."}</p>
-            {query && <button
-              onClick={() => {
-                setQuery("");
-              }}
-            >
-              Clear Search
-            </button>}
+            {query && <button onClick={() => setQuery("")}>Clear Search</button>}
           </div>
         )}
       </section>
