@@ -4426,7 +4426,7 @@
   .admin-cms-actions button { flex: 1; }
   .admin-cms-preview { grid-template-columns: minmax(0, 1fr); }
   .admin-cms-preview .admin-cms-poster { max-width: 100%; }
-  .admin-cms-form-actions { gap: 10px; margin-inline: -20px; padding-inline: 20px; }
+  .admin-cms-form-actions { gap: 10px; padding: 10px 20px max(10px, env(safe-area-inset-bottom)); }
   .admin-cms-form-actions > span { flex: 1 0 100%; }
   .admin-cms-form-actions button { width: auto; min-width: 0; }
   .admin-cms-form-actions button[type="submit"] { margin-left: auto; }
@@ -4577,8 +4577,22 @@
 .admin-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
 .admin-head, .admin-tabs, .admin-layout, .admin-cms-actions, .admin-cms-editor { width: 100%; max-width: 100%; min-width: 0; }
 .admin-cms-editor, .admin-cms-form, .admin-cms-form > *, .admin-editor-block, .admin-media-grid, .admin-media-upload { min-width: 0; }
-.admin-cms-editor { overflow: hidden; }
-.admin-cms-form-actions { width: 100%; min-width: 0; }
+.admin-cms-editor { overflow: visible; }
+.admin-cms-editor:has(.admin-cms-form-actions) { margin-bottom: 92px; }
+.admin-cms-form-actions {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px max(24px, calc((100vw - 1440px) / 2));
+  background: #202020f5;
+  box-shadow: 0 -8px 24px #0006;
+  backdrop-filter: blur(14px);
+}
 .admin-cms-form-actions > * { min-width: 0; }
 .admin-head .admin-tabs { width: fit-content; margin: 10px 0 8px; }
 .admin-cms-actions { justify-content: flex-end; }
