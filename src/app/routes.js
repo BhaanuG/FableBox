@@ -20,6 +20,10 @@ export const router = createBrowserRouter([
     children: [
       { path: "/Admin", loader: () => redirect("/Admin/Content") },
       { path: "/Admin/Content", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Content/Add", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Content/Add/:type", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Content/:id/Edit", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Content/:id/Upload", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
       { path: "/Admin/Users", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
       {
         path: "/",
