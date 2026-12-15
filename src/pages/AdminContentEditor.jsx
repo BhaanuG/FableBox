@@ -27,9 +27,12 @@ export default function AdminContentEditor() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [uploads, setUploads] = useState([]);
-  const filtered = useMemo(() => items.filter((item) =>
-    (type === "All" || item.type === type) && item.title.toLowerCase().includes(query.trim().toLowerCase()),
-  ), [items, query, type]);
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return items.filter((item) => (type === "All" || item.type === type) &&
+      [item.title, item.type, item.meta, item.genre, item.description].some((value) => String(value || "").toLowerCase().includes(search)),
+    );
+  }, [items, query, type]);
   const selected = items.find((item) => item.id === selectedId);
   const changed = JSON.stringify(form) !== JSON.stringify(selected || newTitle(form.type));
   const seasons = [...new Set(form.episodes.map((episode) => episode.season))].sort((a, b) => a - b);
@@ -191,13 +194,13 @@ export default function AdminContentEditor() {
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
     <div className={`admin-layout admin-cms-layout${editorOpen ? "" : " is-library-view"}`}>
       {!editorOpen && <section className="admin-users" aria-label="Content catalog">
-        <label className="admin-search"><span className="sr-only">Search titles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
+        <label className="admin-search"><span className="sr-only">Search titles as you type</span><input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>
           <button type="button" className="admin-catalog-art" onClick={() => choose(item)} aria-label={`Edit ${item.title}`}><picture>{item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}{(item.image || item.portraitImage) && <img src={item.image || item.portraitImage} alt="" loading="lazy" />}</picture></button>
           <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) ? "is-live" : ""}>{item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</span></div>
           <div className="admin-catalog-operations"><button type="button" onClick={() => choose(item)}>Edit</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
-        </article>) : <p className="admin-message">No titles yet. Add your first movie or series.</p>}</div>
+        </article>) : <p className="admin-message">{query.trim() ? "No matching titles." : "No titles yet. Add your first movie or series."}</p>}</div>
       </section>}
       {editorOpen && <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <button type="button" className="admin-editor-back" onClick={() => { if (!changed || window.confirm("Discard unsaved edits?")) navigate(isUploadView ? `/Admin/Content/${selectedId}/Edit` : "/Admin/Content"); }}>{isUploadView ? "Back to title details" : "Back to content library"}</button>

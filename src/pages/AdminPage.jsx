@@ -58,9 +58,10 @@ export default function AdminPage() {
     else if (!createOpen && dialog?.open) dialog.close();
   }, [createOpen]);
 
-  const filtered = useMemo(() => users.filter((user) =>
-    `${user.displayName} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
-  ), [users, query]);
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return users.filter((user) => `${user.displayName} ${user.email} ${user.role}`.toLowerCase().includes(search));
+  }, [users, query]);
   const selected = users.find((user) => user.id === selectedId);
   const history = selected ? Object.entries(selected.watchHistory).sort((a, b) =>
     b[1].lastWatchedAt - a[1].lastWatchedAt,
@@ -160,7 +161,7 @@ export default function AdminPage() {
           <div className="admin-panel-heading"><div><span>ACCOUNTS</span><h2>All users</h2></div><b>{users.length}</b></div>
           <label className="admin-search">
             <span className="sr-only">Search users</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users" />
+            <input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users" />
           </label>
           {loading ? <p className="admin-message">Loading accounts...</p> : filtered.length ? (
             <div className="admin-user-list">
