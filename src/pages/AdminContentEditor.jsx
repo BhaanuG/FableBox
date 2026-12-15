@@ -86,7 +86,7 @@ export default function AdminContentEditor() {
         setSelectedId(item.id);
         setForm(item);
         setSeason(Math.min(...(item.episodes?.length ? item.episodes.map((episode) => episode.season) : [1])));
-      } else setError("This title could not be found.");
+      } else navigate("/Home", { replace: true });
     } else {
       setSelectedId(null);
       setForm(newTitle());
@@ -217,7 +217,7 @@ export default function AdminContentEditor() {
         <section className="admin-title-files"><div className="admin-editor-block-head"><div><h3>{selected.type === "Series" ? "Episodes" : "Video"}</h3><p>{selected.type === "Series" ? `${selected.episodes?.length || 0} episodes` : "Title video"}</p></div><button type="button" onClick={() => navigate(`/Admin/Content/${selected.id}/Upload`)}>Open File Manager</button></div>
           {selected.type === "Movie" ? selected.videoSrc?.startsWith("https://") ? <video controls preload="metadata" src={selected.videoSrc} /> : <div className="admin-video-frame"><Film aria-hidden="true" /><span>Video frame</span><small>Preview this stored video from the player.</small></div> : selected.episodes?.length ? <ul>{selected.episodes.map((episode) => <li key={`${episode.season}:${episode.number}`}><span>Season {episode.season}, episode {episode.number}: {episode.title}</span>{episode.videoSrc?.startsWith("https://") ? <video controls preload="metadata" src={episode.videoSrc} /> : <div className="admin-video-frame"><Film aria-hidden="true" /><span>Video frame</span></div>}</li>)}</ul> : <p>No episodes added.</p>}
         </section>
-      </section> : <p className="admin-error" role="alert">This title could not be found.</p>)}
+      </section> : null)}
       {editorOpen && <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <button type="button" className="admin-editor-back" onClick={() => { if (!changed || window.confirm("Discard unsaved edits?")) navigate(isUploadView ? `/Admin/Content/${selectedId}/Edit` : "/Admin/Content"); }}>{isUploadView ? "Back to title details" : "Back to content library"}</button>
         <div className="admin-details-head"><div><span>{form.type.toUpperCase()} WORKSPACE</span><h2>{form.title || (selected ? `Edit ${form.type.toLowerCase()}` : `New ${form.type.toLowerCase()}`)}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Add the series details, artwork, and episodes" : "Add the movie details, artwork, and video"}</p></div><span className={`admin-title-status ${form.published && isReady(form) ? "is-live" : ""}`}>{form.published && isReady(form) ? "Live" : form.published ? "Waiting for files" : "Unpublished"}</span></div>
