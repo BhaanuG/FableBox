@@ -1,4 +1,4 @@
-const CACHE = "istrem-shell-v3";
+const CACHE = "istrem-shell-v4";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/istrem-192.png", "/icons/istrem-512.png"];
 
 self.addEventListener("install", (event) => {
