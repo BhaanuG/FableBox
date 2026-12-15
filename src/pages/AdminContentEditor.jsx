@@ -47,6 +47,19 @@ export default function AdminContentEditor() {
     setForm(next || newTitle());
     setSeason(Math.min(...(next?.episodes?.length ? next.episodes.map((episode) => episode.season) : [1])));
   };
+  const refreshTitleMedia = async (id) => {
+    const response = await fetch("/api/admin/content");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not refresh the uploaded files.");
+    const fresh = data.titles.find((item) => item.id === id);
+    if (fresh) {
+      setItems(data.titles);
+      setFeaturedId(data.featuredId);
+      setForm((current) => ({ ...current, image: fresh.image, portraitImage: fresh.portraitImage, videoSrc: fresh.videoSrc,
+        episodes: current.episodes.map((episode) => ({ ...episode, videoSrc: fresh.episodes.find((entry) => entry.season === episode.season && entry.number === episode.number)?.videoSrc || episode.videoSrc })) }));
+    }
+    await refreshCatalog();
+  };
   useEffect(() => {
     load().catch((reason) => setError(reason.message)).finally(() => setLoading(false));
     fetch("/api/admin/uploads/cleanup", { method: "POST" }).catch(() => {});
@@ -59,12 +72,19 @@ export default function AdminContentEditor() {
         const response = await fetch("/api/admin/content");
         if (!response.ok) return;
         const data = await response.json();
-        if (active) { setItems(data.titles); setFeaturedId(data.featuredId); }
+        if (active) {
+          setItems(data.titles); setFeaturedId(data.featuredId);
+          if (editorOpen && selectedId) {
+            const fresh = data.titles.find((item) => item.id === selectedId);
+            if (fresh) setForm((current) => JSON.stringify(current) === JSON.stringify(selected)
+              ? fresh : { ...current, image: fresh.image, portraitImage: fresh.portraitImage, videoSrc: fresh.videoSrc });
+          }
+        }
       } catch { /* The next poll or page visit will retry. */ }
     };
     const timer = window.setInterval(update, 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [editorOpen, selectedId]);
   useEffect(() => {
     if (!selectedId) { setUploads([]); return; }
     let active = true;
@@ -188,11 +208,11 @@ export default function AdminContentEditor() {
           <div className="admin-editor-block-head"><h3 id="admin-files-label">Files</h3><p>Published titles appear on Home when their artwork and video are ready.</p></div>
           <div className="admin-media-grid">
           <AdminMediaUpload key="poster" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="poster" latestJob={latestUpload("poster")} disabled={uploadDisabled}
-            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />
+            onReady={refreshTitleMedia} />
           <AdminMediaUpload key="portrait" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="portrait" latestJob={latestUpload("portrait")} disabled={uploadDisabled}
-            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} />
+            onReady={refreshTitleMedia} />
           {form.type === "Movie" && <AdminMediaUpload key="movie-video" title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" latestJob={latestUpload("video")} disabled={uploadDisabled}
-            onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); setEditorOpen(false); }} />}
+            onReady={refreshTitleMedia} />}
           </div>
           {form.type === "Series" && <section className="admin-episodes" aria-labelledby="admin-episodes-title">
             <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add an episode, then choose its video file.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
@@ -204,7 +224,7 @@ export default function AdminContentEditor() {
                 <label>Episode number<input type="number" value={episode.number} readOnly /></label>
                 <label className="admin-episode-wide">Episode title<input required maxLength={100} value={episode.title} onChange={(event) => updateEpisode(index, "title", event.target.value)} /></label>
                 <div className="admin-episode-wide"><AdminMediaUpload key={`${episode.season}-${episode.number}`} title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
-                  onReady={async (id) => { await Promise.all([load(id), refreshCatalog()]); }} /></div>
+                  onReady={refreshTitleMedia} /></div>
               </div><button className="admin-episode-remove" type="button" onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
             </fieldset>) : <p className="admin-message">Start with season 1.</p>}
             {seasons.length > 0 && <button className="admin-add-episode" type="button" onClick={() => addEpisode()}>Add episode to season {season}</button>}

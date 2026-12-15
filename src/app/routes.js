@@ -3,6 +3,7 @@ import AppLayout from "../layouts/AppLayout";
 import ProtectedRoute from "../layouts/ProtectedRoute";
 import SignInPage from "../pages/SignInPage";
 import RouteLoader from "../components/common/RouteLoader";
+import DownloadsPage from "../pages/DownloadsPage";
 
 export const router = createBrowserRouter([
   {
@@ -47,7 +48,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "Downloads",
-            lazy: async () => ({ Component: (await import("../pages/DownloadsPage")).default }),
+            Component: DownloadsPage,
           },
           {
             path: "Search",

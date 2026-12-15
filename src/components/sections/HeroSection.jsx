@@ -3,6 +3,7 @@ import Play from "lucide-react/icons/play";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
+import DownloadButton from "../movie/DownloadButton";
 
 export default function HeroSection({ item: heroTitle }) {
   const { showToast, openOverview } = useBingeo();
@@ -30,6 +31,7 @@ export default function HeroSection({ item: heroTitle }) {
           <button className="secondary-btn" onClick={() => openOverview(heroTitle)}>
             <Info size={18} /> Details
           </button>
+          <DownloadButton item={heroTitle} className="secondary-btn" label />
         </div>
       </div>
     </section>

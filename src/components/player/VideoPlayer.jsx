@@ -149,9 +149,9 @@ export default function VideoPlayer() {
   }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
 
   useEffect(() => {
-    setSource(playing?.playbackSource || "");
+    setSource(playing?.localPlaybackSource || playing?.playbackSource || "");
     setSourceLoading(false);
-  }, [playing?.playbackSource]);
+  }, [playing?.localPlaybackSource, playing?.playbackSource]);
 
   const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
   useEffect(() => {

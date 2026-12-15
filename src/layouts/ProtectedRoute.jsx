@@ -12,5 +12,7 @@ export default function ProtectedRoute() {
     return <Navigate to="/Sign-In" replace state={{ from: location.pathname }} />
   }
 
+  if (session.offline && location.pathname !== "/Downloads") return <Navigate to="/Downloads" replace />;
+
   return <Outlet />
 }

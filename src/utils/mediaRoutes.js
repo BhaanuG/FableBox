@@ -32,6 +32,10 @@ export function continueWatchingTitles(titles, progress) {
 }
 
 export async function startWatch(item, navigate, from, showToast) {
+  if (item.localPlaybackSource) {
+    navigate(mediaWatchPath(item, "offline"), { state: { from } });
+    return;
+  }
   try {
     const response = await fetch('/api/watch-tickets', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

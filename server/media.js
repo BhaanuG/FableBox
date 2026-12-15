@@ -117,6 +117,25 @@ export async function createStream(database, user, session, source, contentId, e
   return { videoSrc: await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 4 * 60 * 60 }) };
 }
 
+export async function streamDownload(res, upload, start, end, getStorage = storage) {
+  const length = end - start + 1;
+  const object = await getStorage().send(new GetObjectCommand({
+    Bucket: bucket, Key: upload.key, Range: `bytes=${start}-${end}`,
+  }));
+  res.writeHead(206, {
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-store",
+    "Content-Length": length,
+    "Content-Range": `bytes ${start}-${end}/${upload.size}`,
+    "Content-Type": upload.mime || "application/octet-stream",
+    ETag: upload._id,
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+  });
+  object.Body.on("error", () => res.destroy());
+  object.Body.pipe(res);
+}
+
 export async function handleMedia(req, res, { database, user, session, content, path, method, send, readBody, getStorage = storage }) {
   const uploads = database.collection("uploads");
   if (path === "/admin/uploads" && method === "GET") {

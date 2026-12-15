@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { mediaDetailsPath, startWatch } from "../../utils/mediaRoutes";
+import DownloadButton from "./DownloadButton";
 
 export default function OverviewModal() {
   const {
@@ -116,6 +117,7 @@ export default function OverviewModal() {
                 {listed ? <Check size={17} /> : <Plus size={17} />}
                 <span>{listed ? "In My List" : "Add To My List"}</span>
               </button>
+              <DownloadButton item={overviewItem} className="media-detail-save" label />
               <button
                 type="button"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition hover:bg-white/20"

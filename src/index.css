@@ -1852,6 +1852,9 @@
   color: #aaa69e;
   font-size: 9px;
 }
+.download-entry-actions { display: flex; align-items: center; gap: 8px; }
+.media-episode-row { display: flex; align-items: center; gap: 10px; }
+.media-episode-row .media-episode { flex: 1; min-width: 0; }
 .downloads-saved-rail {
   margin-top: 12px;
 }

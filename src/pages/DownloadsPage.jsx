@@ -1,17 +1,30 @@
-import ArrowUpRight from "lucide-react/icons/arrow-up-right";
+import Check from "lucide-react/icons/check";
 import Download from "lucide-react/icons/download";
-import WifiOff from "lucide-react/icons/wifi-off";
-import { Link } from "react-router-dom";
-import ContentRail from "../components/movie/ContentRail";
+import Play from "lucide-react/icons/play";
+import Trash2 from "lucide-react/icons/trash-2";
+import { useCallback, useEffect, useState } from "react";
+import DownloadButton from "../components/movie/DownloadButton";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { listOfflineDownloads, openOfflineMedia, removeOfflineDownload } from "../utils/offlineDownloads";
 
 export default function DownloadsPage() {
   useDocumentTitle("Downloads | IStrem");
-  const { myList, allTitles } = useBingeo();
-  const offlineTitles = allTitles.filter((item) => Boolean(item.offlineSrc));
-  const savedTitles = allTitles.filter((item) => myList.includes(item.id));
-  const availableCount = String(offlineTitles.length).padStart(2, "0");
+  const { playTitle } = useBingeo();
+  const [downloads, setDownloads] = useState([]);
+  const [error, setError] = useState("");
+  const refresh = useCallback(() => listOfflineDownloads().then(setDownloads).catch(() => setError("Could not read downloads stored on this device.")), []);
+  useEffect(() => {
+    refresh();
+    window.addEventListener("offline-downloads-change", refresh);
+    return () => window.removeEventListener("offline-downloads-change", refresh);
+  }, [refresh]);
+  const play = async (record) => {
+    try { const source = await openOfflineMedia(record); playTitle({ ...record, localPlaybackSource: source }); }
+    catch { setError("This saved video is missing from device storage. Remove it and download it again."); }
+  };
+  const remove = async (record) => { try { await removeOfflineDownload(record); } catch { setError("Could not remove this device download."); } };
+  const ready = downloads.filter((entry) => entry.status === "ready");
 
   return (
     <div className="library-page downloads-page">
@@ -23,29 +36,31 @@ export default function DownloadsPage() {
         </div>
         <div
           className="downloads-count"
-          aria-label={`${offlineTitles.length} titles available offline`}
+          aria-label={`${ready.length} titles available offline`}
         >
-          <b>{availableCount}</b>
+          <b>{String(ready.length).padStart(2, "0")}</b>
           <span>Available Offline</span>
         </div>
       </header>
 
-      {offlineTitles.length > 0 ? (
+      {error && <p className="admin-error" role="alert">{error}</p>}
+      {downloads.length > 0 ? (
         <section className="downloads-available" aria-labelledby="downloads-available-title">
           <div className="downloads-section-heading">
             <div>
               <span>READY WITHOUT A CONNECTION</span>
               <h2 id="downloads-available-title">Available Offline</h2>
             </div>
-            <Download size={18} aria-hidden="true" />
+            <Check size={18} aria-hidden="true" />
           </div>
           <div className="browse-grid downloads-grid">
-            {offlineTitles.map((item) => (
-              <article className="download-entry" key={item.id}>
-                <img src={item.portraitImage || item.image} alt={`${item.title} artwork`} loading="lazy" decoding="async" />
-                <div>
-                  <b>{item.title}</b>
-                  <span>{item.meta}</span>
+            {downloads.map((item) => (
+              <article className="download-entry" key={item.key}>
+                <img src={item.portraitImage || item.image} alt={`${item.title} artwork`} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
+                <div><b>{item.title}{item.episode ? ` · S${item.episode.season} E${item.episode.number}` : ""}</b><span>{item.status === "ready" ? `${item.meta} · Available offline` : `Download paused · ${Math.floor(100 * item.downloadedBytes / (item.totalBytes || 1))}%`}</span></div>
+                <div className="download-entry-actions">
+                  {item.status === "ready" ? <button type="button" className="primary-btn" onClick={() => play(item)}><Play size={16} fill="currentColor" /> Play</button> : <DownloadButton item={{ ...item, episodes: [] }} episode={item.episode} className="media-detail-save" label />}
+                  <button type="button" className="card-action" aria-label={`Remove ${item.title} download`} onClick={() => remove(item)}><Trash2 size={16} /></button>
                 </div>
               </article>
             ))}
@@ -54,49 +69,19 @@ export default function DownloadsPage() {
       ) : (
         <section className="downloads-status" aria-labelledby="downloads-status-title">
           <div className="downloads-status-mark" aria-hidden="true">
-            <WifiOff size={22} strokeWidth={1.6} />
+            <Download size={22} strokeWidth={1.6} />
           </div>
           <div className="downloads-status-copy">
             <span>OFFLINE LIBRARY</span>
             <h2 id="downloads-status-title">No Offline Titles Yet</h2>
             <p>
-              Offline playback is not enabled in this preview, so there are no files to show here.
-              Your saved titles stay in My List and remain easy to find while online.
+              Download a movie or series episode while online. It will be saved on this device and can be played here without a connection.
             </p>
           </div>
-          <span className="downloads-status-label">NOT AVAILABLE</span>
+          <span className="downloads-status-label">READY WHEN YOU ARE</span>
         </section>
       )}
 
-      <section className="downloads-next-steps" aria-labelledby="downloads-next-title">
-        <div className="downloads-next-copy">
-          <span>KEEP YOUR PLACE</span>
-          <h2 id="downloads-next-title">Save A Story For Later</h2>
-          <p>
-            Build a shortlist in My List. It is separate from offline downloads, so you will always
-            know which titles are saved and which are available without a connection.
-          </p>
-        </div>
-        <div className="downloads-next-actions">
-          <Link className="downloads-list-link" to="/My-List">
-            My List <b>{savedTitles.length}</b> <ArrowUpRight size={16} />
-          </Link>
-          <Link className="downloads-catalog-link" to="/Movies">
-            Browse Movies <ArrowUpRight size={16} />
-          </Link>
-        </div>
-      </section>
-
-      {savedTitles.length > 0 && (
-        <div className="downloads-saved-rail">
-          <ContentRail
-            title="Saved For Later"
-            items={savedTitles}
-            variant="poster"
-            viewAllPath="/My-List"
-          />
-        </div>
-      )}
     </div>
   );
 }

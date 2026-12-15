@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { MongoClient, ObjectId } from "mongodb";
-import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef } from "./media.js";
+import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef, streamDownload } from "./media.js";
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
@@ -229,6 +229,33 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(item.image.slice(19)) || "",
           portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(item.portraitImage.slice(19)) || "" : "" })),
           posterExpiresAt: Date.now() + 10 * 60 * 1000, featuredId: settings?.featuredId || null });
+      }
+      const downloadMatch = path.match(/^\/downloads\/(\d+)$/);
+      if (downloadMatch && method === "GET") {
+        const id = Number(downloadMatch[1]);
+        const query = new URL(req.url, "http://localhost").searchParams;
+        const season = query.has("season") ? Number(query.get("season")) : null;
+        const number = query.has("episode") ? Number(query.get("episode")) : null;
+        const item = await content.findOne({ id, published: true }, { projection: { type: 1, videoSrc: 1, episodes: 1, published: 1 } });
+        if (!item || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
+        let episode = null;
+        let source = item.videoSrc;
+        if (item.type === "Series") {
+          if (!Number.isSafeInteger(season) || !Number.isSafeInteger(number)) return send(res, 400, { error: "Choose a series episode" });
+          episode = item.episodes?.find((entry) => entry.season === season && entry.number === number);
+          source = episode?.videoSrc;
+        } else if (season !== null || number !== null) return send(res, 400, { error: "Invalid movie episode" });
+        if (!isMediaRef(source)) return send(res, 404, { error: "Video unavailable" });
+        const upload = await database.collection("uploads").findOne({ _id: source.slice(13), contentId: id, kind: "video", status: "ready", episode: episode ? { season, number } : null });
+        if (!upload) return send(res, 404, { error: "Video unavailable" });
+        const range = req.headers.range?.match(/^bytes=(\d+)-(\d+)$/);
+        const start = range ? Number(range[1]) : -1;
+        const end = range ? Number(range[2]) : -1;
+        if (!range || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end >= upload.size || end - start >= 8 * 1024 * 1024) {
+          res.writeHead(416, { "Content-Range": `bytes */${upload.size}`, "Cache-Control": "no-store" });
+          return res.end();
+        }
+        return streamDownload(res, upload, start, end);
       }
       if (path === "/watch-tickets" && method === "POST") {
         const body = await readBody(req);

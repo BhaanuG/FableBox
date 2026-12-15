@@ -42,7 +42,7 @@ export function BingeoProvider({ children }) {
   };
 
   useEffect(() => {
-    if (!session?.id) return;
+    if (!session?.id || session.offline) return;
     const update = () => { if (document.visibilityState === "visible") refreshCatalog(); };
     refreshCatalog();
     const timer = window.setInterval(update, 15000);
@@ -63,7 +63,7 @@ export function BingeoProvider({ children }) {
   }, [session?.id]);
 
   useEffect(() => {
-    if (!session || activityUserId !== session.id) return;
+    if (!session || session.offline || activityUserId !== session.id) return;
     const timer = window.setTimeout(() => {
       const body = JSON.stringify({ ownerId: session.id, myList, watchProgress, watchHistory });
       saveChain.current = saveChain.current.then(async () => {
@@ -161,6 +161,11 @@ export function BingeoProvider({ children }) {
       },
     }));
   };
+
+  useEffect(() => {
+    const source = playing?.localPlaybackSource;
+    return () => { if (source) URL.revokeObjectURL(source); };
+  }, [playing?.localPlaybackSource]);
 
   const removeFromHistory = (id) => {
     setWatchHistory((current) => {

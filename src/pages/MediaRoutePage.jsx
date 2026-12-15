@@ -5,6 +5,7 @@ import Plus from "lucide-react/icons/plus";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ContentRail from "../components/movie/ContentRail";
+import DownloadButton from "../components/movie/DownloadButton";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getMediaBySlug, startWatch } from "../utils/mediaRoutes";
@@ -95,6 +96,7 @@ export default function MediaRoutePage() {
                 {listed ? <Check size={17} /> : <Plus size={17} />}
                 {listed ? "In My List" : "Add To My List"}
               </button>
+              <DownloadButton item={item} className="media-detail-save" label />
             </div>
 
             <div className="media-detail-rule" />
@@ -125,13 +127,13 @@ export default function MediaRoutePage() {
         {isSeries && episodes.length > 0 && <section className="media-episodes" aria-labelledby="media-episodes-title">
           <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
           <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => setSelectedSeason(number)}>Season {number}</button>)}</div>
-          {visibleEpisodes.map((episode) => <button type="button" key={`${episode.season}:${episode.number}`} className="media-episode" onClick={() => {
+          {visibleEpisodes.map((episode) => <div className="media-episode-row" key={`${episode.season}:${episode.number}`}><button type="button" className="media-episode" onClick={() => {
             startWatch({ ...item, episode }, navigate, location.pathname, showToast);
           }}>
             <img src={episode.image || item.image} alt="" loading="lazy" />
             <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b></span>
             <Play size={20} aria-hidden="true" />
-          </button>)}
+          </button><DownloadButton item={item} episode={episode} /></div>)}
         </section>}
 
         {related.length > 0 && (
@@ -160,7 +162,7 @@ export function WatchRoutePage() {
   const [error, setError] = useState("");
   useDocumentTitle("Watching | IStrem");
   useEffect(() => {
-    if (catalogLoading || redeemed.current === code) return;
+    if (code === "offline" || catalogLoading || redeemed.current === code) return;
     redeemed.current = code;
     setPlaying(null);
     fetch(`/api/watch-tickets/${encodeURIComponent(code)}`, { method: "POST" })

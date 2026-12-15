@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
+import DownloadButton from "./DownloadButton";
 
 export default function MovieCard({ item, variant = "poster", progress = null, progressInfo, progressLabel }) {
   const { showToast, openOverview, myList, toggleList } = useBingeo();
@@ -92,6 +93,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             >
               {listed ? <Check size={16} /> : <Plus size={16} />}
             </button>
+            <DownloadButton item={item} />
           </div>
         </div>
       </article>
@@ -173,6 +175,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             >
               {listed ? <Check size={16} /> : <Plus size={16} />}
             </button>
+            <DownloadButton item={item} />
           </div>
         </div>
       </div>
