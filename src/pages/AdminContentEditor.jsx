@@ -69,19 +69,12 @@ export default function AdminContentEditor() {
         const response = await fetch("/api/admin/content");
         if (!response.ok) return;
         const data = await response.json();
-        if (active) {
-          setItems(data.titles);
-          if (editorOpen && selectedId) {
-            const fresh = data.titles.find((item) => item.id === selectedId);
-            if (fresh) setForm((current) => JSON.stringify(current) === JSON.stringify(selected)
-              ? fresh : { ...current, image: fresh.image, portraitImage: fresh.portraitImage, videoSrc: fresh.videoSrc });
-          }
-        }
+        if (active) setItems(data.titles);
       } catch { /* The next poll or page visit will retry. */ }
     };
     const timer = window.setInterval(update, 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [editorOpen, selectedId]);
+  }, []);
   useEffect(() => {
     if (!selectedId) { setUploads([]); return; }
     let active = true;
@@ -105,6 +98,7 @@ export default function AdminContentEditor() {
     setSelectedId(item?.id ?? null);
     setForm(item || newTitle(newType));
     setEditorOpen(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
     setSeason(Math.min(...(item?.episodes?.length ? item.episodes.map((episode) => episode.season) : [1])));
     setError("");
     setNotice("");
