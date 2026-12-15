@@ -11,6 +11,7 @@ build/
 *.jpeg
 *.webp
 *.svg
+!/public/istrem-app-icon.svg
 *.gif
 *.avif
 *.mp4

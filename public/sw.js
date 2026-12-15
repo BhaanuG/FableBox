@@ -1,5 +1,5 @@
-const CACHE = "istrem-shell-v4";
-const SHELL = ["/", "/manifest.webmanifest", "/icons/istrem-192.png", "/icons/istrem-512.png"];
+const CACHE = "istrem-shell-v5";
+const SHELL = ["/", "/manifest.webmanifest", "/istrem-app-icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
