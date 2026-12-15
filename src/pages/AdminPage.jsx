@@ -131,12 +131,15 @@ export default function AdminPage() {
         <Link to="/Home">Back to iStrem</Link>
       </nav>
       <header className="admin-head">
-        <div><span>iStrem ADMIN</span><h1>{section}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p></div>
+        <div>
+          <span>iStrem ADMIN</span>
+          <div className="admin-tabs" role="group" aria-label="Admin sections">
+            { ["Content", "Users"].map((tab) => <NavLink key={tab} to={`/Admin/${tab}`} className={section === tab ? "active" : ""}>{tab}</NavLink>) }
+          </div>
+          <h1>{section}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p>
+        </div>
         {section === "Users" && <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div>}
       </header>
-      <div className="admin-tabs" role="group" aria-label="Admin sections">
-        {["Content", "Users"].map((tab) => <NavLink key={tab} to={`/Admin/${tab}`} className={section === tab ? "active" : ""}>{tab}</NavLink>)}
-      </div>
       {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
       <dialog ref={createDialog} className="admin-create-dialog" aria-labelledby="admin-create-title" onClose={() => { setCreateOpen(false); setCreateError(""); setShowCreatePassword(false); setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" }); }}>

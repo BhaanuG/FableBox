@@ -180,7 +180,7 @@ export default function AdminContentEditor() {
   };
 
   return <>
-    {!editorOpen && <div className="admin-cms-actions"><button type="button" onClick={() => navigate("/Admin/Content/Add")}>Add content</button></div>}
+    {!editorOpen && <div className="admin-cms-actions"><button type="button" onClick={() => navigate("/Admin/Content/Add")}>Add Content</button></div>}
     <dialog ref={addDialog} className="admin-add-dialog" aria-labelledby="admin-add-title" onClose={() => { if (addOpen) navigate("/Admin/Content"); }}>
       <div className="admin-add-head"><h2 id="admin-add-title">Add content</h2><button type="button" onClick={() => navigate("/Admin/Content")} aria-label="Close">×</button></div>
       <p>Choose what you want to add.</p>
@@ -192,7 +192,6 @@ export default function AdminContentEditor() {
     {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-cms-notice" role="status">{notice}</p>}
     <div className={`admin-layout admin-cms-layout${editorOpen ? "" : " is-library-view"}`}>
       {!editorOpen && <section className="admin-users" aria-label="Content catalog">
-        <div className="admin-panel-heading"><div><span>CATALOG</span><h2>Your titles</h2></div><b>{items.length}</b></div>
         <label className="admin-search"><span className="sr-only">Search titles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>

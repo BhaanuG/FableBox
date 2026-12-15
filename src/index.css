@@ -4516,7 +4516,7 @@
 .admin-cms-filter { gap: 6px; margin: 14px 0 18px; }
 .admin-cms-filter button { min-height: 38px; padding-inline: 16px; border-radius: 999px; background: #202020; color: #aaa; }
 .admin-cms-filter button.active { background: #eee; color: #141414; }
-.admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(auto-fill, minmax(200px, 240px)); gap: 26px 16px; }
+.admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(auto-fill, minmax(260px, 320px)); gap: 28px 18px; }
 .admin-catalog-card { border-radius: 0; }
 .admin-catalog-art { border-radius: 14px; background: #191919; }
 .admin-catalog-art img { border-radius: inherit; }
@@ -4538,6 +4538,9 @@
 .admin-user-list button.active { box-shadow: inset 3px 0 #e50914; }
 .admin-page { width: 100%; min-width: 0; }
 .admin-head, .admin-tabs, .admin-layout, .admin-cms-actions, .admin-cms-editor { width: 100%; max-width: none; }
+.admin-head .admin-tabs { width: fit-content; margin: 10px 0 8px; }
+.admin-cms-actions { justify-content: flex-end; }
+.admin-page button { text-transform: capitalize; }
 .admin-catalog-info h3 { font-size: clamp(18px, 1.3vw, 21px); }
 .admin-cms-editor .admin-details-head h2 { font-size: clamp(32px, 3.5vw, 46px); line-height: 1.08; }
 @media (max-width: 750px) {
@@ -4546,7 +4549,7 @@
   .admin-head h1 { font-size: 36px; }
   .admin-tabs { margin: 0 0 20px; }
   .admin-cms-actions { padding: 12px 0; }
-  .admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 12px; }
+  .admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px 14px; }
   .admin-account-detail { padding: 22px; }
 }
 @media (max-width: 480px) {
