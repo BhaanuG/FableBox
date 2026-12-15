@@ -27,7 +27,7 @@ export default function MediaRoutePage() {
     ? episodes.find((episode) => episode.season === Number(searchParams.get("season")) && episode.number === Number(searchParams.get("episode")))
     : episodes.find((episode) => `${episode.season}:${episode.number}` === savedEpisode) || episodes[0];
 
-  useDocumentTitle(item ? `${item.title} | IStrem` : "Movie Not Found | IStrem");
+  useDocumentTitle(item ? `${item.title} | iStrem` : "Movie Not Found | iStrem");
 
   useEffect(() => {
     if (catalogLoading) return;
@@ -160,7 +160,7 @@ export function WatchRoutePage() {
   const { allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
   const redeemed = useRef(null);
   const [error, setError] = useState("");
-  useDocumentTitle("Watching | IStrem");
+  useDocumentTitle("Watching | iStrem");
   useEffect(() => {
     if (code === "offline" || catalogLoading || redeemed.current === code) return;
     redeemed.current = code;

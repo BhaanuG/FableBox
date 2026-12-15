@@ -155,7 +155,7 @@ async function deleteMedia(database, job, leaseId) {
 
 await mongo.connect();
 const database = mongo.db("bingeo");
-console.log("IStrem media worker ready", workerId);
+console.log("iStrem media worker ready", workerId);
 let lastCleanup = 0;
 while (true) {
   try {

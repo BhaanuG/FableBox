@@ -25,4 +25,4 @@ createServer((req, res) => {
   const file = existsSync(target) && statSync(target).isFile() ? target : path.join(root, "index.html");
   res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": file.endsWith("index.html") ? "no-cache" : "public, max-age=86400", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" });
   createReadStream(file).pipe(res);
-}).listen(Number(process.env.PORT || 3000), () => console.log("IStrem server ready"));
+}).listen(Number(process.env.PORT || 3000), () => console.log("iStrem server ready"));

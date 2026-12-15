@@ -9,7 +9,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { listOfflineDownloads, openOfflineMedia, removeOfflineDownload } from "../utils/offlineDownloads";
 
 export default function DownloadsPage() {
-  useDocumentTitle("Downloads | IStrem");
+  useDocumentTitle("Downloads | iStrem");
   const { playTitle } = useBingeo();
   const [downloads, setDownloads] = useState([]);
   const [error, setError] = useState("");

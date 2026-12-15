@@ -18,7 +18,7 @@ export default function SignInPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  useDocumentTitle("Sign In | IStrem");
+  useDocumentTitle("Sign In | iStrem");
 
   if (authLoading) return <RouteLoader />;
   if (session) return <Navigate to={session.role === "admin" ? "/Admin/Content" : "/Home"} replace />;
@@ -43,7 +43,7 @@ export default function SignInPage() {
           <Brand />
           <div className="signin-copy">
             <h1>Sign In</h1>
-            <p>Sign in with the account provided by the IStrem admin.</p>
+            <p>Sign in with the account provided by the iStrem admin.</p>
           </div>
           <form onSubmit={submit} className="signin-form">
             <label>

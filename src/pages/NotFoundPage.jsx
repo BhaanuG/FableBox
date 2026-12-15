@@ -3,7 +3,7 @@ import Brand from '../components/common/Brand'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function NotFoundPage() {
-  useDocumentTitle('Page Not Found | IStrem')
+  useDocumentTitle('Page Not Found | iStrem')
 
   const navigate = useNavigate()
   return (
