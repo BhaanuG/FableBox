@@ -54,10 +54,8 @@ export default function VideoPlayer() {
   const toggleFullscreen = useCallback(async () => {
     try {
       if (!document.fullscreenElement) {
+        screen.orientation?.unlock?.();
         await playerRef.current?.requestFullscreen?.();
-        if (window.matchMedia("(pointer: coarse)").matches) {
-          try { await screen.orientation?.lock?.("landscape"); } catch { /* Orientation locking is not available in every browser. */ }
-        }
       } else {
         screen.orientation?.unlock?.();
         await document.exitFullscreen?.();
