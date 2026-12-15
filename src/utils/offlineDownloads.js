@@ -107,7 +107,11 @@ export async function downloadMedia(item, episode, onProgress, signal) {
       const response = await fetch(`/api/downloads/${item.id}${episode ? `?season=${episode.season}&episode=${episode.number}` : ""}`, {
         headers: { Range: `bytes=${start}-${end}` }, signal,
       });
-      if (response.status !== 206) throw new Error(response.status === 416 ? "The video source changed. Remove this partial download and try again." : "Could not download this video.");
+      if (response.status !== 206) {
+        if (response.status === 416) throw new Error("The video source changed. Remove this partial download and try again.");
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error || `Could not download this video (server error ${response.status}).`);
+      }
       const contentRange = response.headers.get("Content-Range")?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
       if (!contentRange || Number(contentRange[1]) !== start) throw new Error("The video server returned an invalid download range.");
       record.totalBytes = Number(contentRange[3]);
