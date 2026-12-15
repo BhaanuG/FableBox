@@ -3914,7 +3914,7 @@
   background: transparent;
   box-shadow: none;
 }
-.home-feature::before { content: ""; position: absolute; z-index: -1; inset: -32px; border-radius: 48px; background: linear-gradient(135deg, #08080866, #08080812), var(--home-poster) center / cover; filter: blur(48px) saturate(1.5); opacity: .62; pointer-events: none; }
+.home-feature::before { content: ""; position: absolute; z-index: -1; inset: -32px; border-radius: 48px; background: linear-gradient(115deg, color-mix(in srgb, var(--home-colors) 80%, transparent), transparent 72%), radial-gradient(ellipse at 78% 5%, color-mix(in srgb, var(--home-colors) 68%, transparent), transparent 58%), linear-gradient(180deg, #191919, #0d0e0e 72%); filter: blur(36px) saturate(1.35); opacity: .9; pointer-events: none; }
 .home-feature .hero { height: 100%; min-height: 0; padding: 48px clamp(30px, 4vw, 76px); align-items: flex-end; border-radius: inherit; }
 .home-feature .hero-backdrop { object-position: center 42%; transform: none; }
 .home-feature .hero-shade { background: linear-gradient(90deg, #000b 0%, #0005 38%, transparent 76%), linear-gradient(0deg, #080808ec 0%, #08080894 23%, transparent 68%); }

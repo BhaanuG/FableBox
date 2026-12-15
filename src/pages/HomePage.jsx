@@ -12,6 +12,7 @@ export default function HomePage() {
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, setHeroTitle] = useState(null);
+  const [heroColors, setHeroColors] = useState("#181c1a, #171717, #101111");
   const selectedHero = useRef(false);
   useEffect(() => {
     if (!catalogLoading && !selectedHero.current && allTitles.length) {
@@ -19,10 +20,28 @@ export default function HomePage() {
       setHeroTitle(nextHomeTitle(allTitles, session?.id));
     }
   }, [allTitles, catalogLoading, session?.id]);
+  useEffect(() => {
+    if (!heroTitle?.image) return;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0, 1, 1);
+        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+        const color = `rgb(${Math.round(red * 0.48)}, ${Math.round(green * 0.48)}, ${Math.round(blue * 0.48)})`;
+        setHeroColors(`${color}, #171717, #101111`);
+      } catch { setHeroColors("#181c1a, #171717, #101111"); }
+    };
+    image.onerror = () => setHeroColors("#181c1a, #171717, #101111");
+    image.src = heroTitle.image;
+  }, [heroTitle?.image]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <>
-      {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-poster": `url(${JSON.stringify(heroTitle.image)})`, "--home-poster-mobile": `url(${JSON.stringify(heroTitle.portraitImage || heroTitle.image)})` }}><HeroSection item={heroTitle} /></section>}
+      {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-colors": heroColors, "--home-poster": `url(${JSON.stringify(heroTitle.image)})`, "--home-poster-mobile": `url(${JSON.stringify(heroTitle.portraitImage || heroTitle.image)})` }}><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className="home-empty"><h1>{catalogLoading ? "Loading iStrem" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || "Check back soon for movies and series."}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail
