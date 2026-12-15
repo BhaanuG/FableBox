@@ -180,7 +180,6 @@ export default function AdminContentEditor() {
   };
 
   return <>
-    {!editorOpen && <div className="admin-cms-actions"><button type="button" onClick={() => navigate("/Admin/Content/Add")}>Add Content</button></div>}
     <dialog ref={addDialog} className="admin-add-dialog" aria-labelledby="admin-add-title" onClose={() => { if (addOpen) navigate("/Admin/Content"); }}>
       <div className="admin-add-head"><h2 id="admin-add-title">Add content</h2><button type="button" onClick={() => navigate("/Admin/Content")} aria-label="Close">×</button></div>
       <p>Choose what you want to add.</p>

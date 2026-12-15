@@ -4516,7 +4516,7 @@
 .admin-cms-filter { gap: 6px; margin: 14px 0 18px; }
 .admin-cms-filter button { min-height: 38px; padding-inline: 16px; border-radius: 999px; background: #202020; color: #aaa; }
 .admin-cms-filter button.active { background: #eee; color: #141414; }
-.admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(auto-fill, minmax(260px, 320px)); gap: 28px 18px; }
+.admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(auto-fill, minmax(280px, 360px)); gap: 28px 18px; }
 .admin-catalog-card { border-radius: 0; }
 .admin-catalog-art { border-radius: 14px; background: #191919; }
 .admin-catalog-art img { border-radius: inherit; }

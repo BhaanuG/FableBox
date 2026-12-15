@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, Navigate, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -9,7 +9,9 @@ import AdminContentEditor from "./AdminContentEditor";
 export default function AdminPage() {
   useDocumentTitle("Admin | iStrem");
   const { session } = useAuth();
-  const section = useLocation().pathname.endsWith("/Users") ? "Users" : "Content";
+  const location = useLocation();
+  const navigate = useNavigate();
+  const section = location.pathname.endsWith("/Users") ? "Users" : "Content";
   const { allTitles } = useBingeo();
   const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
   const [users, setUsers] = useState([]);
@@ -138,7 +140,7 @@ export default function AdminPage() {
           </div>
           <h1>{section}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p>
         </div>
-        {section === "Users" && <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div>}
+        {section === "Users" ? <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div> : location.pathname === "/Admin/Content" && <div className="admin-head-actions"><button type="button" onClick={() => navigate("/Admin/Content/Add")}>Add Content</button></div>}
       </header>
       {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
