@@ -3965,6 +3965,27 @@
 }
 
 @media (max-width: 680px) {
+  .browse-page, .library-page, .history-page, .search-page, .profile-page {
+    width: 100%;
+    min-width: 0;
+    padding: 78px 16px calc(84px + env(safe-area-inset-bottom));
+    overflow-x: clip;
+  }
+  .catalog-intro { gap: 12px; margin-bottom: 18px; }
+  .browse-head p, .library-head p, .history-head p, .downloads-heading-copy p { font-size: 13px; }
+  .library-controls { align-items: stretch; gap: 12px; }
+  .library-tabs { width: 100%; justify-content: space-between; gap: 8px; }
+  .library-tabs button { min-height: 42px; flex: 1; justify-content: center; font-size: 12px; }
+  .library-sort select { max-width: 65vw; }
+  .downloads-head { padding-bottom: 18px; }
+  .downloads-section-heading { margin-bottom: 12px; }
+  .download-entry-actions { flex-wrap: wrap; }
+  .history-filters { overflow-x: auto; }
+  .profile-layout { min-width: 0; }
+  .profile-information-panel, .profile-identity-panel { min-width: 0; padding: 18px; }
+}
+
+@media (max-width: 680px) {
   .home-feature {
     width: 92vw;
     height: clamp(320px, calc(100svh - 155px), 620px);

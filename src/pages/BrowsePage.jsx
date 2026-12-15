@@ -1,23 +1,15 @@
 import { useMemo, useState } from "react";
-import Check from "lucide-react/icons/check";
-import Info from "lucide-react/icons/info";
-import Play from "lucide-react/icons/play";
-import Plus from "lucide-react/icons/plus";
 import Search from "lucide-react/icons/search";
-import { useLocation, useNavigate } from "react-router-dom";
 import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { startWatch } from "../utils/mediaRoutes";
 
 export default function BrowsePage({ type }) {
   useDocumentTitle(`${type} | iStrem`);
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("Release Year: Newest");
-  const { showToast, openOverview, myList, toggleList, movieTitles, seriesTitles } = useBingeo();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { movieTitles, seriesTitles } = useBingeo();
   const isSeries = type === "Series";
   const sourceTitles = isSeries ? seriesTitles : movieTitles;
   const filteredTitles = useMemo(
@@ -36,18 +28,6 @@ export default function BrowsePage({ type }) {
         }),
     [sourceTitles, query, sort],
   );
-  const showFeature = !query.trim() && sourceTitles.length > 0;
-  const featured = sourceTitles[0];
-  const visibleTitles = showFeature
-    ? filteredTitles.filter((item) => item.id !== featured.id)
-    : filteredTitles;
-  const featuredIsSaved = featured ? myList.includes(featured.id) : false;
-  const openDetails = (item) => {
-    openOverview(item);
-  };
-  const startTitle = (item) => {
-    startWatch(item, navigate, location.pathname, showToast);
-  };
   const TitleCard = isSeries ? SeriesCard : PosterCard;
 
   return (
@@ -73,44 +53,6 @@ export default function BrowsePage({ type }) {
         </label>
       </header>
 
-      {showFeature && (
-        <section
-          className="catalog-feature"
-          aria-label={`Featured ${isSeries ? "series" : "movie"}`}
-        >
-          <img src={featured.image} alt="" fetchPriority="high" />
-          <div className="catalog-feature-copy">
-            <span>{isSeries ? "SERIES SPOTLIGHT" : "FEATURED FILM"}</span>
-            <h2>{featured.title}</h2>
-            <p className="catalog-feature-meta">
-              {featured.meta}
-            </p>
-            {featured.description && <p className="catalog-feature-note">{featured.description}</p>}
-            <div className="catalog-feature-actions">
-              <button className="primary-btn" onClick={() => startTitle(featured)}>
-                <Play size={17} fill="currentColor" /> Play Now
-              </button>
-              <button className="secondary-btn" onClick={() => openDetails(featured)}>
-                <Info size={17} /> More Info
-              </button>
-              <button
-                className={`catalog-save${featuredIsSaved ? " active" : ""}`}
-                onClick={() => toggleList(featured.id)}
-                aria-label={
-                  featuredIsSaved
-                    ? `Remove ${featured.title} from My List`
-                    : `Add ${featured.title} to My List`
-                }
-                aria-pressed={featuredIsSaved}
-              >
-                {featuredIsSaved ? <Check size={17} /> : <Plus size={17} />}
-                <span>{featuredIsSaved ? "In My List" : "My List"}</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
       <section className="catalog-results" aria-label={`${type} collection`}>
         <div className="catalog-results-head">
           <div>
@@ -133,9 +75,9 @@ export default function BrowsePage({ type }) {
             </select>
           </label>
         </div>
-        {visibleTitles.length ? (
+        {filteredTitles.length ? (
           <div className={`browse-grid ${isSeries ? "series-grid" : "movie-grid"}`}>
-            {visibleTitles.map((item) => (
+            {filteredTitles.map((item) => (
               <TitleCard key={item.id} item={item} />
             ))}
           </div>
