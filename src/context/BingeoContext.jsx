@@ -113,6 +113,10 @@ export function BingeoProvider({ children }) {
   };
 
   const openOverview = (item) => {
+    if (window.matchMedia("(max-width: 680px)").matches) {
+      window.dispatchEvent(new CustomEvent("istrem:open-media-page", { detail: item }));
+      return;
+    }
     if (!overviewItem) {
       overviewReturnUrlRef.current = `${window.location.pathname}${window.location.search}`;
     }

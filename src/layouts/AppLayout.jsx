@@ -6,6 +6,7 @@ import MobileNav from "../components/navigation/MobileNav";
 import OverviewModal from "../components/movie/OverviewModal";
 import VideoPlayer from "../components/player/VideoPlayer";
 import { useBingeo } from "../context/BingeoContext";
+import { mediaDetailsPath } from "../utils/mediaRoutes";
 
 export default function AppLayout() {
   const location = useLocation();
@@ -26,6 +27,13 @@ export default function AppLayout() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [navigate]);
+  useEffect(() => {
+    const openMediaPage = (event) => {
+      navigate(mediaDetailsPath(event.detail), { state: { from: `${location.pathname}${location.search}` } });
+    };
+    window.addEventListener("istrem:open-media-page", openMediaPage);
+    return () => window.removeEventListener("istrem:open-media-page", openMediaPage);
+  }, [location.pathname, location.search, navigate]);
   return (
     <div className="app">
       <Header />
