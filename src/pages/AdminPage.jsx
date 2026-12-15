@@ -12,6 +12,7 @@ export default function AdminPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const section = location.pathname.endsWith("/Users") ? "Users" : "Content";
+  const contentEditorPage = /^\/Admin\/Content\/\d+\/(Edit|Upload)$/.test(location.pathname);
   const { allTitles } = useBingeo();
   const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
   const [users, setUsers] = useState([]);
@@ -133,7 +134,7 @@ export default function AdminPage() {
         <div className="admin-topbar-brand"><Brand compact /><strong>Admin <span>Workspace</span></strong></div>
         <Link to="/Home">Back to iStrem</Link>
       </nav>
-      <header className="admin-head">
+      {!contentEditorPage && <header className="admin-head">
         <div>
           <span>iStrem ADMIN</span>
           <div className="admin-tabs" role="group" aria-label="Admin sections">
@@ -142,7 +143,7 @@ export default function AdminPage() {
           <h1>{section}</h1><p>{section === "Content" ? "Manage your movies and series" : "Manage accounts and viewing activity"}</p>
         </div>
         {section === "Users" ? <div className="admin-head-actions"><strong>{users.length} accounts</strong><button type="button" onClick={() => { setCreateError(""); setCreateOpen(true); }}>Create user</button></div> : location.pathname === "/Admin/Content" && <div className="admin-head-actions"><button type="button" onClick={() => navigate("/Admin/Content/Add")}>Add Content</button></div>}
-      </header>
+      </header>}
       {section === "Content" ? <AdminContentEditor /> : <>
       {error && <p className="admin-error" role="alert">{error}</p>}
       <dialog ref={createDialog} className="admin-create-dialog" aria-labelledby="admin-create-title" onClose={() => { setCreateOpen(false); setCreateError(""); setShowCreatePassword(false); setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" }); }}>
