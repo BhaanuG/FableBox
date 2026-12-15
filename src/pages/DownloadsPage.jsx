@@ -42,12 +42,7 @@ export default function DownloadsPage() {
           <div className="browse-grid downloads-grid">
             {offlineTitles.map((item) => (
               <article className="download-entry" key={item.id}>
-                <img
-                  src={item.image}
-                  alt={`${item.title} artwork`}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <img src={item.portraitImage || item.image} alt={`${item.title} artwork`} loading="lazy" decoding="async" />
                 <div>
                   <b>{item.title}</b>
                   <span>{item.meta}</span>

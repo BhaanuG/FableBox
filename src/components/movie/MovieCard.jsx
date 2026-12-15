@@ -39,11 +39,12 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
     startWatch(item, navigate, location.pathname, showToast);
   };
   const toggleSaved = () => toggleList(item.id);
+  const portraitCard = variant === "compact";
   const image = (
     <picture>
-      {item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}
+      {!portraitCard && item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}
       <img
-      src={item.image}
+      src={(portraitCard && item.portraitImage) || item.image}
       alt=""
       loading="lazy"
       decoding="async"
