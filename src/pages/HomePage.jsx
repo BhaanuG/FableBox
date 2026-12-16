@@ -42,7 +42,7 @@ export default function HomePage() {
   return (
     <>
       {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-colors": heroColors, "--home-poster": `url(${JSON.stringify(heroTitle.image)})`, "--home-poster-mobile": `url(${JSON.stringify(heroTitle.portraitImage || heroTitle.image)})` }}><HeroSection item={heroTitle} /></section>}
-      {!heroTitle && <section className="home-empty"><h1>{catalogLoading ? "Loading iStrem" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || "Check back soon for movies and series."}</p></section>}
+      {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail
           title={`Continue Watching${session?.displayName ? ` for ${session.displayName.trim().split(/\s+/)[0]}` : ""}`}
