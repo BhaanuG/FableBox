@@ -31,8 +31,7 @@ export default function HomePage() {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(image, 0, 0, 1, 1);
         const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-        const color = `rgb(${Math.round(red * 0.48)}, ${Math.round(green * 0.48)}, ${Math.round(blue * 0.48)})`;
-        setHeroColors(`${color}, #171717, #101111`);
+        setHeroColors(`rgb(${Math.round(red * 0.72)}, ${Math.round(green * 0.72)}, ${Math.round(blue * 0.72)})`);
       } catch { setHeroColors("#181c1a, #171717, #101111"); }
     };
     image.onerror = () => setHeroColors("#181c1a, #171717, #101111");
@@ -41,7 +40,7 @@ export default function HomePage() {
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <>
-      {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-colors": heroColors, "--home-poster": `url(${JSON.stringify(heroTitle.image)})`, "--home-poster-mobile": `url(${JSON.stringify(heroTitle.portraitImage || heroTitle.image)})` }}><HeroSection item={heroTitle} /></section>}
+      {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-colors": heroColors }}><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail
