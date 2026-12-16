@@ -12,7 +12,7 @@ export default function AdminPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const section = location.pathname.endsWith("/Users") ? "Users" : "Content";
-  const contentEditorPage = /^\/Admin\/Content\/\d+(?:\/(Edit|Upload))?$/.test(location.pathname);
+  const contentEditorPage = /^\/Admin\/Content\/\d+(?:\/(View|Edit|Upload))?$/.test(location.pathname);
   const { allTitles } = useBingeo();
   const titleById = new Map(allTitles.map((item) => [item.id, item.title]));
   const [users, setUsers] = useState([]);

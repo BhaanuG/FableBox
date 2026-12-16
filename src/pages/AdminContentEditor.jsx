@@ -16,7 +16,7 @@ export default function AdminContentEditor() {
   const isEditView = location.pathname.endsWith("/Edit");
   const addOpen = location.pathname === "/Admin/Content/Add";
   const isUploadView = location.pathname.endsWith("/Upload");
-  const isTitleView = Boolean(routeId) && !isEditView && !isUploadView;
+  const isTitleView = location.pathname.endsWith("/View");
   const editorOpen = Boolean(routeType || isEditView || isUploadView);
   const libraryOpen = !editorOpen && !isTitleView;
   const [items, setItems] = useState([]);
@@ -201,9 +201,9 @@ export default function AdminContentEditor() {
         <label className="admin-search"><span className="sr-only">Search titles as you type</span><input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" /></label>
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>
-          <button type="button" className="admin-catalog-art" onClick={() => navigate(`/Admin/Content/${item.id}`)} aria-label={`View ${item.title}`}><picture>{item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}{(item.image || item.portraitImage) && <img src={item.image || item.portraitImage} alt="" loading="lazy" />}</picture></button>
+          <button type="button" className="admin-catalog-art" onClick={() => navigate(`/Admin/Content/${item.id}/View`)} aria-label={`View ${item.title}`}><picture>{item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}{(item.image || item.portraitImage) && <img src={item.image || item.portraitImage} alt="" loading="lazy" />}</picture></button>
           <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) ? "is-live" : ""}>{item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</span></div>
-          <div className="admin-catalog-operations"><button type="button" onClick={() => navigate(`/Admin/Content/${item.id}`)}>View</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
+          <div className="admin-catalog-operations"><button type="button" onClick={() => navigate(`/Admin/Content/${item.id}/View`)}>View</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
         </article>) : <p className="admin-message">{query.trim() ? "No matching titles." : "No titles yet. Add your first movie or series."}</p>}</div>
       </section>}
       {isTitleView && (loading ? <p className="admin-message">Loading title...</p> : selected ? <section className="admin-details admin-cms-editor admin-title-view" aria-label="Content details">
