@@ -24,6 +24,31 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (!session?.id || session.offline) return;
+    let active = true;
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const response = await fetch("/api/me");
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active || data.user?.id !== session.id) return;
+        setSession((current) => current?.id === session.id && JSON.stringify(current) !== JSON.stringify(data.user) ? data.user : current);
+        localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
+      } catch { /* Keep the current signed-in session during brief network loss. */ }
+    };
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [session?.id, session?.offline]);
+
   const signIn = async (email, password) => {
     try {
       const response = await fetch("/api/auth", {
