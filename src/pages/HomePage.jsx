@@ -29,22 +29,41 @@ export default function HomePage() {
   }, [allTitles, catalogLoading, session?.id]);
   useEffect(() => {
     if (!heroTitle?.image) return;
-    setHeroColors("#345255");
+    let active = true;
     const image = new Image();
     image.crossOrigin = "anonymous";
+    const samplePoster = () => {
+      image.src = window.matchMedia("(max-width: 680px)").matches && heroTitle.portraitImage
+        ? heroTitle.portraitImage : heroTitle.image;
+    };
     image.onload = () => {
+      if (!active) return;
       try {
         const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 1;
+        canvas.width = canvas.height = 24;
         const context = canvas.getContext("2d", { willReadFrequently: true });
-        context.drawImage(image, 0, 0, 1, 1);
-        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-        setHeroColors(`rgb(${Math.round(red * 0.72)}, ${Math.round(green * 0.72)}, ${Math.round(blue * 0.72)})`);
-      } catch { setHeroColors("#345255"); }
+        context.drawImage(image, 0, 0, 24, 24);
+        const pixels = context.getImageData(0, 0, 24, 24).data;
+        const vivid = [];
+        for (let index = 0; index < pixels.length; index += 4) {
+          const red = pixels[index], green = pixels[index + 1], blue = pixels[index + 2];
+          const high = Math.max(red, green, blue), low = Math.min(red, green, blue);
+          const brightness = (high + low) / 2;
+          if (high - low > 28 && brightness > 38 && brightness < 225) vivid.push({ score: (high - low) * (1 - Math.abs(brightness - 132) / 220), red, green, blue });
+        }
+        if (!vivid.length) { setHeroColors("#345255"); return; }
+        vivid.sort((a, b) => b.score - a.score);
+        const chosen = vivid.slice(0, Math.max(1, Math.ceil(vivid.length * 0.08)));
+        const average = chosen.reduce((sum, color) => [sum[0] + color.red, sum[1] + color.green, sum[2] + color.blue], [0, 0, 0]);
+        setHeroColors(`rgb(${average.map((value) => Math.round(value / chosen.length)).join(", ")})`);
+      } catch { if (active) setHeroColors("#345255"); }
     };
-    image.onerror = () => setHeroColors("#345255");
-    image.src = heroTitle.image;
-  }, [heroTitle?.image]);
+    image.onerror = () => { if (active) setHeroColors("#345255"); };
+    const media = window.matchMedia("(max-width: 680px)");
+    media.addEventListener("change", samplePoster);
+    samplePoster();
+    return () => { active = false; media.removeEventListener("change", samplePoster); };
+  }, [heroTitle?.image, heroTitle?.portraitImage]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <div className="home-page" style={{ "--home-colors": heroColors, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
