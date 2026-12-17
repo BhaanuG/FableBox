@@ -10,6 +10,7 @@ import { nextHomeTitle } from "../utils/homeTitleCycle";
 function loadPosterColor(src) {
   return new Promise((resolve) => {
     const image = new Image();
+    image.crossOrigin = "anonymous";
     image.onload = () => {
       try {
         const canvas = document.createElement("canvas");
@@ -98,8 +99,8 @@ export default function HomePage() {
   }, [heroTitle?.id, allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
-    <div className="home-page" style={{ "--home-colors": heroColors.all, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
-      <div key={heroTitle?.id || "empty"} className="home-ambient" aria-hidden="true" />
+    <div className="home-page" style={{ "--home-colors": heroColors.all, "--home-top": heroColors.top, "--home-right": heroColors.right, "--home-bottom": heroColors.bottom, "--home-left": heroColors.left, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
+      <div className="home-ambient" aria-hidden="true" />
       {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">
