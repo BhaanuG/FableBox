@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
+import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
 export default function OverviewModal() {
   const {
@@ -49,7 +50,7 @@ export default function OverviewModal() {
   const isSeries = overviewItem.type === "Series";
   const listed = myList.includes(overviewItem.id);
   const progress = watchProgress[overviewItem.id];
-  const episodes = isSeries ? [...(overviewItem.episodes || [])].sort((a, b) => a.season - b.season || a.number - b.number) : [];
+  const episodes = isSeries ? normalizeSeriesEpisodes(overviewItem.episodes) : [];
   const seasons = [...new Set(episodes.map((episode) => episode.season))];
   const savedEpisode = episodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey);
   const activeSeason = seasons.includes(selectedSeason) ? selectedSeason : savedEpisode?.season || seasons[0];

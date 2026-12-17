@@ -9,6 +9,7 @@ import DownloadButton from "../components/movie/DownloadButton";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getMediaBySlug, startWatch } from "../utils/mediaRoutes";
+import { normalizeSeriesEpisodes } from "../utils/seriesEpisodes";
 
 export default function MediaRoutePage() {
   const { slug } = useParams();
@@ -18,7 +19,7 @@ export default function MediaRoutePage() {
   const [selectedSeason, setSelectedSeason] = useState(null);
   const { setPlaying, showToast, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
   const item = getMediaBySlug(slug || "", allTitles);
-  const episodes = item?.type === "Series" ? [...(item.episodes || [])].sort((a, b) => a.season - b.season || a.number - b.number) : [];
+  const episodes = item?.type === "Series" ? normalizeSeriesEpisodes(item.episodes) : [];
   const seasons = [...new Set(episodes.map((episode) => episode.season))];
   const activeSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const visibleEpisodes = episodes.filter((episode) => episode.season === activeSeason);

@@ -4,6 +4,7 @@ import Play from "lucide-react/icons/play";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
+import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
 export default function HeroSection({ item: heroTitle }) {
   const [posterRatio, setPosterRatio] = useState("16 / 9");
@@ -12,7 +13,7 @@ export default function HeroSection({ item: heroTitle }) {
   const location = useLocation();
   const year = heroTitle.meta.match(/\b(?:19|20)\d{2}\b/)?.[0];
   const runtime = heroTitle.meta.match(/\b\d+\s*h(?:\s*\d+\s*m)?\b|\b\d+\s*m\b/i)?.[0];
-  const episodes = heroTitle.episodes || [];
+  const episodes = normalizeSeriesEpisodes(heroTitle.episodes);
   const seasons = new Set(episodes.map((episode) => episode.season)).size;
   const landscapePoster = heroTitle.posterRef || heroTitle.image;
   const portraitPoster = heroTitle.portraitPosterRef || heroTitle.portraitImage;
