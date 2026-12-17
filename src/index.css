@@ -5250,23 +5250,24 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 }
 
 @media (max-width: 680px) {
-  .media-detail-actions { grid-template-columns: minmax(0, 9fr) minmax(36px, 1fr); gap: 8px 4px; }
+  .media-detail-actions { grid-template-columns: minmax(0, 9fr) minmax(44px, 1fr); gap: 8px 4px; }
   .media-detail-actions > .primary-btn { grid-column: 1; min-height: 50px; padding-inline: 10px; }
   .media-detail-actions > .media-detail-save:nth-child(2) {
     grid-column: 2;
-    justify-self: center;
+    justify-self: stretch;
     display: grid;
     place-items: center;
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
     padding: 0;
     border-radius: 50%;
     font-size: 0;
   }
   .media-detail-actions > .media-detail-save:last-child {
-    grid-column: 1 / -1;
+    grid-column: 1;
     justify-self: stretch;
     width: 100%;
     min-height: 44px;
