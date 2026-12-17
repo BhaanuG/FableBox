@@ -24,7 +24,7 @@ export default function HeroSection({ item: heroTitle }) {
         <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" />
       </picture>
       <button className="hero-poster-open" type="button" onClick={() => openOverview(heroTitle)} aria-label={`View full details for ${heroTitle.title}`} />
-      <div className="hero-full-poster" aria-hidden="true"><img src={portraitPoster || landscapePoster} alt="" /></div>
+      <div className="hero-full-poster" aria-hidden="true"><img src={landscapePoster} alt="" /></div>
       <div className="hero-shade" />
       <div className="hero-copy">
         <div className="hero-meta">

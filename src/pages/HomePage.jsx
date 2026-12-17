@@ -78,9 +78,12 @@ export default function HomePage() {
       const visiblePoster = mobile
         ? next.portraitImage || next.portraitPosterRef || next.image || next.posterRef
         : next.image || next.posterRef;
+      const colorPoster = mobile
+        ? next.portraitPosterRef || next.portraitImage || next.posterRef || next.image
+        : next.posterRef || next.image;
       const request = ++colorRequest.current;
       setHeroTitle(next);
-      loadPosterColor(visiblePoster).then((color) => {
+      loadPosterColor(colorPoster || visiblePoster).then((color) => {
         if (request === colorRequest.current) setHeroColors(color);
       });
     } finally {
