@@ -1,6 +1,6 @@
 import Check from "lucide-react/icons/check";
 import Download from "lucide-react/icons/download";
-import X from "lucide-react/icons/x";
+import LoaderCircle from "lucide-react/icons/loader-circle";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
 import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
@@ -103,7 +103,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const visibleProgress = progress || externalProgress;
   const isFullyDownloadedSeries = item.type === "Series" && !episode && record?.status === "ready";
   const progressItem = item.type === "Series" && !episode && visibleProgress?.count > 1
-    ? `Episode ${visibleProgress.index}/${visibleProgress.count}`
+    ? `Episode ${visibleProgress.index} of ${visibleProgress.count}`
     : episode ? `S${episode.season} E${episode.number}` : null;
   const progressElapsed = item.type === "Series" && !episode
     ? visibleProgress?.totalElapsedSeconds : visibleProgress?.elapsedSeconds;
@@ -113,13 +113,21 @@ export default function DownloadButton({ item, episode, className = "card-action
       className={`${className}${isDownloading ? " is-downloading" : ""}`}
       onClick={start}
       aria-label={isDownloading ? `Cancel download of ${episode?.title || item.title}` : downloaded ? `${episode?.title || item.title} downloaded` : `Download ${episode?.title || item.title}`}
-      title={isDownloading ? visibleProgress ? `Cancel download · ${visibleProgress.percent}%` : "Cancel download" : downloaded ? "Downloaded" : "Download"}
+      title={isDownloading ? "Tap to cancel download" : downloaded ? "Downloaded" : "Download"}
       aria-pressed={downloaded}
       disabled={!isDownloading && (downloaded || isFullyDownloadedSeries)}
     >
-      {isDownloading ? <X size={16} /> : downloaded ? <Check size={16} /> : <Download size={16} />}
-      {label && <span>{isDownloading ? `Cancel${visibleProgress ? ` · ${visibleProgress.percent}%` : ""}` : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
-      {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">{[progressItem, `${formatDownloadSize(visibleProgress.done)} / ${formatDownloadSize(visibleProgress.total)}`, `${formatDownloadSize(Math.max(0, visibleProgress.total - visibleProgress.done))} left`, `${formatDownloadSize(visibleProgress.speed)}/s`, formatRemainingTime(visibleProgress.remainingSeconds), formatElapsedTime(progressElapsed)].filter(Boolean).join(" · ")}</span>}
+      {isDownloading ? <LoaderCircle className="download-button-spinner" size={16} /> : downloaded ? <Check size={16} /> : <Download size={16} />}
+      {label && <span className="download-button-label">{isDownloading ? `Downloading (${visibleProgress?.percent ?? 0}%)` : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
+      {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">
+        {progressItem && <span className="download-progress-episode">{progressItem}</span>}
+        <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
+        <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)}</span></span>
+        <span className="download-progress-stat"><b>Remaining</b><span>{formatDownloadSize(Math.max(0, visibleProgress.total - visibleProgress.done))}</span></span>
+        <span className="download-progress-stat"><b>Speed</b><span>{formatDownloadSize(visibleProgress.speed)}/s</span></span>
+        <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
+        <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
+      </span>}
     </button>
   );
 }

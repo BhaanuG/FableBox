@@ -126,7 +126,7 @@ export default function OverviewModal() {
                 {listed ? <Check size={17} /> : <Plus size={17} />}
                 <span>{listed ? "In My List" : "Add To My List"}</span>
               </button>
-              <DownloadButton item={overviewItem} className="media-detail-save overview-download" label progressDetails={false} />
+              <DownloadButton item={overviewItem} className="media-detail-save overview-download" label />
             </div>
           </div>
         </div>
