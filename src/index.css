@@ -4959,9 +4959,9 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 .home-feature .hero > picture { background: transparent; }
 .home-feature::after { display: none; }
 .side-rail.home-header {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: color-mix(in srgb, var(--home-colors) 12%, #101010 88%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 .side-rail.home-header.is-scrolled {
   background:
