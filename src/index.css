@@ -5133,36 +5133,24 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
     radial-gradient(ellipse 100% 180% at 50% 0%, color-mix(in srgb, var(--home-top) 20%, transparent), transparent 100%),
     linear-gradient(180deg, #101010a8, #10101038 82%, transparent);
 }
-.hero-full-poster { display: none; }
+.hero-uncropped { display: none; }
 @media (min-width: 681px) and (hover: hover) and (pointer: fine) {
-  .home-feature .hero-full-poster {
+  .home-feature .hero-uncropped {
     position: absolute;
-    z-index: 3;
-    top: 50%;
-    right: clamp(22px, 5vw, 80px);
+    z-index: 1;
+    inset: 0;
     display: block;
-    width: auto;
-    height: min(82%, 620px);
-    max-width: min(34vw, 420px);
-    aspect-ratio: 2 / 3;
-    padding: 5px;
-    overflow: hidden;
-    border: 1px solid #ffffff55;
-    border-radius: 18px;
-    background: #111b;
-    box-shadow: 0 22px 64px #000a;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #080a09e8;
     opacity: 0;
-    visibility: hidden;
-    transform: translateY(calc(-50% + 10px)) scale(.97);
-    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+    transition: opacity .3s ease;
     pointer-events: none;
   }
-  .home-feature .hero-full-poster img { display: block; width: 100%; height: 100%; border-radius: 13px; object-fit: contain; }
-  .home-feature .hero:hover .hero-full-poster,
-  .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-full-poster {
+  .home-feature .hero:hover .hero-uncropped,
+  .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-uncropped {
     opacity: 1;
-    visibility: visible;
-    transform: translateY(-50%) scale(1);
   }
 }
 
@@ -5199,4 +5187,24 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .downloads-page .download-progress-stats { display: grid; gap: 2px; font-size: 8px; }
   .downloads-page .download-entry-actions { display: grid; gap: 4px; padding-top: 2px; }
   .downloads-page .download-entry-actions > button { width: 100%; min-height: 30px; padding-inline: 4px; gap: 4px; font-size: 9px; }
+}
+
+.app:has(.home-page) { background: #0c0b08; }
+.home-feature::before,
+.home-feature::after { display: none; }
+.side-rail.home-header,
+.side-rail.home-header.is-scrolled {
+  background: linear-gradient(180deg, #101010f0, #1010109c);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.home-feature .hero-backdrop,
+.home-feature .hero > picture.has-portrait-art .hero-backdrop {
+  animation: home-hero-zoom 14s ease-in-out infinite alternate;
+  transform-origin: center;
+  will-change: transform;
+}
+@keyframes home-hero-zoom {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.12); }
 }
