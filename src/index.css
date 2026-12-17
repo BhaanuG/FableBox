@@ -5228,3 +5228,16 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 @media (max-width: 680px) {
   .mobile-nav { left: 50%; right: auto; width: min(84vw, 540px); transform: translateX(-50%); }
 }
+
+@media (max-width: 680px) {
+  .home-feature,
+  .home-feature:has(.hero > picture.has-portrait-art) { overflow: hidden; border-radius: 22px; }
+  .home-feature .hero,
+  .home-feature .hero:has(> picture.has-portrait-art),
+  .home-feature .hero > picture,
+  .home-feature .hero > picture.has-portrait-art { overflow: hidden; border-radius: inherit; }
+  .home-feature .hero > picture.has-portrait-art .hero-backdrop { object-fit: cover; }
+  .home-feature + .home-content {
+    padding-top: max(32px, calc(100svh - 150vw - clamp(64px, 8vh, 80px) - clamp(44px, 7vh, 72px) + 80px));
+  }
+}
