@@ -3966,11 +3966,10 @@
 .home-feature {
   position: relative;
   isolation: isolate;
-  width: 100%;
-  height: 100svh;
-  height: 100dvh;
-  min-height: 480px;
-  margin: 0;
+  width: calc(100% - clamp(32px, 8vw, 144px));
+  height: calc(100dvh - clamp(200px, 24vh, 260px));
+  min-height: min(480px, calc(100dvh - 200px));
+  margin: clamp(100px, 12vh, 132px) auto 0;
   overflow: hidden;
   border-radius: 34px;
   background: radial-gradient(ellipse at 78% 14%, color-mix(in srgb, var(--home-colors) 52%, transparent), transparent 62%), linear-gradient(155deg, #191919, #0d0e0e 72%);
@@ -3984,7 +3983,7 @@
 @keyframes home-poster-in { from { opacity: .45; } to { opacity: 1; } }
 @keyframes home-image-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
 .home-feature .hero-backdrop { object-position: center 42%; transform: none; }
-.home-feature .hero-shade { background: linear-gradient(90deg, #000b 0%, #0005 38%, transparent 76%), linear-gradient(0deg, #080808ec 0%, #08080894 23%, transparent 68%); }
+.home-feature .hero-shade { background: transparent; }
 .home-feature .hero-copy { width: min(620px, 54%); margin: 0; }
 .home-feature .hero h1 { margin: 0 0 18px; font-size: clamp(46px, 5.3vw, 82px); line-height: 1; }
 .home-feature .hero-meta { gap: 8px 18px; font-size: 15px; font-weight: 600; }
@@ -3993,7 +3992,7 @@
 .home-feature .hero-actions button { min-height: 52px; border-radius: 999px; }
 .home-feature + .home-content { padding-top: 32px; }
 @media (max-width: 1099px) {
-  .home-feature { margin-inline: 0; }
+  .home-feature { margin-inline: auto; }
   .home-feature .hero-copy { width: min(600px, 70%); }
 }
 
@@ -4790,7 +4789,7 @@
 }
 
 @media (max-width: 680px) {
-  .home-feature { width: 100%; height: 100svh; height: 100dvh; min-height: 0; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+  .home-feature { width: calc(100% - clamp(24px, 6vw, 48px)); height: calc(100dvh - clamp(136px, 20vh, 176px)); min-height: min(320px, calc(100dvh - 120px)); margin: clamp(64px, 8vh, 80px) auto 0; padding: 0; border-radius: 18px; box-shadow: none; }
   .home-feature .hero { height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; border-radius: 0; }
   .home-feature .hero > picture { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: transparent; }
   .home-feature .hero-backdrop { object-position: center; object-fit: cover; }
