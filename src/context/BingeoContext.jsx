@@ -19,34 +19,49 @@ export function BingeoProvider({ children }) {
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
   const [catalog, setCatalog] = useState({ titles: [], loading: true, error: "" });
-  const refreshCatalog = async () => {
-    try {
-      const response = await fetch("/api/catalog");
-      if (!response.ok) throw new Error("Catalog unavailable");
-      const data = await response.json();
-      setCatalog((current) => {
-        const previous = new Map(current.titles.map((item) => [item.id, item]));
-        const titles = data.titles.map(({ posterUrl, portraitPosterUrl, ...item }) => {
-          const cached = previous.get(item.id);
-          const reuse = cached?.posterRef === item.image && cached.posterExpiresAt > Date.now() + 60_000;
-          const reusePortrait = cached?.portraitPosterRef === item.portraitImage && cached.posterExpiresAt > Date.now() + 60_000;
-          return { ...item, posterRef: item.image, portraitPosterRef: item.portraitImage,
-            image: reuse ? cached.image : posterUrl || item.image,
-            portraitImage: reusePortrait ? cached.portraitImage : portraitPosterUrl || item.portraitImage,
-            posterExpiresAt: reuse ? cached.posterExpiresAt : data.posterExpiresAt };
+  const catalogRequest = useRef(null);
+  const catalogLoaded = useRef(false);
+  const refreshCatalog = () => {
+    if (catalogRequest.current) return catalogRequest.current;
+    catalogRequest.current = (async () => {
+      try {
+        const response = await fetch("/api/catalog");
+        if (!response.ok) throw new Error("Catalog unavailable");
+        const data = await response.json();
+        catalogLoaded.current = true;
+        setCatalog((current) => {
+          const previous = new Map(current.titles.map((item) => [item.id, item]));
+          const titles = data.titles.map(({ posterUrl, portraitPosterUrl, ...item }) => {
+            const cached = previous.get(item.id);
+            const reuse = cached?.posterRef === item.image && cached.posterExpiresAt > Date.now() + 60_000;
+            const reusePortrait = cached?.portraitPosterRef === item.portraitImage && cached.posterExpiresAt > Date.now() + 60_000;
+            return { ...item, posterRef: item.image, portraitPosterRef: item.portraitImage,
+              image: reuse ? cached.image : posterUrl || item.image,
+              portraitImage: reusePortrait ? cached.portraitImage : portraitPosterUrl || item.portraitImage,
+              posterExpiresAt: reuse ? cached.posterExpiresAt : data.posterExpiresAt };
+          });
+          return JSON.stringify(current.titles) === JSON.stringify(titles) && !current.loading && !current.error
+            ? current : { titles, loading: false, error: "" };
         });
-        return JSON.stringify(current.titles) === JSON.stringify(titles) && !current.loading && !current.error
-          ? current : { titles, loading: false, error: "" };
-      });
-    } catch {
-      setCatalog((current) => current.error ? current : { ...current, loading: false, error: "Catalog unavailable" });
-    }
+      } catch {
+        setCatalog((current) => current.error ? current : { ...current, loading: false, error: "Catalog unavailable" });
+      } finally {
+        catalogRequest.current = null;
+      }
+    })();
+    return catalogRequest.current;
   };
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("istrem-offline-user")) refreshCatalog();
+    } catch { /* The authenticated session effect below still loads the catalog. */ }
+  }, []);
 
   useEffect(() => {
     if (!session?.id || session.offline) return;
     const update = () => { if (document.visibilityState === "visible") refreshCatalog(); };
-    refreshCatalog();
+    if (!catalogLoaded.current) refreshCatalog();
     const timer = window.setInterval(update, 15000);
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
