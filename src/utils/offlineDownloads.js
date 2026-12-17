@@ -40,6 +40,13 @@ export function formatRemainingTime(seconds) {
   return minutes < 60 ? `${minutes}m left` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m left`;
 }
 
+export function formatElapsedTime(seconds = 0) {
+  const elapsed = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(elapsed / 3600);
+  const minutes = Math.floor((elapsed % 3600) / 60);
+  return hours ? `${hours}h ${minutes}m elapsed` : minutes ? `${minutes}m ${elapsed % 60}s elapsed` : `${elapsed}s elapsed`;
+}
+
 export async function listOfflineDownloads() {
   const db = await database();
   return readRequest(db.transaction(storeName).objectStore(storeName).getAll());

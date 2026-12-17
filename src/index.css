@@ -1862,6 +1862,9 @@
 .download-entry-actions { display: flex; align-items: center; gap: 8px; }
 .media-episode-row { display: flex; align-items: center; gap: 10px; }
 .media-episode-row .media-episode { flex: 1; min-width: 0; }
+.media-episode-download { flex: 0 0 auto; max-width: min(38vw, 220px); padding: 8px 12px; white-space: normal; }
+.media-episode-download.is-downloading { flex: 1 0 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.media-episode-download .download-button-detail { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; text-align: center; }
 .downloads-saved-rail {
   margin-top: 12px;
 }

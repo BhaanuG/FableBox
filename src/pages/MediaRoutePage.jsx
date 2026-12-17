@@ -136,7 +136,7 @@ export default function MediaRoutePage() {
             <img src={episode.image || item.image} alt="" loading="lazy" />
             <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b></span>
             <Play size={20} aria-hidden="true" />
-          </button><DownloadButton item={item} episode={episode} /></div>)}
+          </button><DownloadButton item={item} episode={episode} className="media-detail-save media-episode-download" label /></div>)}
         </section>}
 
         {related.length > 0 && (

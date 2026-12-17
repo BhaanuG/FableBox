@@ -3,7 +3,7 @@ import Download from "lucide-react/icons/download";
 import X from "lucide-react/icons/x";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
-import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
+import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
 
 export default function DownloadButton({ item, episode, className = "card-action", label = false, resumeLabel = "Resume", progressDetails = true }) {
   const { showToast } = useBingeo();
@@ -14,6 +14,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const [busy, setBusy] = useState(false);
   const [controller, setController] = useState(null);
   const startedAt = useRef(0);
+  const seriesStartedAt = useRef(0);
   const lastProgressAt = useRef(0);
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export default function DownloadButton({ item, episode, className = "card-action
       return;
     }
     const abort = new AbortController();
+    seriesStartedAt.current = performance.now();
     setController(abort);
     setBusy(true);
     episodes.forEach((current) => registerOfflineDownload(offlineKey(item.id, current), abort));
@@ -76,6 +78,7 @@ export default function DownloadButton({ item, episode, className = "card-action
           const speed = Math.max(0, done - startingBytes) / elapsed;
           const currentProgress = { key: offlineKey(item.id, current), done, total, speed,
             remainingSeconds: speed ? (total - done) / speed : null,
+            elapsedSeconds: elapsed, totalElapsedSeconds: (now - seriesStartedAt.current) / 1000,
             index: index + 1, count: episodes.length, percent: Math.floor(done / total * 100) };
           setProgress(currentProgress);
           window.dispatchEvent(new CustomEvent("istrem:download-progress", { detail: { ...currentProgress, active: true } }));
@@ -99,6 +102,11 @@ export default function DownloadButton({ item, episode, className = "card-action
   const isDownloading = busy || Boolean(externalProgress);
   const visibleProgress = progress || externalProgress;
   const isFullyDownloadedSeries = item.type === "Series" && !episode && record?.status === "ready";
+  const progressItem = item.type === "Series" && !episode && visibleProgress?.count > 1
+    ? `Episode ${visibleProgress.index}/${visibleProgress.count}`
+    : episode ? `S${episode.season} E${episode.number}` : null;
+  const progressElapsed = item.type === "Series" && !episode
+    ? visibleProgress?.totalElapsedSeconds : visibleProgress?.elapsedSeconds;
   return (
     <button
       type="button"
@@ -111,7 +119,7 @@ export default function DownloadButton({ item, episode, className = "card-action
     >
       {isDownloading ? <X size={16} /> : downloaded ? <Check size={16} /> : <Download size={16} />}
       {label && <span>{isDownloading ? `Cancel${visibleProgress ? ` · ${visibleProgress.percent}%` : ""}` : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
-      {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)} · {formatDownloadSize(visibleProgress.speed)}/s · {formatRemainingTime(visibleProgress.remainingSeconds)}</span>}
+      {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">{[progressItem, `${formatDownloadSize(visibleProgress.done)} / ${formatDownloadSize(visibleProgress.total)}`, `${formatDownloadSize(Math.max(0, visibleProgress.total - visibleProgress.done))} left`, `${formatDownloadSize(visibleProgress.speed)}/s`, formatRemainingTime(visibleProgress.remainingSeconds), formatElapsedTime(progressElapsed)].filter(Boolean).join(" · ")}</span>}
     </button>
   );
 }
