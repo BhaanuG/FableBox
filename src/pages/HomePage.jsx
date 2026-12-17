@@ -17,21 +17,26 @@ function loadPosterColor(src) {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(image, 0, 0, 24, 24);
         const pixels = context.getImageData(0, 0, 24, 24).data;
-        const vivid = [];
-        for (let index = 0; index < pixels.length; index += 4) {
-          const red = pixels[index], green = pixels[index + 1], blue = pixels[index + 2];
-          const high = Math.max(red, green, blue), low = Math.min(red, green, blue);
-          const brightness = (high + low) / 2;
-          if (high - low > 28 && brightness > 38 && brightness < 225) vivid.push({ score: (high - low) * (1 - Math.abs(brightness - 132) / 220), red, green, blue });
-        }
-        if (!vivid.length) { resolve("#345255"); return; }
-        vivid.sort((a, b) => b.score - a.score);
-        const chosen = vivid.slice(0, Math.max(1, Math.ceil(vivid.length * 0.08)));
-        const average = chosen.reduce((sum, color) => [sum[0] + color.red, sum[1] + color.green, sum[2] + color.blue], [0, 0, 0]);
-        resolve(`rgb(${average.map((value) => Math.round(value / chosen.length)).join(", ")})`);
-      } catch { resolve("#345255"); }
+        const edgeColor = (include) => {
+          const sum = [0, 0, 0];
+          let count = 0;
+          for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (include(x, y)) {
+            const index = (y * 24 + x) * 4;
+            sum[0] += pixels[index]; sum[1] += pixels[index + 1]; sum[2] += pixels[index + 2];
+            count++;
+          }
+          return `rgb(${sum.map((value) => Math.round(value / count)).join(", ")})`;
+        };
+        const colors = {
+          top: edgeColor((x, y) => y < 4),
+          right: edgeColor((x) => x > 19),
+          bottom: edgeColor((x, y) => y > 19),
+          left: edgeColor((x) => x < 4),
+        };
+        resolve({ ...colors, all: edgeColor(() => true) });
+      } catch { resolve({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" }); }
     };
-    image.onerror = () => resolve("#345255");
+    image.onerror = () => resolve({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" });
     image.fetchPriority = "high";
     image.src = src;
   });
@@ -42,13 +47,17 @@ export default function HomePage() {
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, setHeroTitle] = useState(null);
-  const [heroColors, setHeroColors] = useState("#345255");
+  const [heroColors, setHeroColors] = useState({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" });
   const selectedHero = useRef(false);
   const switchingHero = useRef(false);
   useEffect(() => {
-    document.documentElement.style.setProperty("--home-colors", heroColors);
+    document.documentElement.style.setProperty("--home-colors", heroColors.all);
+    for (const edge of ["all", "top", "right", "bottom", "left"]) document.documentElement.style.setProperty(`--home-${edge}`, heroColors[edge]);
   }, [heroColors]);
-  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
+  useEffect(() => () => {
+    document.documentElement.style.removeProperty("--home-colors");
+    for (const edge of ["all", "top", "right", "bottom", "left"]) document.documentElement.style.removeProperty(`--home-${edge}`);
+  }, []);
   const selectNextHero = async () => {
     if (switchingHero.current) return;
     switchingHero.current = true;
@@ -81,7 +90,7 @@ export default function HomePage() {
   }, [heroTitle?.id, allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
-    <div className="home-page" style={{ "--home-colors": heroColors, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
+    <div className="home-page" style={{ "--home-colors": heroColors.all, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
       <div key={heroTitle?.id || "empty"} className="home-ambient" aria-hidden="true" />
       {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
