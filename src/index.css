@@ -5026,8 +5026,10 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .side-rail.home-header.is-scrolled { background: transparent; }
   .home-feature { width: calc(100% - clamp(40px, 10vw, 64px)); }
   .home-feature .hero > picture.has-portrait-art .hero-backdrop { object-fit: contain; }
-  .home-content .card-continue .card-open { background: #111; }
+  .home-content .card-continue .card-art { padding-bottom: 0; background: transparent; }
+  .home-content .card-continue .card-open { inset: 0; height: 100%; background: transparent; }
   .home-content .card-continue .card-open img { object-fit: contain; }
+  .home-content .card-continue .card-preview { background: linear-gradient(0deg, #000b, #0002); }
 }
 
 @media (min-width: 681px) {
