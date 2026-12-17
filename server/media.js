@@ -292,9 +292,9 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const upload = await uploads.findOne({ _id: posterMatch[1], kind: { $in: ["poster", "portrait"] }, status: "ready" });
     const title = upload && await content.findOne({ id: upload.contentId, $or: [{ image: posterPath(upload._id) }, { portraitImage: posterPath(upload._id) }] });
     if (!title || (user.role !== "admin" && (!isReleased(title) || !catalogReady(title)))) return send(res, 404, { error: "Poster not found" });
-    const url = await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 60 });
-    res.writeHead(302, { Location: url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
-    res.end();
+    const object = await storage().send(new GetObjectCommand({ Bucket: bucket, Key: upload.key }));
+    res.writeHead(200, { "Content-Type": upload.mime || object.ContentType || "image/jpeg", ...(object.ContentLength ? { "Content-Length": object.ContentLength } : {}), "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
+    object.Body.pipe(res);
     return;
   }
   const streamMatch = path.match(/^\/streams\/([0-9a-f]{64})\/(index\.m3u8|(?:v720|v480)\/(?:index\.m3u8|seg_\d{5}\.ts))$/);

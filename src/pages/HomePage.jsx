@@ -31,10 +31,11 @@ export default function HomePage() {
     if (!heroTitle?.image) return;
     let active = true;
     const image = new Image();
-    image.crossOrigin = "anonymous";
     const samplePoster = () => {
-      image.src = window.matchMedia("(max-width: 680px)").matches && heroTitle.portraitImage
-        ? heroTitle.portraitImage : heroTitle.image;
+      const mobile = window.matchMedia("(max-width: 680px)").matches;
+      image.src = mobile
+        ? heroTitle.portraitPosterRef || heroTitle.posterRef || heroTitle.portraitImage || heroTitle.image
+        : heroTitle.posterRef || heroTitle.image;
     };
     image.onload = () => {
       if (!active) return;

@@ -4801,8 +4801,9 @@
 }
 
 @media (max-width: 680px) {
+  .home-ambient { height: min(150svh, 1400px); background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--home-colors) 36%, transparent), transparent 68%); }
   .home-feature { margin-bottom: clamp(28px, 4vh, 48px); }
-  .home-content { background: linear-gradient(180deg, color-mix(in srgb, var(--home-colors) 20%, #141414) 0, #141414 220px); }
+  .home-content { background: linear-gradient(180deg, color-mix(in srgb, var(--home-colors) 38%, #141414) 0, color-mix(in srgb, var(--home-colors) 16%, #141414) 140px, #141414 340px); }
   .home-feature .hero { animation-duration: .35s; }
   .overview-backdrop { background: #000e; }
   .overview-backdrop > .overview-dialog { background: #181818; }
