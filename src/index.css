@@ -4847,12 +4847,14 @@
 html, .home-page { transition: --home-colors 1.7s ease-in-out; }
 .side-rail.home-header {
   background:
-    radial-gradient(ellipse at 48% -110%, color-mix(in srgb, var(--home-colors) 58%, white 22%), transparent 76%),
+    radial-gradient(ellipse 120% 280% at 50% 0%, color-mix(in srgb, var(--home-colors) 54%, white 26%), transparent 72%),
     linear-gradient(180deg, #0b0c0cd9, #0b0c0c70 78%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 .side-rail.home-header.is-scrolled {
   background:
-    radial-gradient(ellipse at 48% -120%, color-mix(in srgb, var(--home-colors) 48%, white 18%), transparent 76%),
+    radial-gradient(ellipse 120% 300% at 50% 0%, color-mix(in srgb, var(--home-colors) 48%, white 24%), transparent 72%),
     linear-gradient(180deg, #101010db, #101010aa);
   backdrop-filter: blur(12px);
 }
@@ -4861,12 +4863,13 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out; }
 @media (max-width: 680px) {
   .home-feature { background: transparent; margin-bottom: clamp(44px, 7vh, 72px); }
   .home-feature::before {
-    inset: -108px -30px -72px;
+    inset: -142px -30px -48px;
     opacity: .92;
     background:
-      radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 52%, white 52%), transparent 65%),
-      radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 42%, white 48%), transparent 68%);
+      radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 58%, white 42%), transparent 68%),
+      radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 50%, white 42%), transparent 70%);
   }
+  .home-content { background: linear-gradient(180deg, color-mix(in srgb, var(--home-colors) 20%, #141414), #141414 58px) !important; }
   .home-feature .hero-backdrop { opacity: 1; filter: none; mix-blend-mode: normal; }
   .home-feature .hero-shade { display: none !important; }
 }
