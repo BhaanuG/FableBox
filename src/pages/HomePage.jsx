@@ -7,42 +7,21 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { continueWatchingTitles } from "../utils/mediaRoutes";
 import { nextHomeTitle } from "../utils/homeTitleCycle";
 
-export default function HomePage() {
-  useDocumentTitle("iStrem");
-  const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
-  const { session } = useAuth();
-  const [heroTitle, setHeroTitle] = useState(null);
-  const [heroColors, setHeroColors] = useState("#345255");
-  const selectedHero = useRef(false);
-  useEffect(() => {
-    document.documentElement.style.setProperty("--home-colors", heroColors);
-  }, [heroColors]);
-  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
-  useEffect(() => {
-    if (!catalogLoading && !selectedHero.current && allTitles.length) {
-      selectedHero.current = true;
-      setHeroTitle(nextHomeTitle(allTitles, session?.id));
-    }
-  }, [allTitles, catalogLoading, session?.id]);
-  useEffect(() => {
-    if (catalogLoading || allTitles.length < 2) return undefined;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") setHeroTitle(nextHomeTitle(allTitles, session?.id));
-    }, 10000);
-    return () => window.clearInterval(timer);
-  }, [allTitles, catalogLoading, session?.id]);
-  useEffect(() => {
-    if (!heroTitle?.image) return;
-    let active = true;
+function loadPosterImage(src) {
+  return new Promise((resolve, reject) => {
     const image = new Image();
-    const samplePoster = () => {
-      const mobile = window.matchMedia("(max-width: 680px)").matches;
-      image.src = mobile
-        ? heroTitle.portraitPosterRef || heroTitle.posterRef || heroTitle.portraitImage || heroTitle.image
-        : heroTitle.posterRef || heroTitle.image;
-    };
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.fetchPriority = "high";
+    image.src = src;
+  });
+}
+
+function samplePosterColor(item) {
+  return new Promise((resolve) => {
+    const mobile = window.matchMedia("(max-width: 680px)").matches;
+    const image = new Image();
     image.onload = () => {
-      if (!active) return;
       try {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 24;
@@ -56,19 +35,63 @@ export default function HomePage() {
           const brightness = (high + low) / 2;
           if (high - low > 28 && brightness > 38 && brightness < 225) vivid.push({ score: (high - low) * (1 - Math.abs(brightness - 132) / 220), red, green, blue });
         }
-        if (!vivid.length) { setHeroColors("#345255"); return; }
+        if (!vivid.length) { resolve("#345255"); return; }
         vivid.sort((a, b) => b.score - a.score);
         const chosen = vivid.slice(0, Math.max(1, Math.ceil(vivid.length * 0.08)));
         const average = chosen.reduce((sum, color) => [sum[0] + color.red, sum[1] + color.green, sum[2] + color.blue], [0, 0, 0]);
-        setHeroColors(`rgb(${average.map((value) => Math.round(value / chosen.length)).join(", ")})`);
-      } catch { if (active) setHeroColors("#345255"); }
+        resolve(`rgb(${average.map((value) => Math.round(value / chosen.length)).join(", ")})`);
+      } catch { resolve("#345255"); }
     };
-    image.onerror = () => { if (active) setHeroColors("#345255"); };
-    const media = window.matchMedia("(max-width: 680px)");
-    media.addEventListener("change", samplePoster);
-    samplePoster();
-    return () => { active = false; media.removeEventListener("change", samplePoster); };
-  }, [heroTitle?.image, heroTitle?.portraitImage]);
+    image.onerror = () => resolve("#345255");
+    image.src = mobile
+      ? item.portraitPosterRef || item.posterRef || item.portraitImage || item.image
+      : item.posterRef || item.image;
+  });
+}
+
+export default function HomePage() {
+  useDocumentTitle("iStrem");
+  const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
+  const { session } = useAuth();
+  const [heroTitle, setHeroTitle] = useState(null);
+  const [heroColors, setHeroColors] = useState("#345255");
+  const selectedHero = useRef(false);
+  const switchingHero = useRef(false);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--home-colors", heroColors);
+  }, [heroColors]);
+  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
+  const selectNextHero = async () => {
+    if (switchingHero.current) return;
+    switchingHero.current = true;
+    try {
+      const next = nextHomeTitle(allTitles, session?.id);
+      if (!next) return;
+      const mobile = window.matchMedia("(max-width: 680px)").matches;
+      const visiblePoster = mobile ? next.portraitImage || next.image : next.image;
+      const [color] = await Promise.all([
+        samplePosterColor(next),
+        loadPosterImage(visiblePoster).catch(() => null),
+      ]);
+      setHeroColors(color);
+      setHeroTitle(next);
+    } finally {
+      switchingHero.current = false;
+    }
+  };
+  useEffect(() => {
+    if (!catalogLoading && !selectedHero.current && allTitles.length) {
+      selectedHero.current = true;
+      selectNextHero();
+    }
+  }, [allTitles, catalogLoading, session?.id]);
+  useEffect(() => {
+    if (catalogLoading || !heroTitle || allTitles.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") selectNextHero();
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [heroTitle?.id, allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <div className="home-page" style={{ "--home-colors": heroColors, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
