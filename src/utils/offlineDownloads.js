@@ -87,7 +87,7 @@ export async function openOfflineMedia(record) {
   const root = await navigator.storage.getDirectory();
   const handle = await root.getFileHandle(record.fileName);
   const file = await handle.getFile();
-  return URL.createObjectURL(new Blob([file], { type: record.mime || "video/mp4" }));
+  return URL.createObjectURL(file.slice(0, file.size, record.mime || file.type || "video/mp4"));
 }
 
 export async function downloadMedia(item, episode, onProgress, signal) {
