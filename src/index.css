@@ -5011,6 +5011,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .home-feature { width: calc(100% - clamp(40px, 10vw, 64px)); }
   .home-feature .hero > picture.has-portrait-art .hero-backdrop { object-fit: contain; }
   .home-content .card-continue .card-art { padding-bottom: 0; background: transparent; }
+  .home-content .card-continue .card-progress { inset: auto 0 0; }
   .home-content .card-continue .card-open { inset: 0; height: 100%; background: transparent; }
   .home-content .card-continue .card-open img { object-fit: contain; }
   .home-content .card-continue .card-preview { background: linear-gradient(0deg, #000b, #0002); }
