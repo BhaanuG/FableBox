@@ -5099,8 +5099,7 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 @media (min-width: 681px) {
   .home-feature {
     width: min(92vw, 1760px);
-    height: auto;
-    height: min(42vw, calc(100svh - 164px));
+    height: min(48vw, calc(100svh - 152px));
     min-height: 0;
     margin: 82px auto 0;
     overflow: hidden;
