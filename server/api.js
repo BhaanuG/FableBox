@@ -265,6 +265,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           episode = episodes.find((entry) => entry.season === season && entry.number === number);
           if (!episode) return send(res, 404, { error: "Episode not found" });
         } else if (body.episode !== undefined) return send(res, 400, { error: "Invalid episode" });
+        const stream = await createStream(database, user, session, episode?.videoSrc || item.videoSrc, id, episode ? { season: episode.season, number: episode.number } : null);
         let code;
         let codeHash;
         for (let attempt = 0; attempt < 5; attempt++) {
@@ -282,7 +283,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           id, episode: episode ? { season: episode.season, number: episode.number } : null,
           expiresAt: new Date(Date.now() + 60000),
         });
-        return send(res, 201, { code });
+        return send(res, 201, { code, id, videoSrc: stream?.videoSrc, episode: episode ? { season: episode.season, number: episode.number, title: episode.title } : null });
       }
       if (path.startsWith("/watch-tickets/") && method === "POST") {
         const code = path.slice("/watch-tickets/".length);

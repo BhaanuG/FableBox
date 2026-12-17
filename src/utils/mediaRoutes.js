@@ -46,8 +46,8 @@ export async function startWatch(item, navigate, from, showToast) {
       body: JSON.stringify({ id: item.id, ...(item.episode ? { episode: { season: item.episode.season, number: item.episode.number } } : {}) }),
     })
     if (!response.ok) throw new Error('Could not start playback.')
-    const { code } = await response.json()
-    navigate(mediaWatchPath(item, code), { state: { from } })
+    const playback = await response.json()
+    navigate(mediaWatchPath({ ...item, episode: playback.episode || item.episode }, playback.code), { state: { from, playback: playback.videoSrc ? playback : undefined } })
   } catch {
     showToast('Could not start playback. Try again.')
   }

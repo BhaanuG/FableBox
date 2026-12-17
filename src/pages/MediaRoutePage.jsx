@@ -160,14 +160,22 @@ export function MovieRoutePage() {
 
 export function WatchRoutePage() {
   const { code } = useParams();
+  const location = useLocation();
   const { allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
   const redeemed = useRef(null);
   const [error, setError] = useState("");
+  const preload = location.state?.playback;
   useDocumentTitle("Watching | iStrem");
   useEffect(() => {
     if (code === "offline" || catalogLoading || redeemed.current === code) return;
     redeemed.current = code;
     setPlaying(null);
+    if (preload?.code === code && preload.videoSrc) {
+      const item = allTitles.find((entry) => entry.id === preload.id);
+      if (!item) { setError("This title is no longer available."); return; }
+      playTitle({ ...item, episode: preload.episode, playbackSource: preload.videoSrc });
+      return;
+    }
     fetch(`/api/watch-tickets/${encodeURIComponent(code)}`, { method: "POST" })
       .then((response) => { if (!response.ok) throw new Error("This watch link expired or was already used."); return response.json(); })
       .then((data) => {
@@ -176,6 +184,6 @@ export function WatchRoutePage() {
         playTitle({ ...item, episode: data.episode, playbackSource: data.videoSrc });
       })
       .catch((cause) => setError(cause.message));
-  }, [code, catalogLoading, allTitles, playTitle, setPlaying]);
+  }, [code, preload, catalogLoading, allTitles, playTitle, setPlaying]);
   return error ? <main className="media-detail-page"><div className="media-detail-shell"><h1>Playback unavailable</h1><p>{error}</p><a href="/Home">Back to Home</a></div></main> : null;
 }
