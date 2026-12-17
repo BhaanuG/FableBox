@@ -5254,7 +5254,9 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .media-detail-actions > .primary-btn { grid-column: 1; min-height: 50px; padding-inline: 10px; }
   .media-detail-actions > .media-detail-save:nth-child(2) {
     grid-column: 2;
-    justify-self: end;
+    justify-self: center;
+    display: grid;
+    place-items: center;
     width: 36px;
     min-width: 36px;
     height: 36px;
@@ -5264,7 +5266,7 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
     font-size: 0;
   }
   .media-detail-actions > .media-detail-save:last-child {
-    grid-column: 1;
+    grid-column: 1 / -1;
     justify-self: stretch;
     width: 100%;
     min-height: 44px;
