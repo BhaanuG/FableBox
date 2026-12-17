@@ -3,7 +3,7 @@ import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
 import Share2 from "lucide-react/icons/share-2";
 import X from "lucide-react/icons/x";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { mediaDetailsPath, startWatch } from "../../utils/mediaRoutes";
@@ -23,6 +23,13 @@ export default function OverviewModal() {
   const navigate = useNavigate();
   const location = useLocation();
   const dialogRef = useRef(null);
+  const [selectedSeason, setSelectedSeason] = useState(null);
+  const [selectedEpisodeKey, setSelectedEpisodeKey] = useState(null);
+
+  useEffect(() => {
+    setSelectedSeason(null);
+    setSelectedEpisodeKey(null);
+  }, [overviewItem?.id]);
 
   useEffect(() => {
     if (!overviewItem) return;
@@ -45,6 +52,15 @@ export default function OverviewModal() {
   const isSeries = overviewItem.type === "Series";
   const listed = myList.includes(overviewItem.id);
   const progress = watchProgress[overviewItem.id];
+  const episodes = isSeries ? [...(overviewItem.episodes || [])].sort((a, b) => a.season - b.season || a.number - b.number) : [];
+  const seasons = [...new Set(episodes.map((episode) => episode.season))];
+  const savedEpisode = episodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey);
+  const activeSeason = seasons.includes(selectedSeason) ? selectedSeason : savedEpisode?.season || seasons[0];
+  const visibleEpisodes = episodes.filter((episode) => episode.season === activeSeason);
+  const chosenEpisode = visibleEpisodes.find((episode) => `${episode.season}:${episode.number}` === selectedEpisodeKey)
+    || visibleEpisodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey)
+    || visibleEpisodes[0];
+  const resumesSavedEpisode = chosenEpisode && `${chosenEpisode.season}:${chosenEpisode.number}` === progress?.episodeKey;
   const related = allTitles
     .filter(
       (candidate) =>
@@ -53,7 +69,7 @@ export default function OverviewModal() {
     .slice(0, 6);
 
   const handlePlay = () => {
-    const target = overviewItem;
+    const target = chosenEpisode ? { ...overviewItem, episode: chosenEpisode } : overviewItem;
     closeOverview();
     startWatch(target, navigate, location.pathname, showToast);
   };
@@ -105,7 +121,7 @@ export default function OverviewModal() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button type="button" className="primary-btn" onClick={handlePlay}>
                 <Play size={18} fill="currentColor" />
-                {progress?.percent > 0 ? "Resume Watching" : "Play Now"}
+                {progress?.percent > 0 && resumesSavedEpisode ? "Resume Watching" : "Play Now"}
               </button>
               <button
                 type="button"
@@ -170,6 +186,19 @@ export default function OverviewModal() {
               )}
             </div>
           </div>
+
+          {isSeries && episodes.length > 0 && <section className="media-episodes !my-0" aria-labelledby="overview-episodes-title">
+            <div className="media-episodes-head"><h2 id="overview-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
+            <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => { setSelectedSeason(number); setSelectedEpisodeKey(null); }}>Season {number}</button>)}</div>
+            {visibleEpisodes.map((episode) => {
+              const key = `${episode.season}:${episode.number}`;
+              return <button type="button" className="media-episode" key={key} aria-pressed={chosenEpisode === episode} onClick={() => setSelectedEpisodeKey(key)}>
+                <img src={episode.image || overviewItem.image} alt="" loading="lazy" />
+                <span className="media-episode-copy"><small>Episode {episode.number}</small><b>{episode.title}</b></span>
+                <Play size={20} aria-hidden="true" />
+              </button>;
+            })}
+          </section>}
 
 
           {related.length > 0 && (
