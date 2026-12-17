@@ -13,7 +13,7 @@ test("watch codes use 15 unique digits", () => {
 
 test("series watch paths include the selected season, episode, title and ticket", () => {
   assert.equal(mediaWatchPath({ title: "Doctor Stranger", type: "Series", episode: { season: 2, number: 4, title: "New Beginning" } }, "123456789012345"), "/Series/Play/Doctor-Stranger/S2-E4/New-Beginning/123456789012345");
-  assert.equal(mediaWatchPath({ title: "Example Movie" }, "123456789012345"), "/Play/Example-Movie/123456789012345");
+  assert.equal(mediaWatchPath({ title: "Example Movie", type: "Movie" }, "123456789012345"), "/Movie/Play/Example-Movie/123456789012345");
 });
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",

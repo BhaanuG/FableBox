@@ -76,6 +76,10 @@ export const router = createBrowserRouter([
             Component: MovieRoutePage,
           },
           {
+            path: "Movie/Play/:title/:code",
+            Component: WatchRoutePage,
+          },
+          {
             path: "Series/:slug",
             Component: MovieRoutePage,
           },

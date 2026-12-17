@@ -22,7 +22,7 @@ export function mediaWatchPath(item, code) {
   const episode = item.episode || (item.type === 'Series' ? item.episodes?.[0] : null)
   return item.type === 'Series' && episode
     ? `/Series/Play/${title}/S${episode.season}-E${episode.number}/${titleToSlug(episode.title)}/${code}`
-    : `/Play/${title}/${code}`
+    : item.type === 'Movie' ? `/Movie/Play/${title}/${code}` : `/Play/${title}/${code}`
 }
 
 export function continueWatchingTitles(titles, progress) {
