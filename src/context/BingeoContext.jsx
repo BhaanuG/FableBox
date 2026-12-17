@@ -88,9 +88,9 @@ export function BingeoProvider({ children }) {
         if (!response.ok) return;
         const data = await response.json();
         if (!active || data.user?.id !== session.id || saveTimer.current || saveInFlight.current) return;
-        setMyList(data.user.myList || []);
-        setWatchProgress(data.user.watchProgress || {});
-        setWatchHistory(data.user.watchHistory || {});
+        setMyList((current) => JSON.stringify(current) === JSON.stringify(data.user.myList || []) ? current : data.user.myList || []);
+        setWatchProgress((current) => JSON.stringify(current) === JSON.stringify(data.user.watchProgress || {}) ? current : data.user.watchProgress || {});
+        setWatchHistory((current) => JSON.stringify(current) === JSON.stringify(data.user.watchHistory || {}) ? current : data.user.watchHistory || {});
       } catch { /* Leave the current activity visible until the server is reachable. */ }
     };
     const timer = window.setInterval(syncActivity, 10000);
