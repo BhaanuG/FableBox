@@ -5263,5 +5263,11 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
     border-radius: 50%;
     font-size: 0;
   }
-  .media-detail-actions > .media-detail-save:last-child { grid-column: 1 / -1; justify-self: end; min-height: 40px; padding-inline: 16px; }
+  .media-detail-actions > .media-detail-save:last-child {
+    grid-column: 1;
+    justify-self: stretch;
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 16px;
+  }
 }
