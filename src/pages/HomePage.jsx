@@ -12,7 +12,8 @@ function loadPosterColor(src) {
     if (!src) return resolve("#302619");
     const image = new Image();
     image.crossOrigin = "anonymous";
-    image.onload = () => {
+    image.onload = async () => {
+      try { await image.decode(); } catch { /* onload still means the image data is available */ }
       try {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 24;
@@ -51,7 +52,7 @@ export default function HomePage() {
     document.documentElement.style.setProperty("--home-colors", heroColor);
   }, [heroColor]);
   useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
-  const selectNextHero = () => {
+  const selectNextHero = async () => {
     if (switchingHero.current) return;
     switchingHero.current = true;
     try {
@@ -59,13 +60,13 @@ export default function HomePage() {
       if (!next) return;
       const mobile = window.matchMedia("(max-width: 680px)").matches;
       const colorPoster = mobile
-        ? next.portraitPosterRef || next.portraitImage || next.posterRef || next.image
-        : next.posterRef || next.image;
+        ? next.portraitImage || next.portraitPosterRef || next.image || next.posterRef
+        : next.image || next.posterRef;
       const request = ++colorRequest.current;
+      const color = await loadPosterColor(colorPoster);
+      if (request !== colorRequest.current) return;
       setHeroTitle(next);
-      loadPosterColor(colorPoster).then((color) => {
-        if (request === colorRequest.current) setHeroColor(color);
-      });
+      setHeroColor(color);
     } finally {
       switchingHero.current = false;
     }

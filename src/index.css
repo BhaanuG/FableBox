@@ -4905,7 +4905,7 @@
 @property --home-bottom { syntax: "<color>"; inherits: true; initial-value: #345255; }
 @property --home-left { syntax: "<color>"; inherits: true; initial-value: #345255; }
 
-html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s ease-in-out, --home-right 1.7s ease-in-out, --home-bottom 1.7s ease-in-out, --home-left 1.7s ease-in-out; }
+html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s ease-in-out, --home-right 0.5s ease-in-out, --home-bottom 0.5s ease-in-out, --home-left 0.5s ease-in-out; }
 .side-rail.home-header {
   background:
     radial-gradient(ellipse 120% 280% at 50% 0%, color-mix(in srgb, var(--home-colors) 54%, white 26%), transparent 72%),
