@@ -4742,11 +4742,7 @@
 .media-detail-actions > .media-detail-save:hover,
 .media-detail-actions > .media-detail-save.is-saved { border-color: #ffffff70; background: #ffffff22; color: #fff; }
 .media-detail-actions { gap: 12px; }
-.media-detail-actions > button { min-height: 54px; padding-inline: 22px; border: 0; border-radius: 999px; font-size: 14px; font-weight: 700; }
-.media-detail-actions > .primary-btn { background: #fff; color: #111; }
-.media-detail-actions > .media-detail-save { background: #ffffff30; color: #fff; }
-.media-detail-actions > .media-detail-save:hover,
-.media-detail-actions > .media-detail-save.is-saved { border: 0; background: #ffffff48; color: #fff; }
+.media-detail-actions > button { min-height: 54px; padding-inline: 22px; border-radius: 999px; font-size: 14px; font-weight: 700; }
 @media (max-width: 750px) {
   .admin-page { padding-top: 92px; }
   .admin-head { align-items: start; margin-bottom: 18px; }
