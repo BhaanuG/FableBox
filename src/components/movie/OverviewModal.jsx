@@ -188,8 +188,9 @@ export default function OverviewModal() {
           </div>
 
           {isSeries && episodes.length > 0 && <section className="media-episodes !my-0" aria-labelledby="overview-episodes-title">
-            <div className="media-episodes-head"><h2 id="overview-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
+            <div className="media-episodes-head"><h2 id="overview-episodes-title">Seasons &amp; Episodes</h2><span>{episodes.length} episodes</span></div>
             <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => { setSelectedSeason(number); setSelectedEpisodeKey(null); }}>Season {number}</button>)}</div>
+            {chosenEpisode && <p className="overview-start-choice" aria-live="polite">Play Now starts with Season {chosenEpisode.season}, Episode {chosenEpisode.number}: {chosenEpisode.title}</p>}
             {visibleEpisodes.map((episode) => {
               const key = `${episode.season}:${episode.number}`;
               return <button type="button" className="media-episode" key={key} aria-pressed={chosenEpisode === episode} onClick={() => setSelectedEpisodeKey(key)}>
