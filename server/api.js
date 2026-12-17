@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { MongoClient, ObjectId } from "mongodb";
-import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef, streamDownload } from "./media.js";
+import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef, isReleased, streamDownload } from "./media.js";
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
@@ -73,7 +73,7 @@ const validActivity = ({ myList, watchProgress, watchHistory }) => {
   return true;
 };
 
-const contentFields = ["title", "type", "meta", "description", "genre", "image", "portraitImage", "videoSrc", "episodes", "published"];
+const contentFields = ["title", "type", "meta", "description", "genre", "image", "portraitImage", "videoSrc", "episodes", "published", "launchAt"];
 const validUrl = (value) => !value || (() => { try { return new URL(value).protocol === "https:"; } catch { return false; } })();
 const validImage = (value) => isPosterPath(value) || validUrl(value);
 const validVideo = (value) => isMediaRef(value) || validUrl(value);
@@ -84,6 +84,7 @@ export const parseContent = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const item = Object.fromEntries(contentFields.map((key) => [key, body[key]]));
   item.portraitImage ??= "";
+  item.launchAt ??= null;
   for (const key of ["title", "meta", "description", "genre", "image", "portraitImage", "videoSrc"]) {
     if (typeof item[key] !== "string") return null;
     item[key] = item[key].trim();
@@ -92,7 +93,8 @@ export const parseContent = (body) => {
     item.description.length > 1000 || item.genre.length > 80 ||
     item.image.length > 2048 || item.portraitImage.length > 2048 || item.videoSrc.length > 2048 ||
     !validImage(item.image) || !validImage(item.portraitImage) || !validVideo(item.videoSrc) ||
-    !["Movie", "Series"].includes(item.type) || typeof item.published !== "boolean") return null;
+    !["Movie", "Series"].includes(item.type) || typeof item.published !== "boolean" ||
+    (item.launchAt !== null && (!Number.isSafeInteger(item.launchAt) || item.launchAt < 0 || item.launchAt > 8_640_000_000_000_000))) return null;
   if (item.type === "Movie") {
     if (item.episodes && (!Array.isArray(item.episodes) || item.episodes.length)) return null;
     item.episodes = [];
@@ -121,7 +123,7 @@ export const parseContent = (body) => {
 };
 const publicContent = (item) => ({ id: item.id, title: item.title, type: item.type, meta: item.meta,
   description: item.description, genre: item.genre, image: item.image, portraitImage: item.portraitImage || "", videoSrc: item.videoSrc,
-  episodes: seriesEpisodes(item), published: item.published,
+  episodes: seriesEpisodes(item), published: item.published, launchAt: item.launchAt ?? null,
 });
 export const catalogContent = (item) => {
   const { videoSrc, ...details } = publicContent(item);
@@ -222,7 +224,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       }
       if (!user) return send(res, 401, { error: "Sign in required" });
       if (path === "/catalog" && method === "GET") {
-        const titles = (await content.find({ published: true }).sort({ id: -1 }).toArray()).filter(catalogReady);
+        const titles = (await content.find({ published: true }).sort({ id: -1 }).toArray()).filter((item) => isReleased(item) && catalogReady(item));
         const posterUrls = await catalogPosterUrls(database, titles);
         return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(item.image.slice(19)) || "",
           portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(item.portraitImage.slice(19)) || "" : "" })),
@@ -234,8 +236,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         const query = new URL(req.url, "http://localhost").searchParams;
         const season = query.has("season") ? Number(query.get("season")) : null;
         const number = query.has("episode") ? Number(query.get("episode")) : null;
-        const item = await content.findOne({ id, published: true }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1 } });
-        if (!item || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
+        const item = await content.findOne({ id, published: true }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1, launchAt: 1 } });
+        if (!isReleased(item) || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
         let episode = null;
         let source = item.videoSrc;
         if (item.type === "Series") {
@@ -259,8 +261,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         const body = await readBody(req);
         const id = body?.id;
         if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
-        const item = await content.findOne({ id }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1 } });
-        if (!item?.published || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
+        const item = await content.findOne({ id }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1, launchAt: 1 } });
+        if (!isReleased(item) || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
         let episode = null;
         if (item.type === "Series") {
           const episodes = seriesEpisodes(item).filter((entry) => isMediaRef(entry.videoSrc));
@@ -297,8 +299,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           expiresAt: { $gt: new Date() },
         });
         if (!ticket) return send(res, 404, { error: "Watch link expired or already used" });
-        const item = await content.findOne({ id: ticket.id }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1 } });
-        if (!item?.published || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
+        const item = await content.findOne({ id: ticket.id }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1, launchAt: 1 } });
+        if (!isReleased(item) || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
         if (ticket.episode) {
           const episode = seriesEpisodes(item).find((entry) => entry.season === ticket.episode.season && entry.number === ticket.episode.number);
           if (!episode) return send(res, 404, { error: "Episode not found" });

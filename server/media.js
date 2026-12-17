@@ -85,6 +85,7 @@ export function isMediaRef(value) { return typeof value === "string" && mediaId.
 export function isPosterPath(value) { return typeof value === "string" && value.startsWith("/api/media/posters/") && mediaId.test(value.slice(19)); }
 export const catalogReady = (item) => Boolean(isPosterPath(item?.image) && (item.type === "Movie"
   ? isMediaRef(item.videoSrc) : item.type === "Series" && (item.episodes || []).some((episode) => isMediaRef(episode.videoSrc))));
+export const isReleased = (item) => item?.published && (!Number.isFinite(item.launchAt) || item.launchAt <= Date.now());
 
 export async function catalogPosterUrls(database, titles) {
   const ids = titles.flatMap((item) => [item.image, item.portraitImage].filter(isPosterPath).map((path) => path.slice(19)));
@@ -290,7 +291,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
   if (posterMatch && method === "GET" && mediaId.test(posterMatch[1])) {
     const upload = await uploads.findOne({ _id: posterMatch[1], kind: { $in: ["poster", "portrait"] }, status: "ready" });
     const title = upload && await content.findOne({ id: upload.contentId, $or: [{ image: posterPath(upload._id) }, { portraitImage: posterPath(upload._id) }] });
-    if (!title || (user.role !== "admin" && (!title.published || !catalogReady(title)))) return send(res, 404, { error: "Poster not found" });
+    if (!title || (user.role !== "admin" && (!isReleased(title) || !catalogReady(title)))) return send(res, 404, { error: "Poster not found" });
     const url = await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 60 });
     res.writeHead(302, { Location: url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
     res.end();
@@ -303,7 +304,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
     if (!grant) return send(res, 403, { error: "Stream unavailable" });
     const upload = await uploads.findOne({ _id: grant.uploadId, kind: "video", status: "ready" });
     const title = await content.findOne({ id: grant.contentId });
-    if (!title?.published || !catalogReady(title)) return send(res, 404, { error: "Stream unavailable" });
+    if (!isReleased(title) || !catalogReady(title)) return send(res, 404, { error: "Stream unavailable" });
     const source = grant.episode ? title?.episodes?.find((entry) => entry.season === grant.episode.season && entry.number === grant.episode.number)?.videoSrc : title?.videoSrc;
     if (!upload || source !== mediaRef(upload._id)) return send(res, 404, { error: "Stream unavailable" });
     const name = streamMatch[2];

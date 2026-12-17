@@ -4,9 +4,16 @@ import Film from "lucide-react/icons/film";
 import { useBingeo } from "../context/BingeoContext";
 import AdminMediaUpload from "./AdminMediaUpload";
 
-const newTitle = (type = "Movie") => ({ title: "", type, meta: "", description: "", genre: "", image: "", portraitImage: "", videoSrc: "", episodes: [], published: true });
+const newTitle = (type = "Movie") => ({ title: "", type, meta: "", description: "", genre: "", image: "", portraitImage: "", videoSrc: "", episodes: [], published: true, launchAt: null });
 const isReady = (item) => Boolean(item?.image?.startsWith("/api/media/posters/") && (item.type === "Movie"
   ? item.videoSrc?.startsWith("bingeo:video:") : item.episodes?.some((episode) => episode.videoSrc?.startsWith("bingeo:video:"))));
+const isScheduled = (item) => Number.isFinite(item?.launchAt) && item.launchAt > Date.now();
+const launchTimeLabel = (timestamp) => new Date(timestamp).toLocaleString();
+const localDateTimeValue = (timestamp) => {
+  if (!Number.isFinite(timestamp)) return "";
+  const date = new Date(timestamp - new Date(timestamp).getTimezoneOffset() * 60_000);
+  return date.toISOString().slice(0, 16);
+};
 
 export default function AdminContentEditor() {
   const { refreshCatalog } = useBingeo();
@@ -252,7 +259,7 @@ export default function AdminContentEditor() {
         <div className="admin-cms-filter" role="group" aria-label="Filter titles">{["All", "Movie", "Series"].map((option) => <button key={option} type="button" className={type === option ? "active" : ""} aria-pressed={type === option} onClick={() => setType(option)}>{option === "Movie" ? "Movies" : option}</button>)}</div>
         <div className="admin-cms-list">{loading ? <p className="admin-message">Loading content...</p> : filtered.length ? filtered.map((item) => <article className="admin-catalog-card" key={item.id}>
           <button type="button" className="admin-catalog-art" onClick={() => navigate(`/Admin/Content/${item.id}/View`)} aria-label={`View ${item.title}`}><picture>{item.portraitImage && <source media="(max-width: 680px)" srcSet={item.portraitImage} />}{(item.image || item.portraitImage) && <img src={item.image || item.portraitImage} alt="" loading="lazy" />}</picture></button>
-          <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) ? "is-live" : ""}>{item.published ? isReady(item) ? "Live" : "Waiting for files" : "Unpublished"}</span></div>
+          <div className="admin-catalog-info"><h3>{item.title}</h3><p>{item.type} · {item.meta}</p><span className={item.published && isReady(item) && !isScheduled(item) ? "is-live" : ""}>{!item.published ? "Unpublished" : isScheduled(item) ? `Scheduled · ${launchTimeLabel(item.launchAt)}` : isReady(item) ? "Live" : "Waiting for files"}</span></div>
           <div className="admin-catalog-operations"><button type="button" onClick={() => navigate(`/Admin/Content/${item.id}/View`)}>View</button><button type="button" disabled={busy} onClick={() => remove(item)}>Delete</button></div>
         </article>) : <p className="admin-message">{query.trim() ? "No matching titles." : "No titles yet. Add your first movie or series."}</p>}</div>
       </section>}
@@ -270,7 +277,7 @@ export default function AdminContentEditor() {
       </section> : null)}
       {editorOpen && <section className="admin-details admin-cms-editor" aria-label="Content editor">
         <button type="button" className="admin-editor-back" onClick={() => { if (!changed || window.confirm("Discard unsaved edits?")) navigate(isUploadView ? `/Admin/Content/${selectedId}/Edit` : "/Admin/Content"); }}>{isUploadView ? "Back to title details" : "Back to content library"}</button>
-        <div className="admin-details-head"><div><span>{form.type.toUpperCase()} WORKSPACE</span><h2>{form.title || (selected ? `Edit ${form.type.toLowerCase()}` : `New ${form.type.toLowerCase()}`)}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Add the series details, artwork, and episodes" : "Add the movie details, artwork, and video"}</p></div><span className={`admin-title-status ${form.published && isReady(form) ? "is-live" : ""}`}>{form.published && isReady(form) ? "Live" : form.published ? "Waiting for files" : "Unpublished"}</span></div>
+        <div className="admin-details-head"><div><span>{form.type.toUpperCase()} WORKSPACE</span><h2>{form.title || (selected ? `Edit ${form.type.toLowerCase()}` : `New ${form.type.toLowerCase()}`)}</h2><p>{selected ? `Title ${selected.id}` : form.type === "Series" ? "Add the series details, artwork, and episodes" : "Add the movie details, artwork, and video"}</p></div><span className={`admin-title-status ${form.published && isReady(form) && !isScheduled(form) ? "is-live" : ""}`}>{!form.published ? "Unpublished" : isScheduled(form) ? "Scheduled" : isReady(form) ? "Live" : "Waiting for files"}</span></div>
         {!isUploadView && <div className="admin-cms-preview"><div className="admin-cms-poster"><picture>{form.portraitImage && <source media="(max-width: 680px)" srcSet={form.portraitImage} />}{form.image ? <img src={form.image} alt="" /> : <span>Image preview</span>}</picture></div><div><span>{form.type}</span><h3>{form.title || "Untitled"}</h3><p>{form.meta || (form.type === "Series" ? "Release year" : "Release and runtime")}{form.type === "Series" && seasons.length > 0 ? ` · ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}` : ""}</p><p>{form.description || "Description"}</p></div></div>}
         <form className="admin-cms-form" onSubmit={save} noValidate>
           {!isUploadView && <section className="admin-editor-block" aria-labelledby="admin-details-label">
@@ -308,7 +315,8 @@ export default function AdminContentEditor() {
           </section>
           {!isUploadView && <section className="admin-editor-block admin-publish-panel">
             <div className="admin-editor-block-head"><h3>Viewer access</h3><p>Control when this title appears on the website.</p></div>
-            <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Publish to viewers</strong><small>Shows on Home and in the catalog when the files are ready.</small></span></label>
+            <label className="admin-launch-time">Launch date and time <span>Uses your device's local time. Leave blank to publish as soon as files are ready.</span><input type="datetime-local" value={localDateTimeValue(form.launchAt)} onChange={(event) => setForm({ ...form, launchAt: event.target.value ? new Date(event.target.value).getTime() : null })} /></label>
+            <label className="admin-cms-check"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Publish to viewers</strong><small>Viewers can see it when its files are ready and the launch time has arrived.</small></span></label>
           </section>}
           {!isUploadView && <div className="admin-cms-form-actions"><span>{changed ? "Unsaved changes" : selected ? "All changes saved" : "Save to create this title"}</span>{selected && <button className="admin-delete-title" type="button" disabled={busy} onClick={() => remove()}>Delete Title</button>}<button type="submit" disabled={busy}>{busy ? "Saving..." : `Save ${form.type}`}</button></div>}
         </form>
