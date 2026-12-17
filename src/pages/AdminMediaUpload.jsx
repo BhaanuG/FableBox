@@ -155,7 +155,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       targetId.current = target.id;
       if (handle) await uploadHandle(handleKey(target.id), { handle, size: file.size, lastModified: file.lastModified }).catch(() => {});
       setStatus("Uploading");
-      const mime = file.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()] || "");
+      const mime = file.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()] || "");
       const created = await request("/api/admin/uploads", "POST", {
         kind, contentId: target.id, size: file.size, mime, fingerprint: await fileFingerprint(file),
         ...(episode ? { episode: { season: episode.season, number: episode.number } } : {}),
@@ -277,7 +277,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   const chooseFile = async () => {
     if (!window.showOpenFilePicker) return input.current?.click();
     try {
-      const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: kind !== "video" ? "Artwork" : "MP4 video", accept: kind !== "video" ? { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"] } : { "video/mp4": [".mp4"] } }] });
+      const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: kind !== "video" ? "Artwork" : "MP4 video", accept: kind !== "video" ? { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"], "image/avif": [".avif"] } : { "video/mp4": [".mp4"] } }] });
       if (handle) upload(await handle.getFile(), handle);
     } catch (cause) { if (cause.name !== "AbortError") setError("File picker unavailable. Drag the file here to upload."); }
   };
@@ -300,12 +300,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   return <section className={`admin-media-upload${status === "Uploading" ? " is-uploading" : ""}`}
     onDragOver={(event) => event.preventDefault()}
     onDrop={(event) => { event.preventDefault(); if (!busy) upload(event.dataTransfer.files?.[0]); }}>
-    <input ref={input} className="sr-only" type="file" accept={kind !== "video" ? "image/jpeg,image/png,image/webp" : "video/mp4"}
+    <input ref={input} className="sr-only" type="file" accept={kind !== "video" ? "image/jpeg,image/png,image/webp,image/avif,.avif" : "video/mp4"}
       onChange={(event) => upload(event.target.files?.[0])} disabled={busy} aria-label={kind !== "video" ? `Choose ${label.toLowerCase()} file` : "Choose video file"} />
     <span className="admin-upload-icon" aria-hidden="true">{kind !== "video" ? <ImageUp size={27} /> : <Film size={27} />}</span>
     <div className="admin-upload-copy">
       <div className="admin-upload-title"><h4>{label}</h4>{stored && <span className="admin-upload-stored"><Check size={14} /> Stored</span>}</div>
-      <p>{kind === "poster" ? "16:9 for desktop and laptop. JPG, PNG or WebP, up to 20 MB." : kind === "portrait" ? "2:3 for phones. JPG, PNG or WebP, up to 20 MB." : "MP4. Up to 20 GB. The original file is kept."}</p>
+      <p>{kind === "poster" ? "16:9 for desktop and laptop. JPG, PNG, WebP or AVIF, up to 20 MB." : kind === "portrait" ? "2:3 for phones. JPG, PNG, WebP or AVIF, up to 20 MB." : "MP4. Up to 20 GB. The original file is kept."}</p>
       <div className="admin-upload-actions">
         <button type="button" className="admin-file-picker" disabled={busy} onClick={savedHandle ? resumeSavedFile : chooseFile}>{savedHandle ? "Resume upload" : latestJob?.status === "uploading" && latestJob.id !== discardedId ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
         {fileName && <span className="admin-file-name" title={fileName}>{fileName}</span>}

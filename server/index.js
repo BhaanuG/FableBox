@@ -7,7 +7,7 @@ if (!process.env.MONGODB_URI && existsSync(".env.local")) process.loadEnvFile(".
 
 const api = createApi(process.env);
 const root = path.resolve("dist");
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml" };
 
 createServer((req, res) => {
   if (req.url.startsWith("/api/")) {

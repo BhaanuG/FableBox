@@ -170,7 +170,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
     if (!Number.isSafeInteger(contentId) || contentId < 1 || !Number.isSafeInteger(size) || size < 1 ||
       !["poster", "portrait", "video"].includes(kind) || size > (kind !== "video" ? maxPosterSize : maxVideoSize) ||
       !/^[0-9a-f]{64}$/.test(fingerprint || "")) return send(res, 400, { error: "Invalid upload" });
-    const allowedPosters = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+    const allowedPosters = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
     if (kind !== "video" ? !allowedPosters[mime] : !["video/mp4", "video/quicktime", "video/x-matroska"].includes(mime)) return send(res, 400, { error: "Unsupported file type" });
     const title = await content.findOne({ id: contentId });
     if (!title) return send(res, 404, { error: "Title not found" });
