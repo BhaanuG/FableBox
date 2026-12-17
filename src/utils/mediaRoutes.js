@@ -14,7 +14,7 @@ export function getMediaBySlug(slug, titles) {
 }
 
 export function mediaDetailsPath(item) {
-  return `/Movie/${item.id}-${titleToSlug(item.title)}`
+  return `/${item.type === 'Series' ? 'Series' : 'Movie'}/${item.id}-${titleToSlug(item.title)}`
 }
 
 export function mediaWatchPath(item, code) {
