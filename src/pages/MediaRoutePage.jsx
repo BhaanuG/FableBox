@@ -42,6 +42,7 @@ export default function MediaRoutePage() {
 
   if (!item) return null;
 
+  const metadata = item.meta.split("•").map((part) => part.trim());
   const isSeries = item.type === "Series";
   const listed = myList.includes(item.id);
   const progress = watchProgress[item.id];
@@ -105,6 +106,18 @@ export default function MediaRoutePage() {
                 <div>
                   <span>Seasons</span>
                   <b>{seasons.length}</b>
+                </div>
+              )}
+              {metadata[0] && (
+                <div>
+                  <span>Year</span>
+                  <b>{metadata[0]}</b>
+                </div>
+              )}
+              {!isSeries && metadata[1] && (
+                <div>
+                  <span>Duration</span>
+                  <b>{metadata[1]}</b>
                 </div>
               )}
             </div>
