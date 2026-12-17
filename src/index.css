@@ -4809,3 +4809,10 @@
   .home-feature .hero:has(> picture.has-portrait-art) .hero-copy { inset: auto 16px 18px; }
   .home-feature .hero:has(> picture.has-portrait-art) .hero-shade { display: block; position: absolute; inset: 0; background: linear-gradient(0deg, #080808d9, #08080870 24%, transparent 58%); }
 }
+
+@media (min-width: 681px) {
+  .home-feature { height: calc(100svh - 152px); min-height: 560px; margin-top: 118px; }
+  .home-feature .hero-backdrop { animation: none; filter: none; opacity: 1; }
+  .home-feature .hero-shade { background: linear-gradient(90deg, #0008 0%, #0003 34%, transparent 68%); }
+  .home-feature + .home-content { padding-top: 52px; }
+}
