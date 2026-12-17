@@ -5013,4 +5013,15 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 @media (max-width: 680px) {
   .home-ambient { height: min(calc(100svh + 360px), 1800px); }
   .home-feature::before { inset: -104px -28px -150px; opacity: .62; }
+  .app:has(.home-page) {
+    background:
+      radial-gradient(ellipse 100% 36% at 50% 0%, color-mix(in srgb, var(--home-top) 16%, transparent), transparent 100%),
+      radial-gradient(ellipse 75% 40% at 0% 32%, color-mix(in srgb, var(--home-left) 14%, transparent), transparent 100%),
+      radial-gradient(ellipse 75% 40% at 100% 54%, color-mix(in srgb, var(--home-right) 14%, transparent), transparent 100%),
+      radial-gradient(ellipse 100% 38% at 50% 78%, color-mix(in srgb, var(--home-bottom) 17%, transparent), transparent 100%),
+      #080a09;
+  }
+  .home-page { background: transparent; }
+  .side-rail.home-header,
+  .side-rail.home-header.is-scrolled { background: transparent; }
 }
