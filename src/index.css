@@ -5112,7 +5112,7 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature + .home-content { padding-top: 28px; }
   .side-rail.home-header { gap: clamp(14px, 2.4vw, 36px); padding-inline: clamp(20px, 3vw, 52px); }
   .side-rail.home-header .desktop-nav { gap: clamp(8px, .8vw, 14px); }
-  .side-rail.home-header .desktop-nav a { min-height: 52px; padding-inline: clamp(12px, 1.15vw, 20px); }
+  .side-rail.home-header .desktop-nav a { min-height: 42px; padding-inline: clamp(12px, 1.15vw, 20px); border-radius: 999px; }
 }
 
 /* Keep the poster-matched glow visible around the hero and header. */
