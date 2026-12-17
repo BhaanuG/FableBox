@@ -160,8 +160,10 @@ export default function VideoPlayer() {
   }, [playing?.id, playing?.episode?.season, playing?.episode?.number]);
 
   useEffect(() => {
-    setSource(playing?.localPlaybackSource || playing?.playbackSource || "");
+    const nextSource = playing?.localPlaybackSource || playing?.playbackSource || "";
+    setSource(nextSource);
     setSourceLoading(false);
+    setBuffering(Boolean(nextSource));
   }, [playing?.localPlaybackSource, playing?.playbackSource]);
 
   const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
@@ -241,8 +243,11 @@ export default function VideoPlayer() {
           src={isHls ? undefined : source}
           className="player-video"
           autoPlay
+          preload="auto"
           playsInline
           poster={playing.episode?.image || playing.image}
+          onLoadStart={() => setBuffering(true)}
+          onCanPlay={() => setBuffering(false)}
           onPlay={() => { setIsPlaying(true); setBuffering(false); revealControls(); }}
           onPlaying={() => setBuffering(false)}
           onWaiting={() => setBuffering(true)}
