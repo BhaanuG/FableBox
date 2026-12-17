@@ -1,13 +1,11 @@
 import Check from "lucide-react/icons/check";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
-import Share2 from "lucide-react/icons/share-2";
 import X from "lucide-react/icons/x";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
-import { mediaDetailsPath, startWatch } from "../../utils/mediaRoutes";
-import DownloadButton from "./DownloadButton";
+import { startWatch } from "../../utils/mediaRoutes";
 
 export default function OverviewModal() {
   const {
@@ -17,7 +15,6 @@ export default function OverviewModal() {
     myList,
     toggleList,
     watchProgress,
-    showToast,
     allTitles,
   } = useBingeo();
   const navigate = useNavigate();
@@ -111,14 +108,7 @@ export default function OverviewModal() {
 
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
 
-            <h1
-              id="overview-modal-title"
-              className="font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl"
-            >
-              {overviewItem.title}
-            </h1>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="overview-hero-actions mt-5 flex flex-wrap items-center gap-3">
               <button type="button" className="primary-btn" onClick={handlePlay}>
                 <Play size={18} fill="currentColor" />
                 {progress?.percent > 0 && resumesSavedEpisode ? "Resume Watching" : "Play Now"}
@@ -133,19 +123,6 @@ export default function OverviewModal() {
                 {listed ? <Check size={17} /> : <Plus size={17} />}
                 <span>{listed ? "In My List" : "Add To My List"}</span>
               </button>
-              <DownloadButton item={overviewItem} className="media-detail-save" label />
-              <button
-                type="button"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
-                aria-label={`Share ${overviewItem.title}`}
-                onClick={() => {
-                  const url = `${window.location.origin}${mediaDetailsPath(overviewItem)}`;
-                  navigator.clipboard?.writeText(url);
-                  showToast(`Copied link to "${overviewItem.title}"`);
-                }}
-              >
-                <Share2 size={16} />
-              </button>
             </div>
           </div>
         </div>
@@ -154,6 +131,7 @@ export default function OverviewModal() {
         <div className="space-y-8 p-6 pt-2 sm:p-8 sm:pt-3">
           <div className="grid gap-6 md:grid-cols-[1.6fr_1fr]">
             <div>
+              <h1 id="overview-modal-title" className="mb-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">{overviewItem.title}</h1>
               <p className="max-w-xl text-base leading-relaxed text-white/85">
                 {overviewItem.description || "Description coming soon."}
               </p>

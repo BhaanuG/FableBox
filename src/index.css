@@ -4816,3 +4816,10 @@
   .home-feature .hero-shade { background: linear-gradient(90deg, #0008 0%, #0003 34%, transparent 68%); }
   .home-feature + .home-content { padding-top: 52px; }
 }
+
+@media (min-width: 681px) {
+  .overview-hero-actions > button { min-height: 46px; padding: 0 20px; border: 1px solid #ffffff55; border-radius: 999px; background: #ffffff1c; color: #fff; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 24px #0003; }
+  .overview-hero-actions > button:hover { background: #ffffff30; }
+  .overview-hero-actions > button.primary-btn { border-color: #ffffff55; background: #ffffff1c; color: #fff; }
+  .overview-hero-actions > button.primary-btn:hover { border-color: #ffffff75; background: #ffffff30; }
+}
