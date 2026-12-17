@@ -46,7 +46,7 @@ function loadPosterColor(src) {
       } catch { resolve({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" }); }
     };
     image.onerror = () => resolve({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" });
-    image.fetchPriority = "high";
+    image.fetchPriority = "low";
     image.src = src;
   });
 }
@@ -59,6 +59,7 @@ export default function HomePage() {
   const [heroColors, setHeroColors] = useState({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" });
   const selectedHero = useRef(false);
   const switchingHero = useRef(false);
+  const colorRequest = useRef(0);
   useEffect(() => {
     document.documentElement.style.setProperty("--home-colors", heroColors.all);
     for (const edge of ["all", "top", "right", "bottom", "left"]) document.documentElement.style.setProperty(`--home-${edge}`, heroColors[edge]);
@@ -67,7 +68,7 @@ export default function HomePage() {
     document.documentElement.style.removeProperty("--home-colors");
     for (const edge of ["all", "top", "right", "bottom", "left"]) document.documentElement.style.removeProperty(`--home-${edge}`);
   }, []);
-  const selectNextHero = async () => {
+  const selectNextHero = () => {
     if (switchingHero.current) return;
     switchingHero.current = true;
     try {
@@ -77,9 +78,11 @@ export default function HomePage() {
       const visiblePoster = mobile
         ? next.portraitPosterRef || next.portraitImage || next.posterRef || next.image
         : next.posterRef || next.image;
-      const color = await loadPosterColor(visiblePoster);
-      setHeroColors(color);
+      const request = ++colorRequest.current;
       setHeroTitle(next);
+      loadPosterColor(visiblePoster).then((color) => {
+        if (request === colorRequest.current) setHeroColors(color);
+      });
     } finally {
       switchingHero.current = false;
     }

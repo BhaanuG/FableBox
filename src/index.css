@@ -5048,3 +5048,51 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
       linear-gradient(180deg, #101010a0, #10101038 78%, transparent);
   }
 }
+
+.app:has(.home-page) {
+  background:
+    radial-gradient(ellipse 110% 900px at 50% 570px, color-mix(in srgb, var(--home-bottom) 8%, transparent), transparent 100%),
+    radial-gradient(ellipse 80% 680px at 0% 460px, color-mix(in srgb, var(--home-left) 7%, transparent), transparent 100%),
+    radial-gradient(ellipse 80% 680px at 100% 460px, color-mix(in srgb, var(--home-right) 7%, transparent), transparent 100%),
+    #080a09;
+}
+.home-page { background: transparent !important; }
+.home-content { background: transparent !important; }
+.home-ambient {
+  height: min(130svh, 1450px);
+  background:
+    radial-gradient(ellipse 90% 38% at 50% 4%, color-mix(in srgb, var(--home-top) 10%, transparent), transparent 100%),
+    radial-gradient(ellipse 46% 72% at 0% 40%, color-mix(in srgb, var(--home-left) 9%, transparent), transparent 100%),
+    radial-gradient(ellipse 46% 72% at 100% 40%, color-mix(in srgb, var(--home-right) 9%, transparent), transparent 100%),
+    radial-gradient(ellipse 100% 48% at 50% 96%, color-mix(in srgb, var(--home-bottom) 12%, transparent), transparent 100%);
+}
+.home-feature::before {
+  inset: -100px -42px -190px;
+  opacity: .42;
+  background:
+    radial-gradient(ellipse 78% 58% at 50% 0%, color-mix(in srgb, var(--home-top) 16%, transparent), transparent 100%),
+    radial-gradient(ellipse 48% 88% at 100% 50%, color-mix(in srgb, var(--home-right) 14%, transparent), transparent 100%),
+    radial-gradient(ellipse 78% 58% at 50% 100%, color-mix(in srgb, var(--home-bottom) 16%, transparent), transparent 100%),
+    radial-gradient(ellipse 48% 88% at 0% 50%, color-mix(in srgb, var(--home-left) 14%, transparent), transparent 100%);
+}
+.side-rail.home-header,
+.side-rail.home-header.is-scrolled {
+  background: color-mix(in srgb, var(--home-top) 7%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (min-width: 681px) {
+  .home-feature { margin-top: clamp(78px, 8vh, 100px); }
+}
+@media (max-width: 680px) {
+  .app:has(.home-page) {
+    background:
+      radial-gradient(ellipse 100% 36% at 50% 0%, color-mix(in srgb, var(--home-top) 10%, transparent), transparent 100%),
+      radial-gradient(ellipse 75% 40% at 0% 32%, color-mix(in srgb, var(--home-left) 9%, transparent), transparent 100%),
+      radial-gradient(ellipse 75% 40% at 100% 54%, color-mix(in srgb, var(--home-right) 9%, transparent), transparent 100%),
+      radial-gradient(ellipse 100% 38% at 50% 78%, color-mix(in srgb, var(--home-bottom) 11%, transparent), transparent 100%),
+      #080a09;
+  }
+  .home-ambient { height: min(calc(120svh + 280px), 1500px); }
+  .home-feature::before { inset: -104px -28px -150px; opacity: .42; }
+}
