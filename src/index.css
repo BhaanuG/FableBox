@@ -5223,3 +5223,7 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   35% { transform: scale(1.1) translate3d(-1.2%, .35%, 0); }
   70% { transform: scale(1.07) translate3d(.65%, -.4%, 0); }
 }
+@media (min-width: 681px) {
+  .desktop-nav a { font-size: clamp(14px, .9vw, 16px); }
+  .side-rail .search-trigger span { font-size: clamp(14px, .85vw, 15px); }
+}
