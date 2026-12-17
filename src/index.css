@@ -5192,8 +5192,6 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 @media (min-width: 681px) {
   .home-feature .hero { overflow: hidden; border-radius: inherit; animation: none; }
   .home-feature .hero > picture { overflow: hidden; border-radius: inherit; }
-  .home-feature .hero:hover .hero-backdrop,
-  .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-backdrop { object-fit: fill; }
 }
 @media (max-width: 680px) {
   .home-feature .hero { overflow: hidden; border-radius: 18px; animation: none; }
