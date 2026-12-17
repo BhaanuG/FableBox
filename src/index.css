@@ -5169,7 +5169,7 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 
 .app:has(.home-page) {
   background:
-    radial-gradient(ellipse 110% 90svh at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 18%, #080a09) 0%, color-mix(in srgb, var(--home-colors, #302619) 7%, #080a09) 55%, transparent 100%),
+    radial-gradient(ellipse 120% 115svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 13%, transparent) 0%, transparent 78%),
     #080a09;
 }
 .home-page { background: transparent !important; }
@@ -5185,8 +5185,7 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 .side-rail.home-header,
 .side-rail.home-header.is-scrolled {
   background:
-    radial-gradient(ellipse 100% 180% at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 12%, transparent), transparent 100%),
-    linear-gradient(180deg, #101010e8, #10101084 82%, transparent);
+    linear-gradient(180deg, color-mix(in srgb, var(--home-colors, #302619) 9%, #080a09d9) 0%, color-mix(in srgb, var(--home-colors, #302619) 7%, #080a0980) 55%, transparent 100%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
