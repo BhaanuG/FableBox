@@ -12,7 +12,7 @@ export default function HomePage() {
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, setHeroTitle] = useState(null);
-  const [heroColors, setHeroColors] = useState("#181c1a, #171717, #101111");
+  const [heroColors, setHeroColors] = useState("#345255");
   const selectedHero = useRef(false);
   useEffect(() => {
     if (!catalogLoading && !selectedHero.current && allTitles.length) {
@@ -32,15 +32,15 @@ export default function HomePage() {
         context.drawImage(image, 0, 0, 1, 1);
         const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
         setHeroColors(`rgb(${Math.round(red * 0.72)}, ${Math.round(green * 0.72)}, ${Math.round(blue * 0.72)})`);
-      } catch { setHeroColors("#181c1a, #171717, #101111"); }
+      } catch { setHeroColors("#345255"); }
     };
-    image.onerror = () => setHeroColors("#181c1a, #171717, #101111");
+    image.onerror = () => setHeroColors("#345255");
     image.src = heroTitle.image;
   }, [heroTitle?.image]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
-    <>
-      {heroTitle && <section className="home-feature" aria-label="Featured titles" style={{ "--home-colors": heroColors }}><HeroSection item={heroTitle} /></section>}
+    <div className="home-page" style={{ "--home-colors": heroColors, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
+      {heroTitle && <section className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail
@@ -65,6 +65,6 @@ export default function HomePage() {
           viewAllPath="/Series"
         />}
       </div>
-    </>
+    </div>
   );
 }

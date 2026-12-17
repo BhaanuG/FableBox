@@ -3954,6 +3954,9 @@
 }
 
 /* Featured home panel */
+.home-page { position: relative; isolation: isolate; min-height: 100%; background: radial-gradient(ellipse at 16% 8%, color-mix(in srgb, var(--home-colors, #345255) 25%, transparent), transparent 46rem), radial-gradient(ellipse at 88% 34%, color-mix(in srgb, var(--home-colors, #345255) 20%, #30251f), transparent 54rem), #080a09; }
+.home-page::before { content: ""; position: fixed; z-index: 0; inset: -36px; background: linear-gradient(180deg, #080a0940 0%, #080a09b8 68%, #080a09e8 100%), var(--home-poster, none) center 24% / cover no-repeat; filter: blur(36px) saturate(1.45); opacity: .52; pointer-events: none; }
+.home-page > * { position: relative; z-index: 1; }
 .home-feature {
   position: relative;
   isolation: isolate;
