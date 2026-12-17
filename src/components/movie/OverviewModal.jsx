@@ -5,6 +5,7 @@ import X from "lucide-react/icons/x";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
+import DownloadButton from "./DownloadButton";
 import { startWatch } from "../../utils/mediaRoutes";
 import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
@@ -125,6 +126,7 @@ export default function OverviewModal() {
                 {listed ? <Check size={17} /> : <Plus size={17} />}
                 <span>{listed ? "In My List" : "Add To My List"}</span>
               </button>
+              <DownloadButton item={overviewItem} className="media-detail-save overview-download" label progressDetails={false} />
             </div>
           </div>
         </div>

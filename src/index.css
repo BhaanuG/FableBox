@@ -4886,6 +4886,12 @@
   .overview-hero-actions > button.primary-btn:hover { border-color: #ffffff75; background: #ffffff30; }
 }
 
+@media (min-width: 681px) {
+  .overview-hero-actions > .overview-download,
+  .media-detail-actions > .overview-download { flex: 0 0 54px; width: 54px; min-width: 54px; height: 54px; min-height: 54px; padding: 0; border-radius: 50%; }
+  .overview-download span { display: none; }
+}
+
 .player-time { white-space: nowrap; }
 
 @property --home-colors {
@@ -5273,6 +5279,9 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
     border-radius: 999px;
     font-size: 12px;
   }
+  .media-detail-actions > .overview-download { grid-column: 2; justify-self: stretch; width: 100%; min-width: 0; height: 46px; min-height: 46px; padding-inline: 12px; border-radius: 999px; }
+  .overview-dialog .overview-download { width: auto; min-width: 0; height: 44px; min-height: 44px; padding-inline: 12px; border-radius: 999px; }
+  .overview-dialog .overview-download span { display: inline; }
 }
 
 @media (max-width: 680px) {

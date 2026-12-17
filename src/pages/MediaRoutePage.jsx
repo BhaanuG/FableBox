@@ -93,7 +93,7 @@ export default function MediaRoutePage() {
                 {listed ? <Check size={17} /> : <Plus size={17} />}
                 {listed ? "In My List" : "Add To My List"}
               </button>
-              <DownloadButton item={item} className="media-detail-save" label />
+              <DownloadButton item={item} className="media-detail-save overview-download" label progressDetails={false} />
             </div>
 
             <div className="media-detail-rule" />
