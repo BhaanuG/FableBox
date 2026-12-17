@@ -5198,8 +5198,14 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature .hero > picture { overflow: hidden; border-radius: inherit; }
 }
 @media (max-width: 680px) {
+  .home-feature,
+  .home-feature:has(.hero > picture.has-portrait-art) { overflow: hidden; border-radius: 22px; }
+  .home-feature .hero,
+  .home-feature .hero:has(> picture.has-portrait-art),
+  .home-feature .hero > picture,
+  .home-feature .hero > picture.has-portrait-art { overflow: hidden; border-radius: inherit; }
   .home-feature { margin-bottom: 20px; }
-  .home-feature .hero { overflow: hidden; border-radius: 18px; animation: none; }
+  .home-feature .hero { overflow: hidden; border-radius: 22px; animation: none; }
   .home-feature .hero > picture { inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
   .home-feature .hero-backdrop { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: center; }
   .home-feature + .home-content { padding-top: 8px; }
