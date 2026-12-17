@@ -1,4 +1,4 @@
-const CACHE = "istrem-shell-v6";
+const CACHE = "istrem-shell-v7";
 const SHELL = ["/", "/manifest.webmanifest", "/istrem-app-icon.svg", "/bingeo-icon-192.png", "/bingeo-icon-512.png"];
 
 self.addEventListener("install", (event) => {

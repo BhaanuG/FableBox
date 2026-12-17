@@ -18,7 +18,10 @@ export function mediaDetailsPath(item) {
 }
 
 export function mediaWatchPath(item, code) {
-  return `/Play/${titleToSlug(item.title)}/${code}`
+  const title = titleToSlug(item.title)
+  return item.episode
+    ? `/Play/${title}/S${item.episode.season}-E${item.episode.number}/${titleToSlug(item.episode.title)}/${code}`
+    : `/Play/${title}/${code}`
 }
 
 export function continueWatchingTitles(titles, progress) {

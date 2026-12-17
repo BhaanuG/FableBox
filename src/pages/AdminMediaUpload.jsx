@@ -23,14 +23,14 @@ function sendSlice(path, bytes, signal, onProgress) {
     };
     xhr.open("PUT", path);
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.timeout = 90_000;
+    xhr.timeout = 180_000;
     xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(event.loaded); };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) return finish();
       let message;
       try { message = JSON.parse(xhr.responseText)?.error; } catch { /* The server can return a plain error page. */ }
       const error = new Error(`Upload stopped (${xhr.status}): ${message || xhr.statusText || "Request failed"}`);
-      error.retryable = xhr.status === 409 || xhr.status === 429 || xhr.status >= 500;
+      error.retryable = xhr.status === 408 || xhr.status === 409 || xhr.status === 425 || xhr.status === 429 || xhr.status >= 500;
       finish(error);
     };
     xhr.onerror = () => finish(new TypeError("Network request failed"));
@@ -190,7 +190,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         const offset = (part - 1) * created.partSize;
         if (completedParts.has(part)) return;
         const partLength = Math.min(created.partSize, file.size - offset);
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 6; attempt++) {
           try {
             stagedBytes.delete(part);
             for (let piece = 0; piece < Math.ceil(partLength / created.chunkSize); piece++) {
@@ -205,8 +205,8 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
             completedBytes += partLength;
             break;
           } catch (cause) {
-            if (abort.signal.aborted || attempt === 2 || (!(cause instanceof TypeError) && cause.name !== "TimeoutError" && !cause.retryable)) throw cause;
-            await new Promise((resolve) => window.setTimeout(resolve, 500 * 2 ** attempt));
+            if (abort.signal.aborted || attempt === 5 || (!(cause instanceof TypeError) && cause.name !== "TimeoutError" && !cause.retryable)) throw cause;
+            await new Promise((resolve) => window.setTimeout(resolve, Math.min(1000 * 2 ** attempt, 15000)));
           }
         }
       };
@@ -217,7 +217,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           catch (cause) { firstFailure ||= cause; abort.abort(); throw cause; }
         }
       };
-      await Promise.allSettled(Array.from({ length: Math.min(8, partCount) }, worker));
+      await Promise.allSettled(Array.from({ length: Math.min(3, partCount) }, worker));
       if (firstFailure) throw firstFailure;
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
       window.clearInterval(progressTimer);

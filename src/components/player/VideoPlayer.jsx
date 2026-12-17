@@ -370,10 +370,10 @@ export default function VideoPlayer() {
               disabled={!source}
               aria-label="Volume"
             />
-            <span className="player-time">
-              {formatTime(currentTime)} <i>/</i> {formatTime(duration)}
-            </span>
           </div>
+          <span className="player-time" aria-live="off">
+            <span>{formatTime(currentTime)}</span><i aria-hidden="true"> — </i><span>{formatTime(Math.max(0, duration - currentTime))}</span><i aria-hidden="true"> / </i><span>{formatTime(duration)}</span>
+          </span>
           <div className="player-control-group player-control-end">
             <button onClick={toggleFullscreen} aria-label="Toggle fullscreen">
               <Maximize size={19} />

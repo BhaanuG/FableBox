@@ -73,7 +73,7 @@ export default function OverviewModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md sm:p-6"
+      className="overview-backdrop fixed inset-0 z-[2000] flex items-center justify-center bg-black/85 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="overview-modal-title"

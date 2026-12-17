@@ -6,6 +6,13 @@ import RouteLoader from "../components/common/RouteLoader";
 import DownloadsPage from "../pages/DownloadsPage";
 import RouteErrorPage from "../components/common/RouteErrorPage";
 
+const lazyPage = (load, select = (module) => module.default) => async () => {
+  let module;
+  try { module = await load(); }
+  catch { await new Promise((resolve) => setTimeout(resolve, 200)); module = await load(); }
+  return { Component: select(module) };
+};
+
 export const router = createBrowserRouter([
   {
     path: "/Sign-In",
@@ -18,14 +25,14 @@ export const router = createBrowserRouter([
     HydrateFallback: RouteLoader,
     children: [
       { path: "/Admin", loader: () => redirect("/Admin/Content") },
-      { path: "/Admin/Content", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
-      { path: "/Admin/Content/Add", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
-      { path: "/Admin/Content/Add/:type", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Content", lazy: lazyPage(() => import("../pages/AdminPage")) },
+      { path: "/Admin/Content/Add", lazy: lazyPage(() => import("../pages/AdminPage")) },
+      { path: "/Admin/Content/Add/:type", lazy: lazyPage(() => import("../pages/AdminPage")) },
       { path: "/Admin/Content/:id", loader: ({ params }) => redirect(`/Admin/Content/${params.id}/View`) },
-      { path: "/Admin/Content/:id/View", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
-      { path: "/Admin/Content/:id/Edit", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
-      { path: "/Admin/Content/:id/Upload", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
-      { path: "/Admin/Users", lazy: async () => ({ Component: (await import("../pages/AdminPage")).default }) },
+      { path: "/Admin/Content/:id/View", lazy: lazyPage(() => import("../pages/AdminPage")) },
+      { path: "/Admin/Content/:id/Edit", lazy: lazyPage(() => import("../pages/AdminPage")) },
+      { path: "/Admin/Content/:id/Upload", lazy: lazyPage(() => import("../pages/AdminPage")) },
+      { path: "/Admin/Users", lazy: lazyPage(() => import("../pages/AdminPage")) },
       {
         path: "/",
         Component: AppLayout,
@@ -33,27 +40,27 @@ export const router = createBrowserRouter([
           { index: true, loader: () => redirect("/Home") },
           {
             path: "Home",
-            lazy: async () => ({ Component: (await import("../pages/HomePage")).default }),
+            lazy: lazyPage(() => import("../pages/HomePage")),
           },
           {
             path: "Movies",
-            lazy: async () => ({ Component: (await import("../pages/CatalogPages")).MoviesPage }),
+            lazy: lazyPage(() => import("../pages/CatalogPages"), (module) => module.MoviesPage),
           },
           {
             path: "Series",
-            lazy: async () => ({ Component: (await import("../pages/CatalogPages")).SeriesPage }),
+            lazy: lazyPage(() => import("../pages/CatalogPages"), (module) => module.SeriesPage),
           },
           {
             path: "Profile",
-            lazy: async () => ({ Component: (await import("../pages/ProfilePage")).default }),
+            lazy: lazyPage(() => import("../pages/ProfilePage")),
           },
           {
             path: "My-List",
-            lazy: async () => ({ Component: (await import("../pages/LibraryPage")).default }),
+            lazy: lazyPage(() => import("../pages/LibraryPage")),
           },
           {
             path: "History",
-            lazy: async () => ({ Component: (await import("../pages/HistoryPage")).default }),
+            lazy: lazyPage(() => import("../pages/HistoryPage")),
           },
           {
             path: "Downloads",
@@ -61,19 +68,19 @@ export const router = createBrowserRouter([
           },
           {
             path: "Search",
-            lazy: async () => ({ Component: (await import("../pages/SearchPage")).default }),
+            lazy: lazyPage(() => import("../pages/SearchPage")),
           },
           {
             path: "Movie/:slug",
-            lazy: async () => ({
-              Component: (await import("../pages/MediaRoutePage")).MovieRoutePage,
-            }),
+            lazy: lazyPage(() => import("../pages/MediaRoutePage"), (module) => module.MovieRoutePage),
           },
           {
             path: "Play/:title/:code",
-            lazy: async () => ({
-              Component: (await import("../pages/MediaRoutePage")).WatchRoutePage,
-            }),
+            lazy: lazyPage(() => import("../pages/MediaRoutePage"), (module) => module.WatchRoutePage),
+          },
+          {
+            path: "Play/:title/:episode/:episodeTitle/:code",
+            lazy: lazyPage(() => import("../pages/MediaRoutePage"), (module) => module.WatchRoutePage),
           },
           {
             path: "*",

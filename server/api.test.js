@@ -3,12 +3,17 @@ import test from "node:test";
 import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
 import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
+import { mediaWatchPath } from "../src/utils/mediaRoutes.js";
 
-test("watch codes use 15 alphanumeric characters and differ across requests", () => {
+test("watch codes use 15 unique digits", () => {
   const codes = Array.from({ length: 1000 }, newWatchCode);
   assert.equal(new Set(codes).size, codes.length);
-  assert.ok(codes.every((code) => /^[A-Za-z0-9]{15}$/.test(code)));
-  assert.ok(codes.every((code) => /[A-Z]/.test(code) && /[a-z]/.test(code) && /\d/.test(code)));
+  assert.ok(codes.every((code) => /^\d{15}$/.test(code)));
+});
+
+test("series watch paths include the selected season, episode, title and ticket", () => {
+  assert.equal(mediaWatchPath({ title: "Doctor Stranger", episode: { season: 2, number: 4, title: "New Beginning" } }, "123456789012345"), "/Play/Doctor-Stranger/S2-E4/New-Beginning/123456789012345");
+  assert.equal(mediaWatchPath({ title: "Example Movie" }, "123456789012345"), "/Play/Example-Movie/123456789012345");
 });
 
 const title = { title: "Example", type: "Movie", meta: "2026 • 2h", description: "", genre: "",
