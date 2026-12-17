@@ -5189,7 +5189,17 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .downloads-page .download-entry-actions > button { width: 100%; min-height: 30px; padding-inline: 4px; gap: 4px; font-size: 9px; }
 }
 
-.app:has(.home-page) { background: #0c0b08; }
+.app:has(.home-page) { background: #080a09; }
+.home-page { background: transparent !important; }
+.home-page::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 100svh;
+  background: radial-gradient(ellipse 100% 70% at 50% 0%, #20180d 0%, #100f0c 48%, transparent 100%);
+  pointer-events: none;
+}
 .home-feature::before,
 .home-feature::after { display: none; }
 .side-rail.home-header,
@@ -5198,13 +5208,18 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.home-feature .hero-backdrop,
-.home-feature .hero > picture.has-portrait-art .hero-backdrop {
-  animation: home-hero-zoom 14s ease-in-out infinite alternate;
-  transform-origin: center;
-  will-change: transform;
+.home-feature .hero-backdrop { transform-origin: center; }
+@media (min-width: 681px) {
+  .home-feature .hero-backdrop {
+    animation: home-hero-drift 12s ease-in-out infinite;
+    will-change: transform;
+  }
 }
-@keyframes home-hero-zoom {
-  from { transform: scale(1.02); }
-  to { transform: scale(1.12); }
+@media (max-width: 680px) {
+  .home-feature .hero-backdrop { animation: none; transform: none; will-change: auto; }
+}
+@keyframes home-hero-drift {
+  0%, 100% { transform: scale(1.04) translate3d(0, 0, 0); }
+  35% { transform: scale(1.1) translate3d(-1.2%, .35%, 0); }
+  70% { transform: scale(1.07) translate3d(.65%, -.4%, 0); }
 }
