@@ -17,23 +17,31 @@ function loadPosterColor(src) {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(image, 0, 0, 24, 24);
         const pixels = context.getImageData(0, 0, 24, 24).data;
-        const edgeColor = (include) => {
-          const sum = [0, 0, 0];
+        const edgeColor = (include, fallback) => {
+          const vivid = [];
+          const average = [0, 0, 0];
           let count = 0;
           for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (include(x, y)) {
             const index = (y * 24 + x) * 4;
-            sum[0] += pixels[index]; sum[1] += pixels[index + 1]; sum[2] += pixels[index + 2];
+            const red = pixels[index], green = pixels[index + 1], blue = pixels[index + 2];
+            average[0] += red; average[1] += green; average[2] += blue;
+            const high = Math.max(red, green, blue), low = Math.min(red, green, blue), brightness = (high + low) / 2;
+            if (high - low > 24 && brightness > 34 && brightness < 220) vivid.push({ score: (high - low) * (1 - Math.abs(brightness - 128) / 190), red, green, blue });
             count++;
           }
-          return `rgb(${sum.map((value) => Math.round(value / count)).join(", ")})`;
+          if (!vivid.length) return fallback || `rgb(${average.map((value) => Math.round(value / count)).join(", ")})`;
+          vivid.sort((a, b) => b.score - a.score);
+          const chosen = vivid.slice(0, Math.max(1, Math.ceil(vivid.length * .12)));
+          return `rgb(${[0, 1, 2].map((channel) => Math.round(chosen.reduce((sum, pixel) => sum + [pixel.red, pixel.green, pixel.blue][channel], 0) / chosen.length)).join(", ")})`;
         };
+        const accent = edgeColor(() => true);
         const colors = {
-          top: edgeColor((x, y) => y < 4),
-          right: edgeColor((x) => x > 19),
-          bottom: edgeColor((x, y) => y > 19),
-          left: edgeColor((x) => x < 4),
+          top: edgeColor((x, y) => y < 4, accent),
+          right: edgeColor((x) => x > 19, accent),
+          bottom: edgeColor((x, y) => y > 19, accent),
+          left: edgeColor((x) => x < 4, accent),
         };
-        resolve({ ...colors, all: edgeColor(() => true) });
+        resolve({ ...colors, all: accent });
       } catch { resolve({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" }); }
     };
     image.onerror = () => resolve({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" });
