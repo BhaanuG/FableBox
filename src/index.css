@@ -5024,4 +5024,8 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-page { background: transparent; }
   .side-rail.home-header,
   .side-rail.home-header.is-scrolled { background: transparent; }
+  .home-feature { width: calc(100% - clamp(40px, 10vw, 64px)); }
+  .home-feature .hero > picture.has-portrait-art .hero-backdrop { object-fit: contain; }
+  .home-content .card-continue .card-open { background: #111; }
+  .home-content .card-continue .card-open img { object-fit: contain; }
 }
