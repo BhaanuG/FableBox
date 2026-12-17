@@ -102,7 +102,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   return (
     <button
       type="button"
-      className={className}
+      className={`${className}${isDownloading ? " is-downloading" : ""}`}
       onClick={start}
       aria-label={isDownloading ? `Cancel download of ${episode?.title || item.title}` : downloaded ? `${episode?.title || item.title} downloaded` : `Download ${episode?.title || item.title}`}
       title={isDownloading ? visibleProgress ? `Cancel download · ${visibleProgress.percent}%` : "Cancel download" : downloaded ? "Downloaded" : "Download"}

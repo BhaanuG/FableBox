@@ -5271,3 +5271,21 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
     font-size: 12px;
   }
 }
+
+@media (max-width: 680px) {
+  .media-detail-actions > .media-detail-save.is-downloading {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: start;
+    white-space: normal;
+    overflow: hidden;
+  }
+  .media-detail-actions > .media-detail-save.is-downloading .download-button-detail {
+    grid-column: 1 / -1;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
