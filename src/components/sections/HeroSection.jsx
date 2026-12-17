@@ -10,6 +10,8 @@ export default function HeroSection({ item: heroTitle }) {
   const location = useLocation();
   const year = heroTitle.meta.match(/\b(?:19|20)\d{2}\b/)?.[0];
   const runtime = heroTitle.meta.match(/\b\d+\s*h(?:\s*\d+\s*m)?\b|\b\d+\s*m\b/i)?.[0];
+  const episodes = heroTitle.episodes || [];
+  const seasons = new Set(episodes.map((episode) => episode.season)).size;
   const landscapePoster = heroTitle.posterRef || heroTitle.image;
   const portraitPoster = heroTitle.portraitPosterRef || heroTitle.portraitImage;
 
@@ -23,7 +25,7 @@ export default function HeroSection({ item: heroTitle }) {
       <div className="hero-copy">
         <div className="hero-meta">
           {year && <span>{year}</span>}
-          {runtime && <span>{runtime}</span>}
+          {heroTitle.type === "Series" ? <><span>{seasons} {seasons === 1 ? "Season" : "Seasons"}</span><span>{episodes.length} {episodes.length === 1 ? "Episode" : "Episodes"}</span></> : runtime && <span>{runtime}</span>}
         </div>
         <div className="hero-actions">
           <button className="primary-btn" onClick={() => startWatch(heroTitle, navigate, location.pathname, showToast)}>

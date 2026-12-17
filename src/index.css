@@ -4890,9 +4890,9 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out; }
 .home-feature .hero { background: transparent; }
 .home-feature .hero > picture { background: transparent; }
 .side-rail.home-header {
-  background:
-    radial-gradient(ellipse 120% 280% at 50% 0%, color-mix(in srgb, color-mix(in srgb, var(--home-colors) 38%, white) 48%, transparent), transparent 78%),
-    linear-gradient(180deg, #0b0c0cc9, #0b0c0c60 78%, transparent);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .side-rail.home-header.is-scrolled {
   background:
