@@ -14,7 +14,6 @@ export function BingeoProvider({ children }) {
   const [activityUserId, setActivityUserId] = useState(null);
   const saveChain = useRef(Promise.resolve());
   const saveTimer = useRef(null);
-  const saveInFlight = useRef(0);
   const pendingActivity = useRef(null);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
@@ -72,37 +71,14 @@ export function BingeoProvider({ children }) {
   const seriesTitles = allTitles.filter((item) => item.type === "Series");
 
   useEffect(() => {
-    setMyList(session?.myList || []);
-    setWatchProgress(session?.watchProgress || {});
-    setWatchHistory(session?.watchHistory || {});
+    const nextMyList = session?.myList || [];
+    const nextWatchProgress = session?.watchProgress || {};
+    const nextWatchHistory = session?.watchHistory || {};
+    setMyList((current) => JSON.stringify(current) === JSON.stringify(nextMyList) ? current : nextMyList);
+    setWatchProgress((current) => JSON.stringify(current) === JSON.stringify(nextWatchProgress) ? current : nextWatchProgress);
+    setWatchHistory((current) => JSON.stringify(current) === JSON.stringify(nextWatchHistory) ? current : nextWatchHistory);
     setActivityUserId(session?.id || null);
-  }, [session?.id]);
-
-  useEffect(() => {
-    if (!session?.id || session.offline) return;
-    let active = true;
-    const syncActivity = async () => {
-      if (document.visibilityState !== "visible" || saveTimer.current || saveInFlight.current) return;
-      try {
-        const response = await fetch("/api/me");
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!active || data.user?.id !== session.id || saveTimer.current || saveInFlight.current) return;
-        setMyList((current) => JSON.stringify(current) === JSON.stringify(data.user.myList || []) ? current : data.user.myList || []);
-        setWatchProgress((current) => JSON.stringify(current) === JSON.stringify(data.user.watchProgress || {}) ? current : data.user.watchProgress || {});
-        setWatchHistory((current) => JSON.stringify(current) === JSON.stringify(data.user.watchHistory || {}) ? current : data.user.watchHistory || {});
-      } catch { /* Leave the current activity visible until the server is reachable. */ }
-    };
-    const timer = window.setInterval(syncActivity, 10000);
-    window.addEventListener("focus", syncActivity);
-    document.addEventListener("visibilitychange", syncActivity);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", syncActivity);
-      document.removeEventListener("visibilitychange", syncActivity);
-    };
-  }, [session?.id, session?.offline]);
+  }, [session?.id, session?.myList, session?.watchProgress, session?.watchHistory]);
 
   useEffect(() => {
     pendingActivity.current = { session, activityUserId, myList, watchProgress, watchHistory };
@@ -113,13 +89,12 @@ export function BingeoProvider({ children }) {
       if (!current?.session || current.session.offline || current.activityUserId !== current.session.id) return;
       const body = JSON.stringify({ ownerId: current.session.id, myList: current.myList,
         watchProgress: current.watchProgress, watchHistory: current.watchHistory });
-      saveInFlight.current++;
       saveChain.current = saveChain.current.then(async () => {
         const response = await fetch("/api/me/activity", {
           method: "PUT", headers: { "Content-Type": "application/json" }, body,
         });
         if (!response.ok) throw new Error("Save failed");
-      }).catch(() => showToast("Could not save your viewing activity.")).finally(() => { saveInFlight.current--; });
+      }).catch(() => showToast("Could not save your viewing activity."));
     }, 750);
     return undefined;
   }, [session?.id, activityUserId, myList, watchProgress, watchHistory]);
