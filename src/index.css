@@ -2835,6 +2835,7 @@
   height: 18px;
   margin-bottom: 10px;
 }
+.player-time-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .player-timeline input {
   --play-progress: 0%;
   --buffer-progress: 0%;
@@ -2893,15 +2894,10 @@
 }
 .player-control-group button:focus-visible, .player-center-toggle:focus-visible, .player-back:focus-visible, .player-timeline input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .player-time {
-  margin-left: 4px;
+  margin: 0;
   color: #ffffffd1;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-}
-.player-time i {
-  margin: 0 4px;
-  color: #ffffff75;
-  font-style: normal;
 }
 .player-volume {
   width: 82px;

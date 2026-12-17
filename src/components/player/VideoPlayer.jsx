@@ -323,6 +323,10 @@ export default function VideoPlayer() {
         className={`player-controls${source ? "" : " is-disabled"}`}
         aria-label="Video controls"
       >
+        <div className="player-time-row" aria-hidden="true">
+          <span className="player-time">{formatTime(currentTime)}</span>
+          <span className="player-time">{formatTime(duration)}</span>
+        </div>
         <label className="player-timeline">
           <span className="sr-only">Playback position</span>
           <input
@@ -371,9 +375,6 @@ export default function VideoPlayer() {
               aria-label="Volume"
             />
           </div>
-          <span className="player-time" aria-live="off">
-            <span>{formatTime(currentTime)}</span><i aria-hidden="true"> — </i><span>{formatTime(Math.max(0, duration - currentTime))}</span><i aria-hidden="true"> / </i><span>{formatTime(duration)}</span>
-          </span>
           <div className="player-control-group player-control-end">
             <button onClick={toggleFullscreen} aria-label="Toggle fullscreen">
               <Maximize size={19} />
