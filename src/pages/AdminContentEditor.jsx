@@ -155,11 +155,11 @@ export default function AdminContentEditor() {
     if (!response.ok) throw new Error(data.error || "Could not save content.");
     return data;
   };
-  const saveTitle = async (stayOnPage = false) => {
-    if (!form.title.trim() || !form.meta.trim()) { const reason = new Error("Enter a title and release details before choosing a file."); setError(reason.message); throw reason; }
+  const saveTitle = async (stayOnPage = false, payload = form, existingId = selected?.id) => {
+    if (!payload.title.trim() || !payload.meta.trim()) { const reason = new Error("Enter a title and release details before choosing a file."); setError(reason.message); throw reason; }
     setBusy(true); setError("");
     try {
-      const data = await request(selected ? `/api/admin/content/${selected.id}` : "/api/admin/content", selected ? "PUT" : "POST", form);
+      const data = await request(existingId ? `/api/admin/content/${existingId}` : "/api/admin/content", existingId ? "PUT" : "POST", payload);
       setItems((current) => current.some((item) => item.id === data.title.id)
         ? current.map((item) => item.id === data.title.id ? data.title : item) : [...current, data.title]);
       setSelectedId(data.title.id); setForm(data.title);
@@ -207,7 +207,6 @@ export default function AdminContentEditor() {
     let savedTitle = selected;
     try { if (!selected || changed) savedTitle = await saveTitle(true); }
     catch { setQueueRunning(false); setQueueMessage("Save the series details before starting the episode queue."); return; }
-    setQueueSavedTitle(savedTitle);
     const episodes = [...form.episodes];
     const queued = [];
     const reserved = new Set();
@@ -224,6 +223,10 @@ export default function AdminContentEditor() {
       queued.push({ key, file });
     }
     setForm((current) => ({ ...current, episodes }));
+    setQueueMessage("Saving queued episodes before upload...");
+    try { savedTitle = await saveTitle(true, { ...form, episodes }, savedTitle.id); }
+    catch { setQueueRunning(false); setQueueMessage("Could not save the episode queue. Please try again."); return; }
+    setQueueSavedTitle(savedTitle);
     setEpisodeQueue(queued);
     setQueueIndex(0);
     setQueueError("");

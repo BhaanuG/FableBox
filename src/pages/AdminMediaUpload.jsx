@@ -111,7 +111,12 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
   useEffect(() => {
     if (!latestJob || (jobId && latestJob.id !== jobId)) return;
     if (["queued", "processing"].includes(latestJob.status)) setStatus("Processing");
-    if (latestJob.status === "failed") { setStatus("Failed"); setError(latestJob.error || "Processing failed."); }
+    if (latestJob.status === "failed" && notified.current !== latestJob.id) {
+      notified.current = latestJob.id;
+      const message = latestJob.error || "Processing failed.";
+      setStatus("Failed"); setError(message);
+      if (queuedFile) onQueueError?.(message);
+    }
     if (latestJob.status === "ready" && notified.current !== latestJob.id) {
       notified.current = latestJob.id;
       setError("");
@@ -120,7 +125,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       Promise.resolve(readyCallback.current(title?.id)).catch(() => setError("Could not refresh the title."));
       if (queuedFile) onQueueComplete?.();
     }
-  }, [latestJob?.id, latestJob?.status, jobId, queuedFile, onQueueComplete]);
+  }, [latestJob?.id, latestJob?.status, jobId, queuedFile, onQueueComplete, onQueueError]);
 
   const finishUpload = async (id) => {
     setError(""); setStatus("Preparing");
