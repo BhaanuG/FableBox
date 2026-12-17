@@ -12,6 +12,7 @@ export default function HeroSection({ item: heroTitle }) {
   const year = heroTitle.meta.match(/\b(?:19|20)\d{2}\b/)?.[0];
   const runtime = heroTitle.meta.match(/\b\d+\s*h(?:\s*\d+\s*m)?\b|\b\d+\s*m\b/i)?.[0];
   const episodes = normalizeSeriesEpisodes(heroTitle.episodes);
+  const episodeCount = heroTitle.episodeCount ?? heroTitle.episodes?.length ?? episodes.length;
   const seasons = new Set(episodes.map((episode) => episode.season)).size;
   const landscapePoster = heroTitle.image || heroTitle.posterRef;
   const portraitPoster = heroTitle.portraitImage || heroTitle.portraitPosterRef;
@@ -22,11 +23,12 @@ export default function HeroSection({ item: heroTitle }) {
         {portraitPoster && <source media="(max-width: 680px)" srcSet={portraitPoster} />}
         <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" />
       </picture>
+      <button className="hero-poster-open" type="button" onClick={() => openOverview(heroTitle)} aria-label={`View full details for ${heroTitle.title}`} />
       <div className="hero-shade" />
       <div className="hero-copy">
         <div className="hero-meta">
           {year && <span>{year}</span>}
-          {heroTitle.type === "Series" ? <><span>{seasons} {seasons === 1 ? "Season" : "Seasons"}</span><span>{episodes.length} {episodes.length === 1 ? "Episode" : "Episodes"}</span></> : runtime && <span>{runtime}</span>}
+          {heroTitle.type === "Series" ? <><span>{seasons} {seasons === 1 ? "Season" : "Seasons"}</span><span>{episodeCount} {episodeCount === 1 ? "Episode" : "Episodes"}</span></> : runtime && <span>{runtime}</span>}
         </div>
         <div className="hero-actions">
           <button className="primary-btn" onClick={() => startWatch(heroTitle, navigate, location.pathname, showToast)}>

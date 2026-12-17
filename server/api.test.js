@@ -55,6 +55,7 @@ test("series episodes are validated and playback URLs stay out of the catalog", 
   const parsed = parseContent(series);
   assert.equal(parsed.episodes[0].title, "Pilot");
   assert.equal(catalogContent({ ...parsed, id: 1 }).episodes.length, 0);
+  assert.equal(catalogContent({ ...parsed, episodes: [episode, { ...episode, number: 2, title: "Second", videoSrc: "" }], id: 1 }).episodeCount, 2);
   assert.equal(catalogContent({ ...parsed, id: 1 }).videoSrc, undefined);
   assert.equal(parseContent({ ...series, episodes: [episode, episode] }), null);
   assert.equal(parseContent({ ...series, episodes: [{ ...episode, videoSrc: "javascript:alert(1)" }] }), null);

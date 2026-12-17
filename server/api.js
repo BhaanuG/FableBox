@@ -119,6 +119,7 @@ const publicContent = (item) => ({ id: item.id, title: item.title, type: item.ty
 });
 export const catalogContent = (item) => {
   const { videoSrc, ...details } = publicContent(item);
+  details.episodeCount = details.episodes.length;
   details.episodes = details.episodes.filter((episode) => isMediaRef(episode.videoSrc)).map(({ videoSrc: episodeSource, ...episode }) => episode);
   return details;
 };
