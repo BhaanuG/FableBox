@@ -71,6 +71,13 @@ export default function HomePage() {
       selectNextHero();
     }
   }, [allTitles, catalogLoading, session?.id]);
+  useEffect(() => {
+    if (catalogLoading || !heroTitle || allTitles.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") selectNextHero();
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [heroTitle?.id, allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <div className="home-page" style={{ "--home-colors": heroColor }}>
