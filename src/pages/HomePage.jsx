@@ -76,8 +76,8 @@ export default function HomePage() {
       if (!next) return;
       const mobile = window.matchMedia("(max-width: 680px)").matches;
       const visiblePoster = mobile
-        ? next.portraitPosterRef || next.portraitImage || next.posterRef || next.image
-        : next.posterRef || next.image;
+        ? next.portraitImage || next.portraitPosterRef || next.image || next.posterRef
+        : next.image || next.posterRef;
       const request = ++colorRequest.current;
       setHeroTitle(next);
       loadPosterColor(visiblePoster).then((color) => {

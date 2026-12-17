@@ -15,8 +15,8 @@ export default function HeroSection({ item: heroTitle }) {
   const runtime = heroTitle.meta.match(/\b\d+\s*h(?:\s*\d+\s*m)?\b|\b\d+\s*m\b/i)?.[0];
   const episodes = normalizeSeriesEpisodes(heroTitle.episodes);
   const seasons = new Set(episodes.map((episode) => episode.season)).size;
-  const landscapePoster = heroTitle.posterRef || heroTitle.image;
-  const portraitPoster = heroTitle.portraitPosterRef || heroTitle.portraitImage;
+  const landscapePoster = heroTitle.image || heroTitle.posterRef;
+  const portraitPoster = heroTitle.portraitImage || heroTitle.portraitPosterRef;
 
   return (
     <section className="hero" style={{ "--hero-aspect": posterRatio }} aria-label={`Featured title: ${heroTitle.title}`}>
