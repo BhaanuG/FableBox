@@ -1,4 +1,3 @@
-import { useState } from "react";
 import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -6,8 +5,7 @@ import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
 import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
-export default function HeroSection({ item: heroTitle }) {
-  const [posterRatio, setPosterRatio] = useState("16 / 9");
+export default function HeroSection({ item: heroTitle, onPosterRatio }) {
   const { showToast, openOverview } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,12 +17,12 @@ export default function HeroSection({ item: heroTitle }) {
   const portraitPoster = heroTitle.portraitImage || heroTitle.portraitPosterRef;
 
   return (
-    <section className="hero" style={{ "--hero-aspect": posterRatio }} aria-label={`Featured title: ${heroTitle.title}`}>
+    <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
       <picture className={portraitPoster ? "has-portrait-art" : ""}>
         {portraitPoster && <source media="(max-width: 680px)" srcSet={portraitPoster} />}
         <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" onLoad={(event) => {
           const { naturalWidth, naturalHeight } = event.currentTarget;
-          if (naturalWidth && naturalHeight) setPosterRatio(`${naturalWidth} / ${naturalHeight}`);
+          if (naturalWidth && naturalHeight) onPosterRatio?.(naturalWidth / naturalHeight);
         }} />
       </picture>
       <div className="hero-shade" />
