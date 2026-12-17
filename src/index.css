@@ -4971,5 +4971,17 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 }
 
 @media (max-width: 680px) {
-  .home-feature::before { inset: -104px -28px -68px; opacity: .76; }
+  .side-rail.home-header { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .home-ambient {
+    height: min(calc(100svh + 360px), 1800px);
+    background:
+      radial-gradient(ellipse 120% 38% at 50% 4%, color-mix(in srgb, color-mix(in srgb, var(--home-top) 28%, white 72%) 46%, transparent), transparent 100%),
+      radial-gradient(ellipse 78% 58% at 0% 44%, color-mix(in srgb, color-mix(in srgb, var(--home-left) 28%, white 72%) 40%, transparent), transparent 100%),
+      radial-gradient(ellipse 78% 58% at 100% 44%, color-mix(in srgb, color-mix(in srgb, var(--home-right) 28%, white 72%) 40%, transparent), transparent 100%),
+      radial-gradient(ellipse 120% 42% at 50% 92%, color-mix(in srgb, color-mix(in srgb, var(--home-bottom) 28%, white 72%) 44%, transparent), transparent 100%);
+  }
+  .home-feature::before { inset: -104px -28px -150px; opacity: .76; }
+  .home-feature { margin-bottom: clamp(44px, 7vh, 72px); }
+  .home-feature + .home-content { padding-top: max(32px, calc(100svh - 150vw - clamp(64px, 8vh, 80px) - clamp(44px, 7vh, 72px) + 24px)); }
+  .home-content { background: transparent !important; }
 }
