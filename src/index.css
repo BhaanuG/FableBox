@@ -3961,7 +3961,7 @@
 
 /* Featured home panel */
 .home-page { position: relative; isolation: isolate; min-height: 100%; background: radial-gradient(ellipse at 16% 8%, color-mix(in srgb, var(--home-colors, #345255) 25%, transparent), transparent 46rem), radial-gradient(ellipse at 88% 34%, color-mix(in srgb, var(--home-colors, #345255) 20%, #30251f), transparent 54rem), #080a09; }
-.home-ambient { position: absolute; z-index: 0; inset: 0 0 auto; height: min(100svh, 920px); background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--home-colors) 25%, transparent), transparent 64%); pointer-events: none; }
+.home-ambient { position: absolute; z-index: 0; inset: 0 0 auto; height: min(110svh, 1120px); background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--home-colors) 34%, white 18%), transparent 66%); pointer-events: none; }
 .home-page > :not(.home-ambient) { position: relative; z-index: 1; }
 @keyframes home-ambient-in { from { opacity: 0; } to { opacity: .6; } }
 .home-feature {
@@ -3971,13 +3971,13 @@
   height: calc(100dvh - clamp(200px, 24vh, 260px));
   min-height: min(480px, calc(100dvh - 200px));
   margin: clamp(100px, 12vh, 132px) auto 0;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 34px;
-  background: radial-gradient(ellipse at 78% 14%, color-mix(in srgb, var(--home-colors) 52%, transparent), transparent 62%), linear-gradient(155deg, #191919, #0d0e0e 72%);
+  background: transparent;
   box-shadow: none;
 }
-.home-feature::before { content: ""; position: absolute; z-index: -1; inset: -32px; border-radius: 48px; background: linear-gradient(115deg, color-mix(in srgb, var(--home-colors) 72%, transparent), transparent 72%), radial-gradient(ellipse at 78% 5%, color-mix(in srgb, var(--home-colors) 58%, #293c35), transparent 58%), linear-gradient(180deg, #191919, #0d0e0e 72%); filter: blur(36px) saturate(1.5); opacity: .95; pointer-events: none; }
-.home-feature::after { content: ""; position: absolute; z-index: 2; inset: 0; border: 1.5px solid transparent; border-radius: inherit; background: linear-gradient(transparent, transparent) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--home-colors) 78%, white 22%), color-mix(in srgb, var(--home-colors) 42%, transparent) 48%, color-mix(in srgb, var(--home-colors) 68%, white 12%)) border-box; pointer-events: none; }
+.home-feature::before { content: ""; position: absolute; z-index: -1; inset: -34px; border-radius: 48px; background: radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 54%, white 38%), transparent 62%), radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 42%, white 34%), transparent 65%); opacity: .78; pointer-events: none; }
+.home-feature::after { content: ""; position: absolute; z-index: 2; inset: 0; padding: 1.5px; border-radius: inherit; background: linear-gradient(135deg, color-mix(in srgb, var(--home-colors) 48%, white 52%), color-mix(in srgb, var(--home-colors) 32%, transparent) 48%, color-mix(in srgb, var(--home-colors) 42%, white 48%)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
 .home-feature .hero { height: 100%; min-height: 0; padding: 48px 4vw; align-items: flex-end; border-radius: 0; animation: home-poster-in .45s ease-out both; }
 .home-feature .hero > picture { position: absolute; inset: 0; width: 100%; height: 100%; }
 .home-feature .hero-backdrop { animation: none; }
@@ -4841,11 +4841,11 @@
 @media (max-width: 680px) {
   .home-feature { background: transparent; margin-bottom: clamp(44px, 7vh, 72px); }
   .home-feature::before {
-    inset: -28px;
-    opacity: 1;
+    inset: -30px;
+    opacity: .88;
     background:
-      radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 78%, transparent), transparent 62%),
-      radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 62%, #18201e), transparent 65%);
+      radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 54%, white 42%), transparent 62%),
+      radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 44%, white 36%), transparent 65%);
   }
   .home-feature .hero-backdrop { opacity: 1; filter: none; mix-blend-mode: normal; }
   .home-feature .hero-shade { display: none !important; }
