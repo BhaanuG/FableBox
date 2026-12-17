@@ -3972,11 +3972,11 @@
   box-shadow: none;
 }
 .home-feature::before { content: ""; position: absolute; z-index: -1; inset: -32px; border-radius: 48px; background: linear-gradient(115deg, color-mix(in srgb, var(--home-colors) 72%, transparent), transparent 72%), radial-gradient(ellipse at 78% 5%, color-mix(in srgb, var(--home-colors) 58%, #293c35), transparent 58%), linear-gradient(180deg, #191919, #0d0e0e 72%); filter: blur(36px) saturate(1.5); opacity: .95; pointer-events: none; }
-.home-feature .hero { height: 100%; min-height: 0; padding: 48px 4vw; align-items: flex-end; border-radius: 0; animation: home-poster-in .7s ease both; }
+.home-feature .hero { height: 100%; min-height: 0; padding: 48px 4vw; align-items: flex-end; border-radius: 0; animation: home-poster-in 1.2s ease both; }
 .home-feature .hero > picture { position: absolute; inset: 0; width: 100%; height: 100%; }
-.home-feature .hero-backdrop { animation: home-image-zoom 7s ease both; }
+.home-feature .hero-backdrop { animation: home-image-zoom 10s ease both; }
 @keyframes home-poster-in { from { opacity: .45; } to { opacity: 1; } }
-@keyframes home-image-zoom { from { transform: scale(1.035); } to { transform: scale(1); } }
+@keyframes home-image-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
 .home-feature .hero-backdrop { object-position: center 42%; transform: none; }
 .home-feature .hero-shade { background: linear-gradient(90deg, #000b 0%, #0005 38%, transparent 76%), linear-gradient(0deg, #080808ec 0%, #08080894 23%, transparent 68%); }
 .home-feature .hero-copy { width: min(620px, 54%); margin: 0; }

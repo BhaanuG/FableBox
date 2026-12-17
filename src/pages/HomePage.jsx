@@ -24,7 +24,7 @@ export default function HomePage() {
     if (catalogLoading || allTitles.length < 2) return undefined;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setHeroTitle(nextHomeTitle(allTitles, session?.id));
-    }, 5000);
+    }, 10000);
     return () => window.clearInterval(timer);
   }, [allTitles, catalogLoading, session?.id]);
   useEffect(() => {
