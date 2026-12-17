@@ -7,20 +7,60 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { continueWatchingTitles } from "../utils/mediaRoutes";
 import { nextHomeTitle } from "../utils/homeTitleCycle";
 
+function loadPosterColor(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve("#302619");
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 24;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0, 24, 24);
+        const pixels = context.getImageData(0, 0, 24, 24).data;
+        const average = [0, 0, 0];
+        for (let index = 0; index < pixels.length; index += 4) {
+          average[0] += pixels[index];
+          average[1] += pixels[index + 1];
+          average[2] += pixels[index + 2];
+        }
+        resolve(`rgb(${average.map((value) => Math.round(value / (pixels.length / 4))).join(", ")})`);
+      } catch { resolve("#302619"); }
+    };
+    image.onerror = () => resolve("#302619");
+    image.src = src;
+  });
+}
+
 export default function HomePage() {
   useDocumentTitle("iStrem");
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, setHeroTitle] = useState(null);
+  const [heroColor, setHeroColor] = useState("#302619");
   const selectedHero = useRef(false);
   const switchingHero = useRef(false);
+  const colorRequest = useRef(0);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--home-colors", heroColor);
+  }, [heroColor]);
+  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
   const selectNextHero = () => {
     if (switchingHero.current) return;
     switchingHero.current = true;
     try {
       const next = nextHomeTitle(allTitles, session?.id);
       if (!next) return;
+      const mobile = window.matchMedia("(max-width: 680px)").matches;
+      const colorPoster = mobile
+        ? next.portraitPosterRef || next.portraitImage || next.posterRef || next.image
+        : next.posterRef || next.image;
+      const request = ++colorRequest.current;
       setHeroTitle(next);
+      loadPosterColor(colorPoster).then((color) => {
+        if (request === colorRequest.current) setHeroColor(color);
+      });
     } finally {
       switchingHero.current = false;
     }
@@ -35,12 +75,12 @@ export default function HomePage() {
     if (catalogLoading || !heroTitle || allTitles.length < 2) return undefined;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") selectNextHero();
-    }, 10000);
+    }, 12000);
     return () => window.clearInterval(timer);
   }, [heroTitle?.id, allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
-    <div className="home-page">
+    <div className="home-page" style={{ "--home-colors": heroColor }}>
       {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">

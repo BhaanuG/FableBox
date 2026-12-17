@@ -5191,15 +5191,24 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 
 .app:has(.home-page) {
   background:
-    radial-gradient(ellipse 90% 90svh at 50% 0%, #1a150e 0%, #100f0c 48%, transparent 100%),
+    radial-gradient(ellipse 110% 90svh at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 18%, #080a09) 0%, color-mix(in srgb, var(--home-colors, #302619) 7%, #080a09) 55%, transparent 100%),
     #080a09;
 }
 .home-page { background: transparent !important; }
-.home-feature::before,
+.home-feature::before {
+  inset: -72px -48px -90px;
+  opacity: .4;
+  background:
+    radial-gradient(ellipse 80% 58% at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 18%, transparent), transparent 100%),
+    radial-gradient(ellipse 48% 88% at 100% 50%, color-mix(in srgb, var(--home-colors, #302619) 12%, transparent), transparent 100%),
+    radial-gradient(ellipse 48% 88% at 0% 50%, color-mix(in srgb, var(--home-colors, #302619) 12%, transparent), transparent 100%);
+}
 .home-feature::after { display: none; }
 .side-rail.home-header,
 .side-rail.home-header.is-scrolled {
-  background: linear-gradient(180deg, #101010f0, #1010109c);
+  background:
+    radial-gradient(ellipse 100% 180% at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 12%, transparent), transparent 100%),
+    linear-gradient(180deg, #101010e8, #10101084 82%, transparent);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -5219,6 +5228,12 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   70% { transform: scale(1.07) translate3d(.65%, -.4%, 0); }
 }
 @media (min-width: 681px) {
-  .desktop-nav a { font-size: clamp(14px, .9vw, 16px); }
-  .side-rail .search-trigger span { font-size: clamp(14px, .85vw, 15px); }
+  .desktop-nav { gap: clamp(8px, 1vw, 16px); }
+  .desktop-nav a { min-height: 54px; padding-inline: clamp(10px, 1.1vw, 22px); font-size: clamp(14px, .9vw, 17px); }
+  .rail-actions { gap: 14px; }
+  .side-rail .search-trigger { height: 50px; padding-inline: 12px; gap: 10px; }
+  .side-rail .search-trigger svg { width: 22px; height: 22px; }
+  .side-rail .search-trigger span { font-size: clamp(14px, .85vw, 16px); }
+  .side-rail .profile { width: 46px; height: 46px; }
+  .side-rail .profile span { font-size: 12px; }
 }
