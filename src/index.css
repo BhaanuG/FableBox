@@ -4880,11 +4880,12 @@
 }
 
 @media (min-width: 681px) {
-  .home-feature { height: calc(100svh - 122px); min-height: 560px; margin-top: 88px; }
+  .home-feature { width: calc(100% - clamp(32px, 8vw, 144px)); height: auto; min-height: 0; margin: clamp(84px, 8vh, 112px) auto 0; }
+  .home-feature .hero { height: auto; min-height: 0; aspect-ratio: var(--hero-aspect, 16 / 9); }
   .home-feature .hero-backdrop { animation: none; filter: none; opacity: 1; }
   .home-feature .hero-shade { display: none; background: none; }
   .home-feature .hero > picture { inset: clamp(8px, .8vw, 14px); width: auto; height: auto; overflow: hidden; border-radius: 26px; }
-  .home-feature + .home-content { padding-top: 52px; }
+  .home-feature + .home-content { padding-top: max(52px, calc(100svh - 56.25vw - clamp(84px, 8vh, 112px) + 80px)); }
 }
 
 .home-feature .hero > picture { inset: 8px; width: auto; height: auto; overflow: hidden; border-radius: 14px; }
