@@ -118,8 +118,9 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       setStatus("Ready");
       if (title?.id) uploadHandle(handleKey(title.id), null).catch(() => {});
       Promise.resolve(readyCallback.current(title?.id)).catch(() => setError("Could not refresh the title."));
+      if (queuedFile) onQueueComplete?.();
     }
-  }, [latestJob?.id, latestJob?.status, jobId]);
+  }, [latestJob?.id, latestJob?.status, jobId, queuedFile, onQueueComplete]);
 
   const finishUpload = async (id) => {
     setError(""); setStatus("Preparing");
@@ -129,6 +130,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       setFinalizeId(null); setStatus("Ready"); notified.current = id;
       if (targetId.current || title?.id) await uploadHandle(handleKey(targetId.current || title.id), null).catch(() => {});
       await onReady(targetId.current || title?.id);
+      if (queuedFile) onQueueComplete?.();
     } catch (cause) { setStatus(""); setError(cause.message); }
   };
 
@@ -141,6 +143,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     controller.current = { abort: () => { cancelledByUser = true; abort.abort(); } };
     let id;
     let progressTimer;
+    let queuedUploadComplete = false;
     try {
       const target = await ensureSaved();
       if (abort.signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
@@ -228,7 +231,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           await new Promise((resolve) => window.setTimeout(resolve, 500 * 2 ** attempt));
         }
       }
-      if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); await uploadHandle(handleKey(target.id), null).catch(() => {}); setSavedHandle(null); await Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); if (queuedFile) onQueueComplete?.(); }
+      if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); await uploadHandle(handleKey(target.id), null).catch(() => {}); setSavedHandle(null); await Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); queuedUploadComplete = Boolean(queuedFile); }
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setFileName("");
@@ -237,6 +240,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         setError(""); setStatus("Ready"); setProgress(100); setTransferredBytes(file.size);
         await uploadHandle(handleKey(targetId.current), null).catch(() => {});
         if (notified.current !== id) { notified.current = id; await onReady(targetId.current).catch(() => setError("Could not refresh the title.")); }
+        queuedUploadComplete = Boolean(queuedFile);
       } else if (cancelledByUser) {
         setStatus("Cancelling");
         try {
@@ -250,7 +254,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
         if (queuedFile) onQueueError?.(message);
       }
       setStatus("");
-    } finally { window.clearInterval(progressTimer); controller.current = null; if (input.current) input.current.value = ""; }
+    } finally { window.clearInterval(progressTimer); controller.current = null; if (input.current) input.current.value = ""; if (queuedUploadComplete) onQueueComplete?.(); }
   };
 
   const discard = async () => {
