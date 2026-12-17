@@ -107,16 +107,10 @@ export default function MediaRoutePage() {
                 <span>Format</span>
                 <b>{isSeries ? "Series" : "Film"}</b>
               </div>
-              {metadata[0] && (
+              {isSeries && episodes.length > 0 && (
                 <div>
-                  <span>Release</span>
-                  <b>{metadata[0]}</b>
-                </div>
-              )}
-              {(isSeries ? episodes.length > 0 : metadata[1]) && (
-                <div>
-                  <span>{isSeries ? "Seasons" : "Duration"}</span>
-                  <b>{isSeries ? seasons.length : metadata[1]}</b>
+                  <span>Seasons</span>
+                  <b>{seasons.length}</b>
                 </div>
               )}
             </div>
