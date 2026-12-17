@@ -42,7 +42,6 @@ export default function MediaRoutePage() {
 
   if (!item) return null;
 
-  const metadata = item.meta.split("•").map((part) => part.trim());
   const isSeries = item.type === "Series";
   const listed = myList.includes(item.id);
   const progress = watchProgress[item.id];
@@ -74,11 +73,6 @@ export default function MediaRoutePage() {
 
           <div className="media-detail-copy">
             <h1 id="media-detail-title">{item.title}</h1>
-            <div className="media-detail-meta" aria-label="Title information">
-              {metadata.map((part) => (
-                <span key={part}>{part}</span>
-              ))}
-            </div>
             <div className="media-detail-actions">
               <button
                 className="primary-btn"
