@@ -133,9 +133,6 @@ export default function OverviewModal() {
           <div className="grid gap-6 md:grid-cols-[1.6fr_1fr]">
             <div>
               <h1 id="overview-modal-title" className="mb-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">{overviewItem.title}</h1>
-              <div className="media-detail-meta mb-3" aria-label="Title information">
-                {metadata.map((part) => <span key={part}>{part}</span>)}
-              </div>
               <p className="max-w-xl text-base leading-relaxed text-white/85">
                 {overviewItem.description || "Description coming soon."}
               </p>
@@ -154,6 +151,18 @@ export default function OverviewModal() {
                 <div>
                   <span className="block text-[11px] font-semibold tracking-wider text-white/45 uppercase">Seasons</span>
                   <b className="mt-0.5 block font-medium text-white">{new Set(overviewItem.episodes.map((episode) => episode.season)).size}</b>
+                </div>
+              )}
+              {metadata[0] && (
+                <div>
+                  <span className="block text-[11px] font-semibold tracking-wider text-white/45 uppercase">Year</span>
+                  <b className="mt-0.5 block font-medium text-white">{metadata[0]}</b>
+                </div>
+              )}
+              {!isSeries && metadata[1] && (
+                <div>
+                  <span className="block text-[11px] font-semibold tracking-wider text-white/45 uppercase">Duration</span>
+                  <b className="mt-0.5 block font-medium text-white">{metadata[1]}</b>
                 </div>
               )}
             </div>
