@@ -5201,6 +5201,12 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature .hero > picture { overflow: hidden; border-radius: inherit; }
 }
 @media (max-width: 680px) {
+  .app:has(.home-page) {
+    background:
+      radial-gradient(ellipse 130% 100svh at 50% calc(clamp(64px, 8vh, 80px) + 75vw), color-mix(in srgb, var(--home-colors, #302619) 20%, transparent), transparent 100%),
+      #080a09;
+  }
+  .home-feature { width: calc(100% - 40px); margin-inline: auto; }
   .home-feature,
   .home-feature:has(.hero > picture.has-portrait-art) { overflow: hidden; border-radius: 22px; }
   .home-feature .hero,
@@ -5242,4 +5248,5 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature + .home-content {
     padding-top: max(32px, calc(100svh - 150vw - clamp(64px, 8vh, 80px) - clamp(44px, 7vh, 72px) + 120px));
   }
+  .home-content { background: transparent !important; }
 }
