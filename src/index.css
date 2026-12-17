@@ -5029,3 +5029,20 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-content .card-continue .card-open { background: #111; }
   .home-content .card-continue .card-open img { object-fit: contain; }
 }
+
+@media (min-width: 681px) {
+  .home-feature {
+    width: min(92vw, 1760px);
+    height: min(76svh, 43.8vw, 820px);
+    min-height: 0;
+    margin: clamp(96px, 10vh, 120px) auto 0;
+  }
+  .home-feature .hero { height: 100%; aspect-ratio: auto; }
+  .home-feature + .home-content { padding-top: clamp(120px, 14vh, 180px); }
+  .side-rail.home-header,
+  .side-rail.home-header.is-scrolled {
+    background:
+      radial-gradient(ellipse 100% 180% at 50% 0%, color-mix(in srgb, var(--home-top) 17%, transparent), transparent 100%),
+      linear-gradient(180deg, #101010a0, #10101038 78%, transparent);
+  }
+}
