@@ -5111,3 +5111,57 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature .hero-backdrop { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .home-feature .hero-shade { pointer-events: none; }
 }
+
+/* Keep the poster-matched glow visible around the hero and header. */
+.app:has(.home-page) {
+  background:
+    radial-gradient(ellipse 90% 760px at 50% 430px, color-mix(in srgb, var(--home-bottom) 18%, transparent), transparent 100%),
+    radial-gradient(ellipse 58% 640px at 0% 390px, color-mix(in srgb, var(--home-left) 20%, transparent), transparent 100%),
+    radial-gradient(ellipse 58% 640px at 100% 390px, color-mix(in srgb, var(--home-right) 20%, transparent), transparent 100%),
+    #080a09;
+}
+.home-ambient {
+  background:
+    radial-gradient(ellipse 90% 42% at 50% 5%, color-mix(in srgb, var(--home-top) 22%, transparent), transparent 100%),
+    radial-gradient(ellipse 52% 78% at 0% 42%, color-mix(in srgb, var(--home-left) 20%, transparent), transparent 100%),
+    radial-gradient(ellipse 52% 78% at 100% 42%, color-mix(in srgb, var(--home-right) 20%, transparent), transparent 100%),
+    radial-gradient(ellipse 100% 48% at 50% 96%, color-mix(in srgb, var(--home-bottom) 22%, transparent), transparent 100%);
+}
+.side-rail.home-header,
+.side-rail.home-header.is-scrolled {
+  background:
+    radial-gradient(ellipse 100% 180% at 50% 0%, color-mix(in srgb, var(--home-top) 20%, transparent), transparent 100%),
+    linear-gradient(180deg, #101010a8, #10101038 82%, transparent);
+}
+.hero-full-poster { display: none; }
+@media (min-width: 681px) and (hover: hover) and (pointer: fine) {
+  .home-feature .hero-full-poster {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    right: clamp(22px, 5vw, 80px);
+    display: block;
+    width: auto;
+    height: min(82%, 620px);
+    max-width: min(34vw, 420px);
+    aspect-ratio: 2 / 3;
+    padding: 5px;
+    overflow: hidden;
+    border: 1px solid #ffffff55;
+    border-radius: 18px;
+    background: #111b;
+    box-shadow: 0 22px 64px #000a;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(-50% + 10px)) scale(.97);
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+    pointer-events: none;
+  }
+  .home-feature .hero-full-poster img { display: block; width: 100%; height: 100%; border-radius: 13px; object-fit: contain; }
+  .home-feature .hero:hover .hero-full-poster,
+  .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-full-poster {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) scale(1);
+  }
+}
