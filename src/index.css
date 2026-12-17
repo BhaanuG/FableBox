@@ -4788,6 +4788,68 @@
   .player-title-block p { font-size: 11px; }
 }
 
+/* Keep admin account and editor layouts usable from tablet down to narrow phones. */
+@media (max-width: 980px) {
+  .admin-accounts-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .admin-accounts-layout > .admin-users { padding: 0; }
+  .admin-user-list { max-height: 280px; }
+  .admin-activity-pane { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .admin-page { padding: 88px 16px calc(92px + env(safe-area-inset-bottom)); }
+  .admin-topbar { min-height: 64px; padding-inline: 16px; }
+  .admin-head { align-items: flex-start; gap: 14px; }
+  .admin-head > div { min-width: 0; }
+  .admin-head h1 { font-size: clamp(30px, 9vw, 38px); }
+  .admin-head p { max-width: 36ch; font-size: 13px; line-height: 1.45; }
+  .admin-head-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .admin-head-actions button { min-height: 42px; padding-inline: 14px; }
+  .admin-accounts-layout { gap: 8px; }
+  .admin-accounts-layout > .admin-users { padding: 0; }
+  .admin-user-list { max-height: 230px; }
+  .admin-account-detail { min-height: 0; padding: 18px; border-radius: 16px; }
+  .admin-account-detail .admin-details-head { align-items: flex-start; gap: 14px; }
+  .admin-account-identity { gap: 11px; }
+  .admin-account-identity .admin-user-avatar { flex-basis: 46px; width: 46px; height: 46px; font-size: 18px; }
+  .admin-account-head-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .admin-account-role { white-space: normal; text-align: center; }
+  .admin-editor-tabs.admin-user-tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .admin-user-tabs button { flex: 0 0 auto; }
+  .admin-account-pane { min-width: 0; }
+  .admin-stats { gap: 7px; padding: 16px 0; }
+  .admin-stats > div { min-width: 0; min-height: 76px; padding: 9px 7px; }
+  .admin-stats b { font-size: 20px; }
+  .admin-stats span { font-size: 10px; line-height: 1.3; }
+  .admin-account-facts, .admin-activity-pane { grid-template-columns: minmax(0, 1fr); }
+  .admin-account-detail .admin-activity { padding: 15px; }
+  .admin-activity li { align-items: flex-start; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .admin-activity li small { white-space: normal; }
+  .admin-security-actions button { flex: 1 1 150px; }
+  .admin-name-form, .admin-password-form { width: 100%; max-width: none; }
+  .admin-cms-layout.is-library-view .admin-cms-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
+  .admin-cms-editor { padding: 16px; border-radius: 15px; }
+  .admin-cms-preview { grid-template-columns: minmax(86px, 30%) minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .admin-cms-preview p { overflow-wrap: anywhere; }
+  .admin-cms-form-actions { gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
+  .admin-cms-form-actions button { flex: 1 1 120px; min-width: 0; }
+}
+@media (max-width: 420px) {
+  .admin-page { padding-inline: 12px; }
+  .admin-topbar { padding-inline: 12px; }
+  .admin-head { flex-direction: column; }
+  .admin-head-actions { width: 100%; justify-content: space-between; }
+  .admin-head-actions button { margin-left: auto; }
+  .admin-account-detail { padding: 14px; }
+  .admin-account-detail .admin-details-head { flex-direction: column; }
+  .admin-account-head-actions { width: 100%; justify-content: space-between; }
+  .admin-cms-editor { padding: 13px; }
+  .admin-cms-layout.is-library-view .admin-cms-list { gap: 16px 8px; }
+  .admin-catalog-info h3 { font-size: 15px; }
+  .admin-catalog-operations { gap: 5px; }
+  .admin-catalog-operations button { min-height: 38px; padding-inline: 9px; }
+  .admin-cms-form-actions button { flex-basis: 100px; padding-inline: 10px; font-size: 12px; }
+}
+
 @media (max-width: 680px) {
   .home-feature { width: calc(100% - clamp(24px, 6vw, 48px)); height: calc(100dvh - clamp(136px, 20vh, 176px)); min-height: min(320px, calc(100dvh - 120px)); margin: clamp(64px, 8vh, 80px) auto 0; padding: 0; border-radius: 18px; box-shadow: none; }
   .home-feature .hero { height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; border-radius: 0; }
