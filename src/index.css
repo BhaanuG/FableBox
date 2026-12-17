@@ -3979,10 +3979,9 @@
 }
 .home-feature::before { content: ""; position: absolute; z-index: -1; inset: -34px; border-radius: 48px; background: radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 54%, white 38%), transparent 62%), radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 42%, white 34%), transparent 65%); opacity: .78; pointer-events: none; }
 .home-feature::after { content: ""; position: absolute; z-index: 2; inset: 0; padding: 1.5px; border-radius: inherit; background: linear-gradient(135deg, color-mix(in srgb, var(--home-colors) 48%, white 52%), color-mix(in srgb, var(--home-colors) 32%, transparent) 48%, color-mix(in srgb, var(--home-colors) 42%, white 48%)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
-.home-feature .hero { height: 100%; min-height: 0; padding: 48px 4vw; align-items: flex-end; border-radius: 0; animation: home-poster-in .45s ease-out both; }
+.home-feature .hero { height: 100%; min-height: 0; padding: 48px 4vw; align-items: flex-end; border-radius: 0; animation: none; }
 .home-feature .hero > picture { position: absolute; inset: 0; width: 100%; height: 100%; }
 .home-feature .hero-backdrop { animation: none; }
-@keyframes home-poster-in { from { opacity: .55; } to { opacity: 1; } }
 .home-feature .hero-backdrop { object-position: center 42%; transform: none; }
 .home-feature .hero-shade { background: transparent; }
 .home-feature .hero-copy { width: min(620px, 54%); margin: 0; }
@@ -4867,7 +4866,6 @@
   .home-ambient { height: min(150svh, 1400px); background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--home-colors) 36%, transparent), transparent 68%); }
   .home-feature { margin-bottom: clamp(28px, 4vh, 48px); }
   .home-content { background: linear-gradient(180deg, color-mix(in srgb, var(--home-colors) 38%, #141414) 0, color-mix(in srgb, var(--home-colors) 16%, #141414) 140px, #141414 340px); }
-  .home-feature .hero { animation-duration: .35s; }
   .overview-backdrop { background: #000e; }
   .overview-backdrop > .overview-dialog { background: #181818; }
   .home-feature::before { filter: none; }
@@ -5133,27 +5131,6 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
     radial-gradient(ellipse 100% 180% at 50% 0%, color-mix(in srgb, var(--home-top) 20%, transparent), transparent 100%),
     linear-gradient(180deg, #101010a8, #10101038 82%, transparent);
 }
-.hero-uncropped { display: none; }
-@media (min-width: 681px) and (hover: hover) and (pointer: fine) {
-  .home-feature .hero-uncropped {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    background: transparent;
-    opacity: 0;
-    transition: opacity .3s ease;
-    pointer-events: none;
-  }
-  .home-feature .hero:hover .hero-uncropped,
-  .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-uncropped {
-    opacity: 1;
-  }
-}
-
 @media (max-width: 680px) {
   .movies-catalog .browse-grid,
   .series-catalog .series-grid,
@@ -5212,20 +5189,11 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.home-feature .hero-backdrop { transform-origin: center; }
 @media (min-width: 681px) {
-  .home-feature .hero-backdrop {
-    animation: home-hero-drift 12s ease-in-out infinite;
-    will-change: transform;
-  }
-}
-@media (max-width: 680px) {
-  .home-feature .hero-backdrop { animation: none; transform: none; will-change: auto; }
-}
-@keyframes home-hero-drift {
-  0%, 100% { transform: scale(1.04) translate3d(0, 0, 0); }
-  35% { transform: scale(1.1) translate3d(-1.2%, .35%, 0); }
-  70% { transform: scale(1.07) translate3d(.65%, -.4%, 0); }
+  .home-feature .hero { overflow: hidden; border-radius: inherit; animation: none; }
+  .home-feature .hero > picture { overflow: hidden; border-radius: inherit; }
+  .home-feature .hero:hover .hero-backdrop,
+  .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-backdrop { object-fit: fill; }
 }
 @media (min-width: 681px) {
   .desktop-nav { gap: clamp(8px, 1vw, 16px); }
