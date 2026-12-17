@@ -5099,7 +5099,8 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
 @media (min-width: 681px) {
   .home-feature {
     width: min(92vw, 1760px);
-    height: min(74svh, 820px);
+    height: auto;
+    aspect-ratio: 16 / 9;
     min-height: 0;
     margin: clamp(96px, 10vh, 120px) auto 0;
     border-radius: 26px;
