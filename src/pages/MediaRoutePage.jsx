@@ -20,6 +20,7 @@ export default function MediaRoutePage() {
   const { setPlaying, showToast, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
   const item = getMediaBySlug(slug || "", allTitles);
   const episodes = item?.type === "Series" ? normalizeSeriesEpisodes(item.episodes) : [];
+  const episodeCount = item?.episodeCount ?? episodes.length;
   const seasons = [...new Set(episodes.map((episode) => episode.season))];
   const activeSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const visibleEpisodes = episodes.filter((episode) => episode.season === activeSeason);
@@ -127,7 +128,7 @@ export default function MediaRoutePage() {
         </section>
 
         {isSeries && episodes.length > 0 && <section className="media-episodes" aria-labelledby="media-episodes-title">
-          <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodes.length} episodes</span></div>
+          <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodeCount} episodes</span></div>
           <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => setSelectedSeason(number)}>Season {number}</button>)}</div>
           {visibleEpisodes.map((episode) => <div className="media-episode-row" key={`${episode.season}:${episode.number}`}><button type="button" className="media-episode" onClick={() => {
             startWatch({ ...item, episode }, navigate, location.pathname, showToast);
