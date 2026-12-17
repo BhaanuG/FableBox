@@ -21,7 +21,15 @@ export default function HomePage() {
     }
   }, [allTitles, catalogLoading, session?.id]);
   useEffect(() => {
+    if (catalogLoading || allTitles.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setHeroTitle(nextHomeTitle(allTitles, session?.id));
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [allTitles, catalogLoading, session?.id]);
+  useEffect(() => {
     if (!heroTitle?.image) return;
+    setHeroColors("#345255");
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.onload = () => {
@@ -40,7 +48,8 @@ export default function HomePage() {
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <div className="home-page" style={{ "--home-colors": heroColors, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
-      {heroTitle && <section className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
+      <div key={heroTitle?.id || "empty"} className="home-ambient" aria-hidden="true" style={heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : undefined} />
+      {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail
