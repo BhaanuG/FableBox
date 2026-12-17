@@ -31,6 +31,13 @@ export default function AdminContentEditor() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [uploads, setUploads] = useState([]);
+  const [episodeQueue, setEpisodeQueue] = useState([]);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [queueToken, setQueueToken] = useState(0);
+  const [queueRunning, setQueueRunning] = useState(false);
+  const [queueError, setQueueError] = useState("");
+  const [queueMessage, setQueueMessage] = useState("");
+  const [queueSavedTitle, setQueueSavedTitle] = useState(null);
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
     return items.filter((item) => (type === "All" || item.type === type) &&
@@ -141,7 +148,7 @@ export default function AdminContentEditor() {
     if (!response.ok) throw new Error(data.error || "Could not save content.");
     return data;
   };
-  const saveTitle = async () => {
+  const saveTitle = async (stayOnPage = false) => {
     if (!form.title.trim() || !form.meta.trim()) { const reason = new Error("Enter a title and release details before choosing a file."); setError(reason.message); throw reason; }
     setBusy(true); setError("");
     try {
@@ -151,7 +158,7 @@ export default function AdminContentEditor() {
       setSelectedId(data.title.id); setForm(data.title);
       sessionStorage.setItem("admin-selected-title", data.title.id);
       refreshCatalog(); setNotice(`${data.title.title} saved.`);
-      navigate(`/Admin/Content/${data.title.id}/Edit`, { replace: true });
+      if (!stayOnPage) navigate(`/Admin/Content/${data.title.id}/Edit`, { replace: true });
       return data.title;
     } catch (reason) { setError(reason.message); throw reason; }
     finally { setBusy(false); }
@@ -185,6 +192,49 @@ export default function AdminContentEditor() {
     setSeason(next);
     addEpisode(next);
   };
+  const queueEpisodeFiles = async (fileList) => {
+    const files = [...fileList];
+    if (!files.length) return;
+    setQueueRunning(true);
+    setQueueMessage("Saving series details before uploading episodes...");
+    let savedTitle = selected;
+    try { if (!selected || changed) savedTitle = await saveTitle(true); }
+    catch { setQueueRunning(false); setQueueMessage("Save the series details before starting the episode queue."); return; }
+    setQueueSavedTitle(savedTitle);
+    const episodes = [...form.episodes];
+    const queued = [];
+    const reserved = new Set();
+    let number = Math.max(0, ...episodes.filter((entry) => entry.season === season).map((entry) => entry.number));
+    for (const file of files) {
+      let episode = episodes.find((entry) => entry.season === season && !entry.videoSrc && !reserved.has(`${entry.season}:${entry.number}`));
+      if (!episode) {
+        number += 1;
+        episode = { season, number, title: file.name.replace(/\.[^.]+$/, "").slice(0, 100) || `Episode ${number}`, description: "", image: "", videoSrc: "" };
+        episodes.push(episode);
+      }
+      const key = `${episode.season}:${episode.number}`;
+      reserved.add(key);
+      queued.push({ key, file });
+    }
+    setForm((current) => ({ ...current, episodes }));
+    setEpisodeQueue(queued);
+    setQueueIndex(0);
+    setQueueError("");
+    setQueueMessage(`${queued.length} episode${queued.length === 1 ? "" : "s"} queued for Season ${season}.`);
+    setQueueToken((current) => current + 1);
+    setQueueRunning(true);
+  };
+  const finishQueuedEpisode = () => {
+    const nextIndex = queueIndex + 1;
+    setQueueIndex(nextIndex);
+    setQueueError("");
+    if (nextIndex >= episodeQueue.length) {
+      setQueueRunning(false);
+      setQueueMessage(`${episodeQueue.length} episode${episodeQueue.length === 1 ? "" : "s"} uploaded and saved.`);
+      if (queueSavedTitle?.id) navigate(`/Admin/Content/${queueSavedTitle.id}/Edit`, { replace: true });
+    } else setQueueMessage(`Saved ${nextIndex} of ${episodeQueue.length} episodes. Uploading the next episode...`);
+  };
+  const pauseEpisodeQueue = (message) => { setQueueRunning(false); setQueueError(message); };
 
   return <>
     <dialog ref={addDialog} className="admin-add-dialog" aria-labelledby="admin-add-title" onClose={() => { if (addOpen) navigate("/Admin/Content"); }}>
@@ -240,19 +290,20 @@ export default function AdminContentEditor() {
             onReady={refreshTitleMedia} />}
           </div>
           {form.type === "Series" && <section className="admin-episodes" aria-labelledby="admin-episodes-title">
-            <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add an episode, then choose its video file.</p></div><button type="button" onClick={addSeason}>Add season</button></div>
-            {seasons.length > 0 && <div className="admin-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={season === number ? "active" : ""} aria-pressed={season === number} onClick={() => setSeason(number)}>Season {number} <span>{form.episodes.filter((episode) => episode.season === number).length}</span></button>)}</div>}
+            <div className="admin-episodes-head"><div><h3 id="admin-episodes-title">Seasons and episodes</h3><p>Add episodes individually or queue multiple video files for this season.</p></div><div className="admin-episode-queue-actions"><label className="admin-queue-picker">Queue video files<input type="file" accept="video/mp4,.mp4" multiple disabled={queueRunning} onChange={(event) => { queueEpisodeFiles(event.target.files || []); event.target.value = ""; }} /></label><button type="button" onClick={addSeason} disabled={queueRunning}>Add season</button></div></div>
+            {seasons.length > 0 && <div className="admin-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" disabled={queueRunning} className={season === number ? "active" : ""} aria-pressed={season === number} onClick={() => setSeason(number)}>Season {number} <span>{form.episodes.filter((episode) => episode.season === number).length}</span></button>)}</div>}
+            {(queueMessage || queueError) && <div className={`admin-queue-status${queueError ? " has-error" : ""}`} role="status"><span>{queueError || `${queueMessage}${queueRunning ? ` (${queueIndex + 1}/${episodeQueue.length})` : ""}`}</span>{queueError && <button type="button" onClick={() => { setQueueError(""); setQueueRunning(true); setQueueToken((current) => current + 1); }}>Retry episode</button>}</div>}
             {form.episodes.length ? form.episodes.map((episode, index) => episode.season === season && <fieldset className="admin-episode" key={`${episode.season}:${episode.number}`}>
               <legend>Season {episode.season}, episode {episode.number}</legend>
               <div className="admin-episode-fields">
                 <label>Season<input type="number" value={episode.season} readOnly /></label>
                 <label>Episode number<input type="number" value={episode.number} readOnly /></label>
                 <label className="admin-episode-wide">Episode title<input required maxLength={100} value={episode.title} onChange={(event) => updateEpisode(index, "title", event.target.value)} /></label>
-                <div className="admin-episode-wide"><AdminMediaUpload key={`${episode.season}-${episode.number}`} title={selected} ensureSaved={changed || !selected ? saveTitle : async () => selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
-                  onReady={refreshTitleMedia} /></div>
-              </div><button className="admin-episode-remove" type="button" onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
+                <div className="admin-episode-wide"><AdminMediaUpload key={`${episode.season}-${episode.number}`} title={selected || queueSavedTitle} ensureSaved={queueSavedTitle ? async () => queueSavedTitle : changed || !selected ? saveTitle : async () => selected} kind="video" episode={episode} latestJob={latestUpload("video", episode)} disabled={uploadDisabled}
+                  queuedFile={queueRunning && episodeQueue[queueIndex]?.key === `${episode.season}:${episode.number}` ? episodeQueue[queueIndex].file : undefined} queueToken={queueToken} onQueueComplete={finishQueuedEpisode} onQueueError={pauseEpisodeQueue} onReady={refreshTitleMedia} /></div>
+              </div><button className="admin-episode-remove" type="button" disabled={queueRunning} onClick={() => setForm((current) => ({ ...current, episodes: current.episodes.filter((_, position) => position !== index) }))}>Remove episode</button>
             </fieldset>) : <p className="admin-message">Start with season 1.</p>}
-            {seasons.length > 0 && <button className="admin-add-episode" type="button" onClick={() => addEpisode()}>Add episode to season {season}</button>}
+            {seasons.length > 0 && <button className="admin-add-episode" type="button" disabled={queueRunning} onClick={() => addEpisode()}>Add episode to season {season}</button>}
           </section>}
           </section>
           {!isUploadView && <section className="admin-editor-block admin-publish-panel">

@@ -4226,6 +4226,15 @@
 .admin-episodes-head h3 { margin: 0 0 4px; color: #fff; font-size: 19px; }
 .admin-episodes-head p { margin: 0; color: #aaa; font-size: 13px; }
 .admin-episodes-head button { min-height: 44px; padding: 0 15px; border: 0; border-radius: 7px; background: #fff; color: #141414; font-weight: 700; white-space: nowrap; }
+.admin-episode-queue-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.admin-episode-queue-actions :is(button, .admin-queue-picker) { min-height: 44px; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ffffff28; border-radius: 999px; background: #292929; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.admin-episode-queue-actions .admin-queue-picker { background: #f4f4f4; color: #111; }
+.admin-queue-picker input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.admin-episode-queue-actions :is(button, .admin-queue-picker):focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.admin-episode-queue-actions :is(button, .admin-queue-picker):has(:disabled), .admin-episode-queue-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-queue-status { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #202820; color: #c5e4c8; font-size: 13px; }
+.admin-queue-status.has-error { background: #382321; color: #ffc4bd; }
+.admin-queue-status button { min-height: 36px; padding: 0 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font-weight: 700; }
 .admin-episode { min-width: 0; margin: 0; padding: 16px; border: 1px solid #ffffff24; border-radius: 10px; background: #202020; }
 .admin-episode legend { padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; }
 .admin-episode-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

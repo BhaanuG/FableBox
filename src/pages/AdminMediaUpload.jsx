@@ -60,7 +60,7 @@ function formatDuration(seconds) {
   return `${seconds}s`;
 }
 
-export default function AdminMediaUpload({ title, ensureSaved, kind, episode, latestJob, disabled, onReady }) {
+export default function AdminMediaUpload({ title, ensureSaved, kind, episode, latestJob, disabled, onReady, queuedFile, queueToken, onQueueComplete, onQueueError }) {
   const input = useRef(null);
   const controller = useRef(null);
   const targetId = useRef(null);
@@ -228,7 +228,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           await new Promise((resolve) => window.setTimeout(resolve, 500 * 2 ** attempt));
         }
       }
-      if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); await uploadHandle(handleKey(target.id), null).catch(() => {}); setSavedHandle(null); Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); }
+      if (completed.status === "ready") { notified.current = id; setFinalizeId(null); setStatus("Ready"); await uploadHandle(handleKey(target.id), null).catch(() => {}); setSavedHandle(null); await Promise.resolve(onReady(target.id)).catch(() => setError("Could not refresh the title.")); if (queuedFile) onQueueComplete?.(); }
       else { setJobId(id); setStatus("Processing"); }
     } catch (cause) {
       setFileName("");
@@ -244,7 +244,11 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
           if (targetId.current) await uploadHandle(handleKey(targetId.current), null).catch(() => {});
           setDiscardedId(id); setError("Upload cancelled. Temporary storage cleared.");
         } catch { setError("Upload stopped, but storage cleanup failed. Use Retry cleanup to try again."); }
-      } else setError(`${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`);
+      } else {
+        const message = `${cause instanceof TypeError ? "Network request failed." : cause.message} Choose the same file to resume.`;
+        setError(message);
+        if (queuedFile) onQueueError?.(message);
+      }
       setStatus("");
     } finally { window.clearInterval(progressTimer); controller.current = null; if (input.current) input.current.value = ""; }
   };
@@ -278,6 +282,11 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       upload(file, savedHandle.handle);
     } catch (cause) { setSavedHandle(null); setError(cause.message || "File access expired. Choose the same file to resume."); }
   };
+
+  useEffect(() => {
+    if (!queuedFile || !queueToken || !episode || kind !== "video") return;
+    upload(queuedFile);
+  }, [queuedFile, queueToken]);
 
   return <section className={`admin-media-upload${status === "Uploading" ? " is-uploading" : ""}`}
     onDragOver={(event) => event.preventDefault()}
