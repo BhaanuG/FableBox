@@ -17,6 +17,10 @@ export function mediaDetailsPath(item) {
   return `/${item.type === 'Series' ? 'Series' : 'Movie'}/${item.id}-${titleToSlug(item.title)}`
 }
 
+export function mediaOverviewPath(item) {
+  return `/${item.type === 'Series' ? 'Series' : 'Movie'}/Over-View/${item.id}-${titleToSlug(item.title)}`
+}
+
 export function mediaWatchPath(item, code) {
   const title = titleToSlug(item.title)
   const episode = item.episode || (item.type === 'Series' ? item.episodes?.[0] : null)

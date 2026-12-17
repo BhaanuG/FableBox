@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { mediaDetailsPath } from "../utils/mediaRoutes";
+import { mediaDetailsPath, mediaOverviewPath } from "../utils/mediaRoutes";
 import { useAuth } from "./AuthContext";
 
 const BingeoContext = createContext(null);
@@ -171,7 +171,7 @@ export function BingeoProvider({ children }) {
       overviewReturnUrlRef.current = `${window.location.pathname}${window.location.search}`;
     }
     setOverviewItem(item);
-    const nextUrl = mediaDetailsPath(item);
+    const nextUrl = mediaOverviewPath(item);
     if (window.location.pathname !== nextUrl) {
       window.history.pushState({ overview: true }, "", nextUrl);
     }
