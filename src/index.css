@@ -4741,6 +4741,12 @@
 .media-detail-actions > .media-detail-save { border-color: #ffffff30; background: #ffffff12; color: #fff; font-size: 12px; }
 .media-detail-actions > .media-detail-save:hover,
 .media-detail-actions > .media-detail-save.is-saved { border-color: #ffffff70; background: #ffffff22; color: #fff; }
+.media-detail-actions { gap: 12px; }
+.media-detail-actions > button { min-height: 54px; padding-inline: 22px; border: 0; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.media-detail-actions > .primary-btn { background: #fff; color: #111; }
+.media-detail-actions > .media-detail-save { background: #ffffff30; color: #fff; }
+.media-detail-actions > .media-detail-save:hover,
+.media-detail-actions > .media-detail-save.is-saved { border: 0; background: #ffffff48; color: #fff; }
 @media (max-width: 750px) {
   .admin-page { padding-top: 92px; }
   .admin-head { align-items: start; margin-bottom: 18px; }
@@ -4761,7 +4767,7 @@
   .admin-catalog-info h3 { font-size: 17px; }
   .admin-cms-editor .admin-details-head h2 { font-size: clamp(29px, 8vw, 36px); }
   .media-detail-actions { display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 8px; }
-  .media-detail-actions > button { min-width: 0; min-height: 46px; padding-inline: 8px; gap: 6px; font-size: 11px; }
+  .media-detail-actions > button { min-width: 0; min-height: 50px; padding-inline: 8px; gap: 6px; font-size: 11px; }
   .media-detail-actions > .primary-btn { min-width: 0; }
   .media-detail-actions > .media-detail-save { font-size: 10px; }
 }
