@@ -5195,6 +5195,13 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature .hero:hover .hero-backdrop,
   .home-feature .hero:has(.hero-poster-open:focus-visible) .hero-backdrop { object-fit: fill; }
 }
+@media (max-width: 680px) {
+  .home-feature .hero { overflow: hidden; border-radius: 18px; animation: none; }
+  .home-feature .hero > picture { overflow: hidden; border-radius: inherit; }
+  .home-content {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--home-colors, #302619) 20%, #141414), color-mix(in srgb, var(--home-colors, #302619) 8%, #141414) 180px, #080a09 360px) !important;
+  }
+}
 @media (min-width: 681px) {
   .desktop-nav { gap: clamp(8px, 1vw, 16px); }
   .desktop-nav a { min-height: 54px; padding-inline: clamp(10px, 1.1vw, 22px); font-size: clamp(14px, .9vw, 17px); }
