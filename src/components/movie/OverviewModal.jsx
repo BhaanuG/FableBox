@@ -102,10 +102,10 @@ export default function OverviewModal() {
           <img
             src={overviewItem.image}
             alt={`${overviewItem.title} backdrop`}
-            className="h-full w-full object-cover object-center"
+            className="h-full w-full object-cover object-center [filter:none]"
           />
           </picture>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/55 to-black/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#141414]/90 via-transparent to-transparent" />
 
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
 
