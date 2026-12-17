@@ -4837,3 +4837,16 @@
 }
 
 .player-time { white-space: nowrap; }
+
+@media (max-width: 680px) {
+  .home-feature { background: transparent; margin-bottom: clamp(44px, 7vh, 72px); }
+  .home-feature::before {
+    inset: -28px;
+    opacity: 1;
+    background:
+      radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--home-colors) 78%, transparent), transparent 62%),
+      radial-gradient(ellipse at 88% 72%, color-mix(in srgb, var(--home-colors) 62%, #18201e), transparent 65%);
+  }
+  .home-feature .hero-backdrop { opacity: 1; filter: none; mix-blend-mode: normal; }
+  .home-feature .hero-shade { display: none !important; }
+}
