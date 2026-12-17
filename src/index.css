@@ -4294,7 +4294,7 @@
 }
 .card-poster .card-caption span, .card-series .card-caption span, .card-saved .card-caption span { display: none; }
 .card-poster .card-caption b, .card-series .card-caption b, .card-saved .card-caption b { font-size: clamp(13px, 1.15vw, 16px); }
-.poster .rail-track { grid-auto-columns: calc((92vw - 24px) / 5); gap: 6px; }
+.poster .rail-track { grid-auto-columns: calc((92vw - 24px) / 4.5); gap: 6px; }
 .browse-grid, .series-grid, .search-page-results .search-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 10px; }
 @media (min-width: 500px) and (max-width: 1099px) {
   .poster .rail-track { grid-auto-columns: 31vw; }
