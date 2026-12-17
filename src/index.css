@@ -854,6 +854,11 @@
     transform 0.32s var(--ease-cinema),
     filter 0.32s var(--ease-cinema);
 }
+.app.is-scrolling .content-card,
+.app.is-scrolling .content-card:hover,
+.app.is-scrolling .content-card:has(:focus-visible) { transition: none !important; transform: none !important; }
+.app.is-scrolling .content-card .card-open img { transition: none !important; transform: none !important; filter: none !important; }
+.app.is-scrolling .content-card .card-preview { transition: none !important; }
 .content-card:has(:focus-visible) {
   z-index: 5;
 }

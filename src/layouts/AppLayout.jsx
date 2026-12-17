@@ -28,6 +28,27 @@ export default function AppLayout() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [navigate]);
   useEffect(() => {
+    const app = document.querySelector(".app");
+    let frame = 0;
+    let idleTimer;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        app?.classList.add("is-scrolling");
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(() => app?.classList.remove("is-scrolling"), 140);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.clearTimeout(idleTimer);
+      app?.classList.remove("is-scrolling");
+    };
+  }, []);
+  useEffect(() => {
     const openMediaPage = (event) => {
       navigate(mediaDetailsPath(event.detail), { state: { from: `${location.pathname}${location.search}` } });
     };
