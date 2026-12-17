@@ -5,10 +5,10 @@ import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } 
 import { chunkSize, uploadSliceSize } from "./storage.js";
 import { mediaWatchPath } from "../src/utils/mediaRoutes.js";
 
-test("watch codes use 15 unique digits", () => {
+test("watch codes use 15 unique mixed-case alphanumeric characters", () => {
   const codes = Array.from({ length: 1000 }, newWatchCode);
   assert.equal(new Set(codes).size, codes.length);
-  assert.ok(codes.every((code) => /^\d{15}$/.test(code)));
+  assert.ok(codes.every((code) => /^[A-Za-z0-9]{15}$/.test(code) && /[A-Z]/.test(code) && /[a-z]/.test(code) && /\d/.test(code)));
 });
 
 test("series watch paths include the selected season, episode, title and ticket", () => {

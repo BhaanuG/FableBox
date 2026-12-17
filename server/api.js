@@ -4,8 +4,12 @@ import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
+const watchCodeCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export const newWatchCode = () => {
-  return Array.from({ length: 15 }, () => String(randomInt(10))).join("");
+  let code;
+  do { code = Array.from({ length: 15 }, () => watchCodeCharacters[randomInt(watchCodeCharacters.length)]).join(""); }
+  while (!/[A-Z]/.test(code) || !/[a-z]/.test(code) || !/\d/.test(code));
+  return code;
 };
 
 export const hashPassword = (password) => {
@@ -287,7 +291,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       }
       if (path.startsWith("/watch-tickets/") && method === "POST") {
         const code = path.slice("/watch-tickets/".length);
-        if (!/^\d{15}$/.test(code)) return send(res, 404, { error: "Watch link unavailable" });
+        if (!/^[A-Za-z0-9]{15}$/.test(code) || !/[A-Z]/.test(code) || !/[a-z]/.test(code) || !/\d/.test(code)) return send(res, 404, { error: "Watch link unavailable" });
         const ticket = await database.collection("watchTickets").findOneAndDelete({
           codeHash: createHash("sha256").update(code).digest("hex"), userId: user._id, sessionId: session._id,
           expiresAt: { $gt: new Date() },
