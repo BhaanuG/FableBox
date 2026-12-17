@@ -7,19 +7,8 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { continueWatchingTitles } from "../utils/mediaRoutes";
 import { nextHomeTitle } from "../utils/homeTitleCycle";
 
-function loadPosterImage(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.fetchPriority = "high";
-    image.src = src;
-  });
-}
-
-function samplePosterColor(item) {
+function loadPosterColor(src) {
   return new Promise((resolve) => {
-    const mobile = window.matchMedia("(max-width: 680px)").matches;
     const image = new Image();
     image.onload = () => {
       try {
@@ -43,9 +32,8 @@ function samplePosterColor(item) {
       } catch { resolve("#345255"); }
     };
     image.onerror = () => resolve("#345255");
-    image.src = mobile
-      ? item.portraitPosterRef || item.posterRef || item.portraitImage || item.image
-      : item.posterRef || item.image;
+    image.fetchPriority = "high";
+    image.src = src;
   });
 }
 
@@ -68,11 +56,10 @@ export default function HomePage() {
       const next = nextHomeTitle(allTitles, session?.id);
       if (!next) return;
       const mobile = window.matchMedia("(max-width: 680px)").matches;
-      const visiblePoster = mobile ? next.portraitImage || next.image : next.image;
-      const [color] = await Promise.all([
-        samplePosterColor(next),
-        loadPosterImage(visiblePoster).catch(() => null),
-      ]);
+      const visiblePoster = mobile
+        ? next.portraitPosterRef || next.portraitImage || next.posterRef || next.image
+        : next.posterRef || next.image;
+      const color = await loadPosterColor(visiblePoster);
       setHeroColors(color);
       setHeroTitle(next);
     } finally {

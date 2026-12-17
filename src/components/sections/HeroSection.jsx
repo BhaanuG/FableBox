@@ -10,12 +10,14 @@ export default function HeroSection({ item: heroTitle }) {
   const location = useLocation();
   const year = heroTitle.meta.match(/\b(?:19|20)\d{2}\b/)?.[0];
   const runtime = heroTitle.meta.match(/\b\d+\s*h(?:\s*\d+\s*m)?\b|\b\d+\s*m\b/i)?.[0];
+  const landscapePoster = heroTitle.posterRef || heroTitle.image;
+  const portraitPoster = heroTitle.portraitPosterRef || heroTitle.portraitImage;
 
   return (
     <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
-      <picture className={heroTitle.portraitImage ? "has-portrait-art" : ""}>
-        {heroTitle.portraitImage && <source media="(max-width: 680px)" srcSet={heroTitle.portraitImage} />}
-        <img className="hero-backdrop" src={heroTitle.image} alt="" fetchPriority="high" decoding="async" />
+      <picture className={portraitPoster ? "has-portrait-art" : ""}>
+        {portraitPoster && <source media="(max-width: 680px)" srcSet={portraitPoster} />}
+        <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" />
       </picture>
       <div className="hero-shade" />
       <div className="hero-copy">
