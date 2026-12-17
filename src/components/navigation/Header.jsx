@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Search from "lucide-react/icons/search";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import Brand from "../common/Brand";
 import { useAuth } from "../../context/AuthContext";
 import { useBingeo } from "../../context/BingeoContext";
@@ -20,7 +20,9 @@ export default function Header() {
   const profileButton = useRef(null);
   const { session, signOut } = useAuth();
   const { showToast } = useBingeo();
+  const location = useLocation();
   const navigate = useNavigate();
+  const isHome = location.pathname === "/Home" || location.pathname === "/";
   const initials = (session?.displayName || session?.email?.split("@")[0] || "AK")
     .split(/[\s._-]+/)
     .filter(Boolean)
@@ -72,7 +74,7 @@ export default function Header() {
 
   return (
     <header
-      className={`side-rail${isScrolled ? " is-scrolled" : ""}`}
+      className={`side-rail${isHome ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}`}
     >
       <div className="rail-brand">
         <Brand />

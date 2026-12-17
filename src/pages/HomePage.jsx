@@ -15,6 +15,10 @@ export default function HomePage() {
   const [heroColors, setHeroColors] = useState("#345255");
   const selectedHero = useRef(false);
   useEffect(() => {
+    document.documentElement.style.setProperty("--home-colors", heroColors);
+  }, [heroColors]);
+  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
+  useEffect(() => {
     if (!catalogLoading && !selectedHero.current && allTitles.length) {
       selectedHero.current = true;
       setHeroTitle(nextHomeTitle(allTitles, session?.id));
