@@ -2,7 +2,6 @@ import Check from "lucide-react/icons/check";
 import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
-import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
@@ -14,24 +13,6 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
   const location = useLocation();
   const listed = myList.includes(item.id);
   const isSeries = item.type === "Series" || variant === "series";
-  const [expanded, setExpanded] = useState(false);
-  const cardRef = useRef(null);
-
-  useEffect(() => {
-    if (!expanded) return undefined;
-    const closeOutside = (event) => {
-      if (!cardRef.current?.contains(event.target)) setExpanded(false);
-    };
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") setExpanded(false);
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [expanded]);
 
   const openDetails = () => {
     openOverview(item);
@@ -113,19 +94,12 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
     .join(" ");
 
   return (
-    <article ref={cardRef} className={`${cardClass}${expanded ? " is-expanded" : ""}`}>
+    <article className={cardClass}>
       <div className="card-art">
         <button
           className="card-open"
-          onClick={() => {
-            if (window.matchMedia("(hover: none), (pointer: coarse)").matches && !expanded) {
-              setExpanded(true);
-            } else {
-              openDetails();
-            }
-          }}
-          aria-label={`${expanded ? "View details for" : "Preview"} ${item.title}`}
-          aria-expanded={expanded}
+          onClick={openDetails}
+          aria-label={`View details for ${item.title}`}
         >
           {image}
         </button>

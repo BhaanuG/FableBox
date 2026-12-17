@@ -4589,14 +4589,6 @@
   .content-card .card-art { border-radius: 12px 12px 0 0; }
 }
 @media (hover: none), (pointer: coarse) {
-  .content-card { transition: padding-bottom .2s ease; }
-  .content-card.is-expanded { z-index: 11; padding-bottom: 136px; }
-  .content-card.is-expanded .card-art { overflow: visible; }
-  .content-card .card-preview { inset: 100% 0 auto; min-height: 136px; padding: 12px; flex-direction: column-reverse; align-items: stretch; background: #181818; border-radius: 0 0 12px 12px; box-shadow: 0 12px 24px #0009; transform: translateY(5px); transition: opacity .2s ease, transform .2s var(--ease-cinema), visibility 0s linear .2s; }
-  .content-card.is-expanded .card-preview { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: 0s; }
-  .content-card:not(.is-expanded) .card-preview { opacity: 0; visibility: hidden; pointer-events: none; }
-  .content-card .card-preview-info b { font-size: 14px; }
-  .content-card .card-preview-info span { font-size: 11px; }
   .mobile-nav a.active { margin: 5px 2px; border-radius: 14px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
   .mobile-nav a.active svg { color: #fff; }
 }
