@@ -56,17 +56,10 @@ export default function HomePage() {
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading, catalogError } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, setHeroTitle] = useState(null);
-  const [heroRatio, setHeroRatio] = useState(16 / 9);
-  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const [heroColors, setHeroColors] = useState({ all: "#345255", top: "#345255", right: "#345255", bottom: "#345255", left: "#345255" });
   const selectedHero = useRef(false);
   const switchingHero = useRef(false);
   const colorRequest = useRef(0);
-  useEffect(() => {
-    const resize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
-    window.addEventListener("resize", resize, { passive: true });
-    return () => window.removeEventListener("resize", resize);
-  }, []);
   useEffect(() => {
     document.documentElement.style.setProperty("--home-colors", heroColors.all);
     for (const edge of ["all", "top", "right", "bottom", "left"]) document.documentElement.style.setProperty(`--home-${edge}`, heroColors[edge]);
@@ -86,7 +79,6 @@ export default function HomePage() {
         ? next.portraitImage || next.portraitPosterRef || next.image || next.posterRef
         : next.image || next.posterRef;
       const request = ++colorRequest.current;
-      setHeroRatio(16 / 9);
       setHeroTitle(next);
       loadPosterColor(visiblePoster).then((color) => {
         if (request === colorRequest.current) setHeroColors(color);
@@ -109,14 +101,10 @@ export default function HomePage() {
     return () => window.clearInterval(timer);
   }, [heroTitle?.id, allTitles, catalogLoading, session?.id]);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
-  const heroHeight = Math.min(viewport.height * .72, Math.max(280, viewport.height - 142));
-  const heroWidth = Math.min(viewport.width * .92, 1760, heroHeight * heroRatio);
-  const heroFrameHeight = heroWidth / heroRatio;
-  const heroTop = 78 + Math.max(0, (viewport.height - 78 - heroFrameHeight) / 2);
   return (
-    <div className="home-page" style={{ "--home-colors": heroColors.all, "--home-top": heroColors.top, "--home-right": heroColors.right, "--home-bottom": heroColors.bottom, "--home-left": heroColors.left, "--home-hero-width": `${heroWidth}px`, "--home-hero-height": `${heroFrameHeight}px`, "--home-hero-top": `${heroTop}px`, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
+    <div className="home-page" style={{ "--home-colors": heroColors.all, "--home-top": heroColors.top, "--home-right": heroColors.right, "--home-bottom": heroColors.bottom, "--home-left": heroColors.left, ...(heroTitle?.image ? { "--home-poster": `url(${JSON.stringify(heroTitle.image)})` } : {}) }}>
       <div className="home-ambient" aria-hidden="true" />
-      {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} onPosterRatio={setHeroRatio} /></section>}
+      {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label="Featured titles"><HeroSection item={heroTitle} /></section>}
       {!heroTitle && <section className={`home-empty${catalogLoading ? " is-loading" : ""}`} aria-live="polite"><h1>{catalogLoading ? "Getting iStrem ready" : catalogError ? "Catalog unavailable" : "New titles are on the way"}</h1><p>{catalogError || (catalogLoading ? "Your movies and series are loading." : "Check back soon for movies and series.")}</p></section>}
       <div className="home-content">
         {continueWatching.length > 0 && <ContentRail

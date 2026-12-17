@@ -5,7 +5,7 @@ import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
 import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
-export default function HeroSection({ item: heroTitle, onPosterRatio }) {
+export default function HeroSection({ item: heroTitle }) {
   const { showToast, openOverview } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -20,10 +20,7 @@ export default function HeroSection({ item: heroTitle, onPosterRatio }) {
     <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
       <picture className={portraitPoster ? "has-portrait-art" : ""}>
         {portraitPoster && <source media="(max-width: 680px)" srcSet={portraitPoster} />}
-        <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" onLoad={(event) => {
-          const { naturalWidth, naturalHeight } = event.currentTarget;
-          if (naturalWidth && naturalHeight) onPosterRatio?.(naturalWidth / naturalHeight);
-        }} />
+        <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" />
       </picture>
       <div className="hero-shade" />
       <div className="hero-copy">
