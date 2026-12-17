@@ -31,7 +31,7 @@ export const verifyPassword = (password, stored) => {
 };
 
 const send = (res, status, body) => {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "Permissions-Policy": "camera=(), microphone=(), geolocation=()" });
   res.end(JSON.stringify(body));
 };
 
@@ -173,7 +173,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       const path = new URL(req.url, "http://localhost").pathname;
       const method = req.method;
       if (path === "/app-icon.svg" && method === "GET") {
-        res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" });
+        res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "Referrer-Policy": "no-referrer" });
         res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#141414"/><path fill="#c84d46" d="M115 373 170 85h72l-55 288zm115 0 55-288h72l-55 288zm115 0 55-288h72l-55 288z"/></svg>');
         return;
       }
@@ -407,8 +407,11 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           const body = await readBody(req);
           if (typeof body?.password !== "string" || body.password.length < 8 || body.password.length > 128)
             return send(res, 400, { error: "Enter a new password of 8 to 128 characters." });
+          const attemptKey = `admin-password:${session._id}:${account._id}`;
+          if (!await recordAttempt(database, attemptKey, 5)) return send(res, 429, { error: "Try again later." });
           await users.updateOne({ _id: account._id }, { $set: { passwordHash: hashPassword(body.password), updatedAt: new Date() } });
           await sessions.deleteMany({ userId: account._id });
+          await database.collection("loginAttempts").deleteOne({ _id: attemptKey });
           return send(res, 200, { ok: true });
         }
         if (method === "GET") return send(res, 200, { user: publicUser(account) });
