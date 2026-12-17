@@ -1,4 +1,4 @@
-const CACHE = "istrem-shell-v7";
+const CACHE = "istrem-shell-v8";
 const SHELL = ["/", "/manifest.webmanifest", "/istrem-app-icon.svg", "/bingeo-icon-192.png", "/bingeo-icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -24,14 +24,19 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE).then((cache) => cache.put("/", response.clone()));
+      if (response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.put("/", copy)).catch(() => {}));
+      }
       return response;
     }).catch(async () => (await caches.match("/")) || Response.error()));
     return;
   }
   if (url.pathname.startsWith("/assets/") || SHELL.includes(url.pathname)) event.respondWith(fetch(request).then((response) => {
-    if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
-    else if (response.status === 404) caches.delete(CACHE);
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {}));
+    } else if (response.status === 404) event.waitUntil(caches.delete(CACHE));
     return response;
   }).catch(async () => (await caches.match(request)) || Response.error()));
 });
