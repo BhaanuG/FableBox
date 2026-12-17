@@ -5110,7 +5110,9 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature .hero > picture { inset: 0; overflow: hidden; border-radius: inherit; }
   .home-feature .hero-backdrop { width: 100%; height: 100%; object-fit: cover; object-position: center; }
   .home-feature .hero-shade { pointer-events: none; }
-  .home-feature + .home-content { padding-top: 28px; }
+  .home-feature + .home-content {
+    padding-top: max(28px, calc(100svh - 82px - min(48vw, calc(100svh - 152px)) + 40px));
+  }
   .side-rail.home-header { gap: clamp(14px, 2.4vw, 36px); padding-inline: clamp(20px, 3vw, 52px); }
   .side-rail.home-header .desktop-nav { gap: clamp(8px, .8vw, 14px); }
   .side-rail.home-header .desktop-nav a { min-height: 42px; padding-inline: clamp(12px, 1.15vw, 20px); border-radius: 999px; }
@@ -5238,6 +5240,6 @@ html, .home-page { transition: --home-colors 1.7s ease-in-out, --home-top 1.7s e
   .home-feature .hero > picture.has-portrait-art { overflow: hidden; border-radius: inherit; }
   .home-feature .hero > picture.has-portrait-art .hero-backdrop { object-fit: cover; }
   .home-feature + .home-content {
-    padding-top: max(32px, calc(100svh - 150vw - clamp(64px, 8vh, 80px) - clamp(44px, 7vh, 72px) + 80px));
+    padding-top: max(32px, calc(100svh - 150vw - clamp(64px, 8vh, 80px) - clamp(44px, 7vh, 72px) + 120px));
   }
 }
