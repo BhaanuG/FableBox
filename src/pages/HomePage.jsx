@@ -21,12 +21,19 @@ function loadPosterColor(src) {
         context.drawImage(image, 0, 0, 24, 24);
         const pixels = context.getImageData(0, 0, 24, 24).data;
         const average = [0, 0, 0];
+        let totalWeight = 0;
         for (let index = 0; index < pixels.length; index += 4) {
-          average[0] += pixels[index];
-          average[1] += pixels[index + 1];
-          average[2] += pixels[index + 2];
+          const red = pixels[index];
+          const green = pixels[index + 1];
+          const blue = pixels[index + 2];
+          const saturation = (Math.max(red, green, blue) - Math.min(red, green, blue)) / 255;
+          const weight = 0.15 + saturation;
+          average[0] += red * weight;
+          average[1] += green * weight;
+          average[2] += blue * weight;
+          totalWeight += weight;
         }
-        resolve(`rgb(${average.map((value) => Math.round(value / (pixels.length / 4))).join(", ")})`);
+        resolve(`rgb(${average.map((value) => Math.round(value / totalWeight)).join(", ")})`);
       } catch { resolve("#302619"); }
     };
     image.onerror = () => resolve("#302619");
