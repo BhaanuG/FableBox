@@ -43,7 +43,7 @@ export default function SignInPage() {
           <Brand />
           <div className="signin-copy">
             <h1>Sign In</h1>
-            <p>Sign in with the account provided by the Fable Box admin.</p>
+            <p>Welcome back. Sign in to continue watching.</p>
           </div>
           <form onSubmit={submit} className="signin-form">
             <label>
