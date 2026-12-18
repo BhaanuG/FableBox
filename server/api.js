@@ -3,6 +3,8 @@ import { MongoClient, ObjectId } from "mongodb";
 import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef, isReleased, streamDownload } from "./media.js";
 const cookieName = "bingeo_session";
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
+const idleSessionLength = 12 * 60 * 60 * 1000;
+const sessionRefreshInterval = 5 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
 const watchCodeCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export const newWatchCode = () => {
@@ -139,6 +141,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       await Promise.all([
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        database.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
         database.collection("loginAttempts").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("content").createIndex({ id: 1 }, { unique: true }),
         database.collection("watchTickets").createIndex({ codeHash: 1 }, { unique: true }),
@@ -153,9 +156,9 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
     })().catch((error) => { databasePromise = null; throw error; });
     return databasePromise;
   };
-  const recordAttempt = async (database, key, limit = 10) => {
+  const recordAttempt = async (database, key, limit = 10, windowMs = loginWindow) => {
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + loginWindow);
+    const expiresAt = new Date(now.getTime() + windowMs);
     const attempt = await database.collection("loginAttempts").findOneAndUpdate({ _id: key }, [
       { $set: {
         count: { $cond: [{ $gt: ["$expiresAt", now] }, { $add: [{ $ifNull: ["$count", 0] }, 1] }, 1] },
@@ -189,7 +192,11 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       const users = database.collection("users");
       const sessions = database.collection("sessions");
       const content = database.collection("content");
-      const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: new Date() } });
+      const now = new Date();
+      const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: now },
+        $or: [{ lastSeenAt: { $gt: new Date(now.getTime() - idleSessionLength) } }, { lastSeenAt: { $exists: false } }] });
+      if (session?.lastSeenAt && now - session.lastSeenAt >= sessionRefreshInterval)
+        await sessions.updateOne({ _id: session._id }, { $set: { lastSeenAt: now } });
       const user = session && await users.findOne({ _id: session.userId });
 
       if (path === "/auth" && method === "POST") {
@@ -208,7 +215,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           return send(res, 401, { error: "Invalid email or password." });
         }
         const newToken = randomBytes(32).toString("hex");
-        await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), expiresAt: new Date(Date.now() + sessionLength) });
+        await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), createdAt: now, lastSeenAt: now, expiresAt: new Date(Date.now() + sessionLength) });
         const secure = req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
         res.setHeader("Set-Cookie", `${cookieName}=${newToken}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sessionLength / 1000}${secure ? "; Secure" : ""}`);
         return send(res, 200, { user: publicUser(account) });
@@ -258,6 +265,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         const body = await readBody(req);
         const id = body?.id;
         if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: "Invalid title" });
+        if (!await recordAttempt(database, `watch-ticket:${user._id}`, 10, 60_000)) return send(res, 429, { error: "Try again in a minute." });
         const item = await content.findOne({ id }, { projection: { type: 1, image: 1, videoSrc: 1, episodes: 1, published: 1, launchAt: 1 } });
         if (!isReleased(item) || !catalogReady(item)) return send(res, 404, { error: "Title not found" });
         let episode = null;
@@ -292,6 +300,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       if (path.startsWith("/watch-tickets/") && method === "POST") {
         const code = path.slice("/watch-tickets/".length);
         if (!/^[A-Za-z0-9]{15}$/.test(code) || !/[A-Z]/.test(code) || !/[a-z]/.test(code) || !/\d/.test(code)) return send(res, 404, { error: "Watch link unavailable" });
+        if (!await recordAttempt(database, `watch-redemption:${user._id}`, 30, 60_000)) return send(res, 429, { error: "Try again in a minute." });
         const ticket = await database.collection("watchTickets").findOneAndDelete({
           codeHash: createHash("sha256").update(code).digest("hex"), userId: user._id, sessionId: session._id,
           expiresAt: { $gt: new Date() },
