@@ -195,7 +195,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       const now = new Date();
       const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: { $gt: now },
         $or: [{ lastSeenAt: { $gt: new Date(now.getTime() - idleSessionLength) } }, { lastSeenAt: { $exists: false } }] });
-      if (session?.lastSeenAt && now - session.lastSeenAt >= sessionRefreshInterval)
+      if (session && (!session.lastSeenAt || now - session.lastSeenAt >= sessionRefreshInterval) && sessions.updateOne)
         await sessions.updateOne({ _id: session._id }, { $set: { lastSeenAt: now } });
       const user = session && await users.findOne({ _id: session.userId });
 
