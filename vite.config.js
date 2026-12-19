@@ -7,6 +7,8 @@ import siteConfiguration from "./.figma/make/site.json" with { type: "json" };
 import { createApi } from "./server/api.js";
 var vite_config_default = defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  if (!process.env.BLOMP_ACCESS_KEY_ID && env.BLOMP_ACCESS_KEY_ID) process.env.BLOMP_ACCESS_KEY_ID = env.BLOMP_ACCESS_KEY_ID;
+  if (!process.env.BLOMP_SECRET_ACCESS_KEY && env.BLOMP_SECRET_ACCESS_KEY) process.env.BLOMP_SECRET_ACCESS_KEY = env.BLOMP_SECRET_ACCESS_KEY;
   const emitSourcemaps = mode === "development";
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : "/",
