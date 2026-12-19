@@ -5296,6 +5296,8 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .mobile-nav { left: 50%; right: auto; width: min(84vw, 540px); transform: translateX(-50%); }
 }
 
+.side-rail.is-solid { background: #080808; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 @media (max-width: 680px) {
   .home-feature,
   .home-feature:has(.hero > picture.has-portrait-art) { overflow: hidden; border-radius: 22px; }

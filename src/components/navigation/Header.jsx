@@ -15,6 +15,8 @@ const navigation = [
 export default function Header() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
   const profileArea = useRef(null);
   const profileMenu = useRef(null);
   const profileButton = useRef(null);
@@ -66,15 +68,40 @@ export default function Header() {
   }, [profileOpen]);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    let previousY = window.scrollY;
+    let idleTimer;
+    const updateHeroVisibility = () => {
+      const hero = document.querySelector(".home-feature");
+      if (!isHome || !hero) {
+        setHeroVisible(false);
+        return;
+      }
+      const bounds = hero.getBoundingClientRect();
+      setHeroVisible(bounds.bottom > 0 && bounds.top < window.innerHeight);
+    };
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 24);
+      if (Math.abs(currentY - previousY) > 2) setIsHidden(currentY < previousY && currentY > 24);
+      previousY = currentY;
+      updateHeroVisibility();
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => setIsHidden(false), 180);
+    };
+    const observer = new MutationObserver(updateHeroVisibility);
+    observer.observe(document.body, { childList: true, subtree: true });
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    return () => {
+      window.clearTimeout(idleTimer);
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [isHome]);
 
   return (
     <header
-      className={`side-rail${isHome ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}`}
+      className={`side-rail${isHome ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}${isHidden ? " is-hidden" : ""}${!isHome || !heroVisible ? " is-solid" : ""}`}
     >
       <div className="rail-brand">
         <Brand />
