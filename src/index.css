@@ -4152,6 +4152,7 @@
   backdrop-filter: blur(20px);
 }
 .signin-panel > .brand { margin-bottom: 34px; }
+.signin-panel > .brand > span:not(.brand-mark) { font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0; }
 .signin-copy h1 { font-size: clamp(32px, 6vw, 40px); font-weight: 700; }
 .signin-copy p { margin: 10px 0 0; color: #bcbcbc; font-size: 13px; line-height: 1.5; }
 .signin-form { gap: 18px; }
