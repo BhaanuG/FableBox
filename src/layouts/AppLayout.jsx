@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
 import RouteLoader from "../components/common/RouteLoader";
 import Footer from "../components/navigation/Footer";
@@ -17,7 +17,8 @@ export default function AppLayout() {
   const { session } = useAuth();
   const routeKey = `${location.pathname}${location.search}`;
   const [readyRoute, setReadyRoute] = useState("");
-  const pageReady = readyRoute === routeKey;
+  const readyRoutes = useRef(new Set());
+  const pageReady = readyRoute === routeKey || readyRoutes.current.has(routeKey);
 
   useEffect(() => {
     let active = true;
@@ -33,6 +34,7 @@ export default function AppLayout() {
       heroObserver.observe(root, { childList: true, subtree: true });
     });
     const loadVisibleImages = async () => {
+      if (readyRoutes.current.has(routeKey)) return;
       if (session?.id && catalogLoading) return;
       if (location.pathname === "/Home" && allTitles.length && !root.querySelector(".hero-backdrop")) await waitForHero();
       if (!active) return;
@@ -41,7 +43,10 @@ export default function AppLayout() {
         return bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth;
       });
       await Promise.all(images.map((image) => image.decode().catch(() => {})));
-      if (active) setReadyRoute(routeKey);
+      if (active) {
+        readyRoutes.current.add(routeKey);
+        setReadyRoute(routeKey);
+      }
     };
     void loadVisibleImages();
     return () => { active = false; heroObserver?.disconnect(); };
