@@ -82,7 +82,7 @@ export default function Header() {
     const onScroll = () => {
       const currentY = window.scrollY;
       setIsScrolled(currentY > 24);
-      if (Math.abs(currentY - previousY) > 2) setIsHidden(currentY < previousY && currentY > 24);
+      if (Math.abs(currentY - previousY) > 2) setIsHidden(currentY > previousY && currentY > 24);
       previousY = currentY;
       updateHeroVisibility();
       window.clearTimeout(idleTimer);
