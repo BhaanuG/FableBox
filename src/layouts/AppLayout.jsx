@@ -1,17 +1,51 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
+import RouteLoader from "../components/common/RouteLoader";
 import Footer from "../components/navigation/Footer";
 import Header from "../components/navigation/Header";
 import MobileNav from "../components/navigation/MobileNav";
 import OverviewModal from "../components/movie/OverviewModal";
 import VideoPlayer from "../components/player/VideoPlayer";
 import { useBingeo } from "../context/BingeoContext";
+import { useAuth } from "../context/AuthContext";
 import { mediaDetailsPath } from "../utils/mediaRoutes";
 
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { toast, overviewItem } = useBingeo();
+  const { toast, overviewItem, catalogLoading, allTitles } = useBingeo();
+  const { session } = useAuth();
+  const routeKey = `${location.pathname}${location.search}`;
+  const [readyRoute, setReadyRoute] = useState("");
+  const pageReady = readyRoute === routeKey;
+
+  useEffect(() => {
+    let active = true;
+    const root = document.querySelector(".route-view");
+    let heroObserver;
+    const waitForHero = () => new Promise((resolve) => {
+      if (root.querySelector(".hero-backdrop")) return resolve();
+      heroObserver = new MutationObserver(() => {
+        if (!root.querySelector(".hero-backdrop")) return;
+        heroObserver.disconnect();
+        resolve();
+      });
+      heroObserver.observe(root, { childList: true, subtree: true });
+    });
+    const loadVisibleImages = async () => {
+      if (session?.id && catalogLoading) return;
+      if (location.pathname === "/Home" && allTitles.length && !root.querySelector(".hero-backdrop")) await waitForHero();
+      if (!active) return;
+      const images = [...root.querySelectorAll("img")].filter((image) => {
+        const bounds = image.getBoundingClientRect();
+        return bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth;
+      });
+      await Promise.all(images.map((image) => image.decode().catch(() => {})));
+      if (active) setReadyRoute(routeKey);
+    };
+    void loadVisibleImages();
+    return () => { active = false; heroObserver?.disconnect(); };
+  }, [routeKey, location.pathname, catalogLoading, allTitles.length, session?.id]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -63,6 +97,7 @@ export default function AppLayout() {
       </main>
       {!overviewItem && <MobileNav />}
       <Footer />
+      {!pageReady && <div className="startup-overlay"><RouteLoader /></div>}
       <OverviewModal />
       <VideoPlayer />
       {toast && (

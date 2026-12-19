@@ -41,6 +41,13 @@ function loadPosterColor(src) {
   });
 }
 
+function preloadPoster(src) {
+  if (!src) return Promise.resolve();
+  const image = new Image();
+  image.src = src;
+  return image.decode().catch(() => {});
+}
+
 function colorSampleSource(...sources) {
   return sources.find((source) => source?.startsWith("/api/media/posters/")) || sources.find(Boolean);
 }
@@ -65,11 +72,14 @@ export default function HomePage() {
       const next = nextHomeTitle(allTitles, session?.id);
       if (!next) return;
       const mobile = window.matchMedia("(max-width: 680px)").matches;
+      const displayPoster = mobile
+        ? next.portraitImage || next.portraitPosterRef || next.image || next.posterRef
+        : next.image || next.posterRef;
       const colorPoster = mobile
         ? colorSampleSource(next.portraitPosterRef, next.posterRef, next.portraitImage, next.image)
         : colorSampleSource(next.posterRef, next.image);
       const request = ++colorRequest.current;
-      const color = await loadPosterColor(colorPoster);
+      const [color] = await Promise.all([loadPosterColor(colorPoster), preloadPoster(displayPoster)]);
       if (request !== colorRequest.current) return;
       setHeroTitle(next);
       setHeroColor(color);
