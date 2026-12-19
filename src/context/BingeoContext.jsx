@@ -65,7 +65,7 @@ export function BingeoProvider({ children }) {
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
-  }, [session?.id]);
+  }, [session?.id, session?.offline]);
   const allTitles = catalog.titles;
   const movieTitles = allTitles.filter((item) => item.type === "Movie");
   const seriesTitles = allTitles.filter((item) => item.type === "Series");
