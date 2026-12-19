@@ -27,7 +27,6 @@ var vite_config_default = defineConfig(({ mode }) => {
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
-      figmaMissedUpdateReload(),
       figmaModuleLoadRetry(),
       figmaDependencyInstallReload(),
       figmaReactRefreshBoundaryFallback(),
@@ -212,70 +211,6 @@ function figmaErrorOverlayReplay() {
           socket.send(JSON.stringify(lastError));
         }
       });
-    }
-  };
-}
-function figmaMissedUpdateReload() {
-  const event = "figma:missed-update-check";
-  const servedAtGlobal = "__FIGMA_HTML_SERVED_AT__";
-  const moduleId = "virtual:figma-missed-update-check";
-  const resolvedModuleId = "\0" + moduleId;
-  let lastChangeAt = 0;
-  return {
-    name: "figma-missed-update-reload",
-    apply: "serve",
-    configureServer(server) {
-      server.watcher.on("all", () => {
-        lastChangeAt = Date.now();
-      });
-      server.ws.on(event, (data, client) => {
-        const servedAt = data?.servedAt;
-        if (typeof servedAt === "number" && lastChangeAt >= servedAt) {
-          client.send({ type: "full-reload", path: "*" });
-        }
-      });
-    },
-    resolveId(id) {
-      return id === moduleId ? resolvedModuleId : void 0;
-    },
-    load(id) {
-      if (id !== resolvedModuleId) return void 0;
-      return `const servedAt = window[${JSON.stringify(servedAtGlobal)}]
-if (import.meta.hot && typeof servedAt === 'number') {
-  const hot = import.meta.hot
-  const send = () => hot.send(${JSON.stringify(event)}, { servedAt })
-  if (document.readyState === 'complete') {
-    send()
-  } else {
-    const onReady = () => {
-      document.removeEventListener('DOMContentLoaded', onReady)
-      window.removeEventListener('load', onReady)
-      send()
-    }
-    document.addEventListener('DOMContentLoaded', onReady, { once: true })
-    window.addEventListener('load', onReady, { once: true })
-  }
-}
-`;
-    },
-    transformIndexHtml: {
-      // Run before Vite's own HTML transform so it serves the inline module.
-      order: "pre",
-      handler() {
-        return [
-          {
-            tag: "script",
-            children: `window[${JSON.stringify(servedAtGlobal)}] = ${Date.now()}`,
-            injectTo: "head-prepend"
-          },
-          {
-            tag: "script",
-            attrs: { type: "module" },
-            children: `import ${JSON.stringify(moduleId)}`,
-            injectTo: "head"
-          }
-        ];
-      }
     }
   };
 }
