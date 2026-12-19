@@ -5231,23 +5231,23 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 
 .app:has(.home-page) {
   background:
-    radial-gradient(ellipse 120% 115svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 13%, transparent) 0%, transparent 78%),
+    radial-gradient(ellipse 120% 115svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 34%, transparent) 0%, transparent 78%),
     #080a09;
 }
 .home-page { background: transparent !important; }
 .home-feature::before {
   inset: -72px -48px -90px;
-  opacity: .4;
+  opacity: .72;
   background:
-    radial-gradient(ellipse 80% 58% at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 18%, transparent), transparent 100%),
-    radial-gradient(ellipse 48% 88% at 100% 50%, color-mix(in srgb, var(--home-colors, #302619) 12%, transparent), transparent 100%),
-    radial-gradient(ellipse 48% 88% at 0% 50%, color-mix(in srgb, var(--home-colors, #302619) 12%, transparent), transparent 100%);
+    radial-gradient(ellipse 80% 58% at 50% 0%, color-mix(in srgb, var(--home-colors, #302619) 30%, transparent), transparent 100%),
+    radial-gradient(ellipse 48% 88% at 100% 50%, color-mix(in srgb, var(--home-colors, #302619) 24%, transparent), transparent 100%),
+    radial-gradient(ellipse 48% 88% at 0% 50%, color-mix(in srgb, var(--home-colors, #302619) 24%, transparent), transparent 100%);
 }
 .home-feature::after { display: none; }
 .side-rail.home-header,
 .side-rail.home-header.is-scrolled {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--home-colors, #302619) 9%, #080a09d9) 0%, color-mix(in srgb, var(--home-colors, #302619) 7%, #080a0980) 55%, transparent 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--home-colors, #302619) 24%, #080a09d9) 0%, color-mix(in srgb, var(--home-colors, #302619) 18%, #080a0980) 55%, transparent 100%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -5258,7 +5258,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 @media (max-width: 680px) {
   .app:has(.home-page) {
     background:
-      radial-gradient(ellipse 130% 100svh at 50% 50svh, color-mix(in srgb, var(--home-colors, #302619) 20%, transparent), transparent 100%),
+      radial-gradient(ellipse 130% 100svh at 50% 50svh, color-mix(in srgb, var(--home-colors, #302619) 34%, transparent), transparent 100%),
       #080a09;
   }
   .home-feature {
