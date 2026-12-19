@@ -5368,7 +5368,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 /* Responsive account profile */
 .profile-page { width: min(1240px, 100%); padding: clamp(100px, 12vh, 138px) clamp(20px, 4vw, 64px) 72px; }
 .profile-head > span { font-size: 11px; }
-.profile-head h1 { font-size: clamp(38px, 5vw, 58px); }
+.profile-head h1 { font-size: clamp(32px, 4vw, 44px); }
 .profile-head p { max-width: 620px; margin: 0; font-size: 15px; }
 .profile-layout { grid-template-columns: minmax(240px, .78fr) minmax(0, 1.42fr); gap: 22px; align-items: start; margin-top: 30px; }
 .profile-identity-panel, .profile-information-panel, .profile-security-panel { min-width: 0; border-color: #ffffff18; border-radius: 18px; background: linear-gradient(145deg, #202020, #171717 72%); }
@@ -5402,7 +5402,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 
 @media (max-width: 760px) {
   .profile-page { padding: 92px 22px 48px; }
-  .profile-head h1 { font-size: clamp(34px, 8vw, 46px); }
+  .profile-head h1 { font-size: clamp(30px, 7vw, 38px); }
   .profile-head p { font-size: 14px; }
   .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 22px; }
   .profile-identity-panel { min-height: 0; padding: 22px; }
