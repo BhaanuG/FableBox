@@ -990,7 +990,6 @@
 }
 .content-card:has(:focus-visible) .card-open img {
   transform: scale(1.045);
-  filter: brightness(0.78);
 }
 .content-card:has(:focus-visible) .card-art,
 .content-card:hover .card-art {
@@ -1016,7 +1015,6 @@
   }
   .card-art:hover .card-open img {
     transform: scale(1.045);
-    filter: brightness(0.78);
   }
 }
 .card-preview-copy {

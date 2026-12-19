@@ -2,13 +2,14 @@ import Check from "lucide-react/icons/check";
 import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
 import Plus from "lucide-react/icons/plus";
+import X from "lucide-react/icons/x";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
 import DownloadButton from "./DownloadButton";
 
 export default function MovieCard({ item, variant = "poster", progress = null, progressInfo, progressLabel }) {
-  const { showToast, openOverview, myList, toggleList } = useBingeo();
+  const { showToast, openOverview, myList, toggleList, removeFromHistory } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const listed = myList.includes(item.id);
@@ -127,6 +128,7 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
             </div>
           </div>
           <div className="card-actions" role="group" aria-label={`${item.title} actions`}>
+            {isContinue && <button className="card-action" onClick={() => removeFromHistory(item.id)} aria-label={`Remove ${item.title} from Continue Watching and history`} title="Remove from Continue Watching and history"><X size={16} /></button>}
             <button
               className="card-action card-action-play"
               onClick={play}
