@@ -4151,6 +4151,7 @@
 .signin-panel > .brand { margin-bottom: 34px; }
 .signin-wordmark { display: block; width: fit-content; max-width: 100%; margin: 0 0 34px; font-size: clamp(40px, 6vw, 58px); }
 .brand-wordmark, .signin-wordmark { background: linear-gradient(180deg, #ffe296 0%, #ffc45f 27%, #ed8a2b 58%, #ad4d13 100%); background-clip: text; -webkit-background-clip: text; color: transparent; font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; font-weight: 900; line-height: 1; letter-spacing: -.025em; text-shadow: 0 1px #ffca65, 0 2px #e78b31, 0 3px #a94c13, 0 5px #63290d, 0 8px 13px #0009; }
+.brand-wordmark { font-size: clamp(24px, 1.9vw, 36px); }
 .route-loader .signin-wordmark { margin: 0; font-size: clamp(42px, 10vw, 68px); }
 .signin-panel > .brand > span:not(.brand-mark) { font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0; }
 .signin-copy h1 { font-size: clamp(32px, 6vw, 40px); font-weight: 700; }
