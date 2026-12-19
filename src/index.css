@@ -4612,7 +4612,7 @@
 .desktop-nav a { height: auto; min-height: 42px; padding: 0 18px; border-radius: 999px; transition: background .2s, color .2s; }
 .desktop-nav a.active { background: rgba(255, 255, 255, .17); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .desktop-nav a.active::after { content: none; }
-.desktop-nav a:hover { background: rgba(255, 255, 255, .1); }
+.desktop-nav a:hover { background: transparent; }
 .content-card .card-art { box-shadow: none; }
 .content-card .card-open img { border-radius: inherit; }
 .content-card .card-preview { min-height: 0; }
