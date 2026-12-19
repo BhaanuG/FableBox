@@ -2,7 +2,6 @@ import Eye from "lucide-react/icons/eye";
 import EyeOff from "lucide-react/icons/eye-off";
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import Brand from "../components/common/Brand";
 import Footer from "../components/navigation/Footer";
 import { useAuth } from "../context/AuthContext";
 import RouteLoader from "../components/common/RouteLoader";
@@ -40,7 +39,7 @@ export default function SignInPage() {
     <div className="signin-layout">
       <main className="signin-page">
         <section className="signin-panel">
-          <Brand />
+          <img className="signin-wordmark" src="/fable-box-wordmark.svg" alt="Fable Box" width="600" height="150" />
           <div className="signin-copy">
             <h1>Sign In</h1>
             <p>Welcome back. Sign in to continue watching.</p>
