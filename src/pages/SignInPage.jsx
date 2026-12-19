@@ -19,7 +19,7 @@ export default function SignInPage() {
 
   useDocumentTitle("Sign In | Fable Box");
 
-  if (authLoading) return <RouteLoader />;
+  if (authLoading) return <RouteLoader wordmark />;
   if (session) return <Navigate to={session.role === "admin" ? "/Admin/Content" : "/Home"} replace />;
 
   const submit = async (event) => {
