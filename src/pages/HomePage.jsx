@@ -21,17 +21,12 @@ function loadPosterColor(src) {
         context.drawImage(image, 0, 0, 24, 24);
         const pixels = context.getImageData(0, 0, 24, 24).data;
         const average = [0, 0, 0];
-        let samples = 0;
         for (let index = 0; index < pixels.length; index += 4) {
-          const x = (index / 4) % 24;
-          const y = Math.floor(index / (4 * 24));
-          if (x >= 4 && x < 20 && y >= 4 && y < 20) continue;
           average[0] += pixels[index];
           average[1] += pixels[index + 1];
           average[2] += pixels[index + 2];
-          samples++;
         }
-        resolve(`rgb(${average.map((value) => Math.round(value / samples)).join(", ")})`);
+        resolve(`rgb(${average.map((value) => Math.round(value / (pixels.length / 4))).join(", ")})`);
       } catch { resolve("#302619"); }
     };
     image.onerror = () => resolve("#302619");
