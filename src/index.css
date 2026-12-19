@@ -107,6 +107,11 @@
   font-size: clamp(30px, 7vw, 54px);
   letter-spacing: 0.08em;
 }
+.route-loader .brand-mark { height: 0.9em; gap: 0.08em; }
+.route-loader .brand-mark i { width: 0.18em; }
+.route-loader .brand-mark i:nth-child(1) { height: 0.54em; }
+.route-loader .brand-mark i:nth-child(2) { height: 0.96em; }
+.route-loader .brand-mark i:nth-child(3) { height: 0.75em; }
 .route-loader-line {
   width: clamp(96px, 18vw, 150px);
   height: 2px;
