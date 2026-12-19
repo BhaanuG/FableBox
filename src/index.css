@@ -2392,7 +2392,7 @@
   padding: 28px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
 }
 .profile-identity-topline,
 .profile-information-heading {
@@ -2442,26 +2442,13 @@
   color: #f2eee6;
   font: normal 30px/1.15 var(--display);
   overflow-wrap: anywhere;
+  text-align: center;
 }
-.profile-identity-panel > p {
-  margin: 0;
+.profile-identity-note {
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.profile-member-since {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: auto;
-  padding-top: 19px;
-  border-top: 1px solid var(--line);
-}
-.profile-member-since b {
-  color: #e9e5dc;
-  font-size: 13px;
-  font-weight: 500;
+  text-align: center;
 }
 .profile-information-panel {
   padding: 30px;
@@ -2518,6 +2505,9 @@
   overflow-wrap: anywhere;
 }
 .profile-name-form {
+  width: 100%;
+  max-width: 360px;
+  margin-top: 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 34px 34px;
   gap: 6px;
@@ -3583,9 +3573,6 @@
   .profile-identity-panel h2 {
     margin-top: 17px;
     font-size: 26px;
-  }
-  .profile-member-since {
-    margin-top: 22px;
   }
   .profile-information-panel {
     padding: 22px;

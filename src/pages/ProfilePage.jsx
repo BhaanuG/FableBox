@@ -97,47 +97,37 @@ export default function ProfilePage() {
             <span className="profile-status"><i /> Active</span>
           </div>
           <div className="profile-avatar" aria-hidden="true">{initials || "B"}</div>
-          <h2 id="profile-name-heading">{displayName}</h2>
-          <p>{email}</p>
-          <div className="profile-member-since">
-            <span>MEMBER SINCE</span>
-            <b>{memberSince}</b>
-          </div>
+          {editingName ? (
+            <form className="profile-name-form" onSubmit={saveName}>
+              <label className="sr-only" htmlFor="profile-display-name">Profile name</label>
+              <input
+                id="profile-display-name"
+                autoFocus
+                maxLength={40}
+                value={draftName}
+                onChange={(event) => { setDraftName(event.target.value); setNameError(""); }}
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? "profile-name-error" : undefined}
+              />
+              <button type="submit" aria-label="Save profile name"><Check size={17} /></button>
+              <button type="button" aria-label="Cancel editing profile name" onClick={cancelNameEdit}><X size={17} /></button>
+              {nameError && <small id="profile-name-error" role="alert">{nameError}</small>}
+            </form>
+          ) : <>
+            <h2 id="profile-name-heading">{displayName}</h2>
+            <button className="profile-edit-button" onClick={() => { setDraftName(displayName); setEditingName(true); }}>
+              <Pencil size={15} aria-hidden="true" /> Edit Name
+            </button>
+          </>}
+          <p className="profile-identity-note">Your Fable Box profile</p>
         </section>
 
         <section className="profile-information-panel" aria-labelledby="profile-information-title">
           <div className="profile-information-heading">
-            <div><span>PERSONAL DETAILS</span><h2 id="profile-information-title">Account Information</h2></div>
-            {!editingName && (
-              <button className="profile-edit-button" onClick={() => { setDraftName(displayName); setEditingName(true); }}>
-                <Pencil size={15} aria-hidden="true" /> Edit Name
-              </button>
-            )}
+            <div><span>ACCOUNT DETAILS</span><h2 id="profile-information-title">Account Information</h2></div>
           </div>
 
           <dl className="profile-details-list">
-            <div>
-              <dt>Profile Name</dt>
-              <dd>
-                {editingName ? (
-                  <form className="profile-name-form" onSubmit={saveName}>
-                    <label className="sr-only" htmlFor="profile-display-name">Profile name</label>
-                    <input
-                      id="profile-display-name"
-                      autoFocus
-                      maxLength={40}
-                      value={draftName}
-                      onChange={(event) => { setDraftName(event.target.value); setNameError(""); }}
-                      aria-invalid={Boolean(nameError)}
-                      aria-describedby={nameError ? "profile-name-error" : undefined}
-                    />
-                    <button type="submit" aria-label="Save profile name"><Check size={17} /></button>
-                    <button type="button" aria-label="Cancel editing profile name" onClick={cancelNameEdit}><X size={17} /></button>
-                    {nameError && <small id="profile-name-error" role="alert">{nameError}</small>}
-                  </form>
-                ) : displayName}
-              </dd>
-            </div>
             <div><dt>Email Address</dt><dd>{email}</dd></div>
             <div><dt>Member Since</dt><dd>{memberSince}</dd></div>
           </dl>
