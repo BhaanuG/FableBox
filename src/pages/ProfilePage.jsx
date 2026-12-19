@@ -131,9 +131,15 @@ export default function ProfilePage() {
             <div><dt>Email Address</dt><dd>{email}</dd></div>
             <div><dt>Member Since</dt><dd>{memberSince}</dd></div>
           </dl>
+        </section>
 
+        <section className="profile-security-panel" aria-labelledby="profile-security-title">
+          <div className="profile-information-heading">
+            <div><span>SECURITY</span><h2 id="profile-security-title">Password &amp; access</h2></div>
+          </div>
           <form className="profile-password-form" onSubmit={changePassword}>
             <h3>Change password</h3>
+            <p>Choose a new password for your Fable Box account.</p>
             <label>Current password<input type="password" required autoComplete="current-password" value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} /></label>
             <label>New password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} /></label>
             <label>Confirm new password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={passwords.confirmPassword} onChange={(event) => setPasswords({ ...passwords, confirmPassword: event.target.value })} /></label>
