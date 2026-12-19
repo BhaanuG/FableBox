@@ -12,7 +12,6 @@ build/
 *.webp
 *.svg
 !/public/istrem-app-icon.svg
-!/public/fable-box-wordmark.svg
 *.gif
 *.avif
 *.mp4

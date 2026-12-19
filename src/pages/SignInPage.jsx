@@ -39,7 +39,7 @@ export default function SignInPage() {
     <div className="signin-layout">
       <main className="signin-page">
         <section className="signin-panel">
-          <img className="signin-wordmark" src="/fable-box-wordmark.svg" alt="Fable Box" width="600" height="150" />
+          <div className="signin-wordmark" aria-label="Fable Box">FABLE BOX</div>
           <div className="signin-copy">
             <h1>Sign In</h1>
             <p>Welcome back. Sign in to continue watching.</p>
