@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { nextHomeTitle } from "../utils/homeTitleCycle";
 
 function loadPosterColor(src) {
@@ -79,7 +79,7 @@ export default function useFeaturedTitle(titles, userId, cycle = "home", catalog
     }
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!catalogLoading && !selected.current && titles.length) {
       selected.current = true;
       void advance.current(true);
