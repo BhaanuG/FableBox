@@ -93,7 +93,11 @@ export default function useFeaturedTitle(titles, userId, cycle = "home", catalog
     return () => window.clearInterval(timer);
   }, [catalogLoading, featured?.id, titles.length]);
 
-  useEffect(() => () => { requestId.current += 1; }, []);
+  useEffect(() => () => {
+    requestId.current += 1;
+    switching.current = false;
+    selected.current = false;
+  }, []);
 
   return [featured, color];
 }
