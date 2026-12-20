@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import ContentRail from "../components/movie/ContentRail";
 import HeroSection from "../components/sections/HeroSection";
 import { useAuth } from "../context/AuthContext";
@@ -12,10 +12,10 @@ export default function HomePage() {
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, heroColor] = useFeaturedTitle(allTitles, session?.id, "home", catalogLoading);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.style.setProperty("--home-colors", heroColor);
   }, [heroColor]);
-  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
+  useLayoutEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
   const continueWatching = continueWatchingTitles(allTitles, watchProgress);
   return (
     <div className="home-page" style={{ "--home-colors": heroColor }}>

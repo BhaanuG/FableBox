@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import HeroSection from "../components/sections/HeroSection";
 import { useAuth } from "../context/AuthContext";
 import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
@@ -15,10 +15,10 @@ export default function BrowsePage({ type }) {
   const titles = isSeries ? seriesTitles : movieTitles;
   const [heroTitle, heroColor] = useFeaturedTitle(titles, session?.id, type.toLowerCase(), catalogLoading);
   const displayHeroTitle = heroTitle || (!catalogLoading ? titles[0] : null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.style.setProperty("--home-colors", heroColor);
   }, [heroColor]);
-  useEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
+  useLayoutEffect(() => () => document.documentElement.style.removeProperty("--home-colors"), []);
   const TitleCard = isSeries ? SeriesCard : PosterCard;
 
   return (
