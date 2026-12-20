@@ -5257,6 +5257,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 }
 
 .side-rail.is-solid { background: #080808; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.side-rail.is-solid:not(.home-header) { background: rgba(20, 20, 20, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 
 @media (max-width: 680px) {
   .home-feature,
@@ -5394,7 +5395,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 /* Search */
 .search-page { width: min(1440px, 100%); min-height: 90vh; padding: 112px clamp(20px, 4vw, 58px) 80px; }
 .search-page-head { padding: 0; border: 0; background: transparent; }
-.search-page-head h1 { margin: 0; font-size: clamp(34px, 4vw, 46px); line-height: 1.1; }
+.search-page-head h1 { margin: 0 0 18px; font-size: clamp(34px, 4vw, 46px); line-height: 1.1; }
 .search-page-head .search-field { width: min(100%, 820px); max-width: none; height: 56px; gap: 12px; padding: 0 15px; border: 1px solid #ffffff24; border-radius: 18px; background: #202020; }
 .search-page-head .search-field:focus-within { border-color: #aaa; box-shadow: 0 0 0 2px #ffffff12; }
 .search-page-head .search-field > svg { flex: 0 0 auto; color: #bcbcbc; }
