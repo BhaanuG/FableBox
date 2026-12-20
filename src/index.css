@@ -2924,8 +2924,7 @@
 /* Footer */
 .site-footer {
   width: min(92%, 1600px);
-  margin: 200vh auto 0;
-  margin: 200dvh auto 0;
+  margin: auto auto 0;
   padding: 22px 0 26px;
   border-top: 1px solid var(--line);
   color: #89867f;
@@ -2934,6 +2933,7 @@
   letter-spacing: 0.015em;
   text-align: center;
 }
+.app:has(.signin-page) > .site-footer { margin-top: 200vh; margin-top: 200dvh; }
 
 @media (max-width: 1000px) {
   .side-rail {
