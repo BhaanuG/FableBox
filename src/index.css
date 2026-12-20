@@ -95,6 +95,7 @@
   color: var(--muted);
   background: #080a09;
 }
+.route-loader-wordmark { display: block; width: clamp(200px, 30vw, 350px); height: auto; }
 .startup-overlay {
   position: fixed;
   z-index: 1000;
