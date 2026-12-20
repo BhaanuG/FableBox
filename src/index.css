@@ -4149,11 +4149,10 @@
   backdrop-filter: blur(20px);
 }
 .signin-panel > .brand { margin-bottom: 34px; }
-.signin-wordmark { display: block; width: fit-content; max-width: 100%; margin: 0 0 34px; font-size: clamp(40px, 6vw, 58px); }
-.brand-wordmark, .signin-wordmark { background: linear-gradient(180deg, #ffe296 0%, #ffc45f 27%, #ed8a2b 58%, #ad4d13 100%); background-clip: text; -webkit-background-clip: text; color: transparent; font-family: Anton, Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; font-weight: 400; line-height: 1; letter-spacing: -.015em; text-shadow: 0 1px #ffca65, 0 2px #e78b31, 0 3px #a94c13, 0 5px #63290d, 0 8px 13px #0009; }
-.brand-wordmark { font-size: clamp(24px, 3vw, 58px); }
-.route-loader .brand-wordmark { font-size: clamp(42px, 7vw, 78px); }
-.route-loader .signin-wordmark { margin: 0; font-size: clamp(42px, 10vw, 68px); }
+.signin-wordmark { display: block; width: clamp(190px, 32vw, 300px); max-width: 100%; height: auto; margin: 0 0 34px; }
+.brand-wordmark { display: block; width: clamp(112px, 10vw, 190px); height: auto; }
+.route-loader .brand-wordmark { width: clamp(190px, 30vw, 300px); }
+.route-loader .signin-wordmark { width: clamp(190px, 30vw, 300px); margin: 0; }
 .signin-panel > .brand > span:not(.brand-mark) { font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0; }
 .signin-copy h1 { font-size: clamp(32px, 6vw, 40px); font-weight: 700; }
 .signin-copy p { margin: 10px 0 0; color: #bcbcbc; font-size: 13px; line-height: 1.5; }
@@ -4175,7 +4174,7 @@
 @media (max-width: 680px) {
   .signin-page { padding: 20px; background-position: 74% center; }
   .signin-panel { padding: 26px 22px; }
-  .signin-wordmark { margin-bottom: 30px; font-size: clamp(38px, 10vw, 52px); }
+  .signin-wordmark { margin-bottom: 30px; }
 }
 
 /* Admin accounts */

@@ -40,7 +40,6 @@ export default function SearchPage() {
         <div className="search-result-heading">
           <h2>{activeQuery ? `Results for "${activeQuery}"` : "Browse titles"}</h2>
           <div className="search-result-tools">
-            <span aria-live="polite">{visible.length} {visible.length === 1 ? "title" : "titles"}</span>
             <div className="search-type-tabs" role="group" aria-label="Filter by type">
               {["All", "Movies", "Series"].map((label) => (
                 <button key={label} className={type === label ? "active" : ""} aria-pressed={type === label} onClick={() => setType(label)}>{label}</button>
