@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Search from "lucide-react/icons/search";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -67,7 +67,7 @@ export default function Header() {
     };
   }, [profileOpen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let previousY = window.scrollY;
     let idleTimer;
     const updateHeroVisibility = () => {
