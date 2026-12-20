@@ -22,12 +22,6 @@ export default function BrowsePage({ type }) {
 
   return (
     <div className={`browse-page catalog-page ${isSeries ? "series-catalog" : "movies-catalog"}`} style={{ "--home-colors": heroColor }}>
-      <header className="catalog-intro">
-        <div className="browse-head">
-          <h1>{type}</h1>
-        </div>
-      </header>
-
       {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label={`Featured ${type.toLowerCase()}`}><HeroSection item={heroTitle} /></section>}
 
       <section className="catalog-results" aria-label={`${type} collection`}>
