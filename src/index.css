@@ -5197,6 +5197,20 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .downloads-page .download-entry-actions > button { width: 100%; min-height: 30px; padding-inline: 4px; gap: 4px; font-size: 9px; }
 }
 
+.app:has(.movies-catalog), .app:has(.series-catalog) {
+  background: radial-gradient(ellipse 120% 115svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 52%, transparent) 0%, transparent 78%), #080a09;
+}
+.catalog-page { background: transparent !important; }
+.catalog-page .home-feature { width: 100%; margin: 0 auto; }
+.catalog-page .home-feature + .catalog-results { margin-top: clamp(32px, 5vh, 56px); }
+@media (max-width: 680px) {
+  .app:has(.movies-catalog), .app:has(.series-catalog) {
+    background: radial-gradient(ellipse 130% 100svh at 50% 50svh, color-mix(in srgb, var(--home-colors, #302619) 52%, transparent), transparent 100%), #080a09;
+  }
+  .catalog-page .home-feature { margin: 0 auto 20px; }
+  .catalog-page .home-feature + .catalog-results { margin-top: 18px; }
+}
+
 .app:has(.home-page) {
   background:
     radial-gradient(ellipse 120% 115svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 52%, transparent) 0%, transparent 78%),

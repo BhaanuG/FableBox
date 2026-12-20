@@ -6,11 +6,11 @@ const shuffle = (items) => {
   return items;
 };
 
-export function nextHomeTitle(titles, userId) {
+export function nextHomeTitle(titles, userId, cycle = "home") {
   if (!titles.length) return null;
   const byId = new Map(titles.map((item) => [item.id, item]));
   const ids = [...byId.keys()];
-  const key = `istrem-home-cycle:${userId || "guest"}`;
+  const key = `istrem-${cycle}-cycle:${userId || "guest"}`;
   let state;
   try { state = JSON.parse(localStorage.getItem(key) || "null"); } catch { state = null; }
 
