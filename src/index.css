@@ -5444,12 +5444,3 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .app:has(.series-catalog) {
   background: radial-gradient(ellipse 120% 210svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 38%, transparent), transparent 100%), #080a09;
 }
-@media (min-width: 681px) {
-  .catalog-page .home-feature { height: calc(100svh - 78px); height: calc(100dvh - 78px); }
-}
-@media (max-width: 680px) {
-  .catalog-page .home-feature {
-    height: calc(100svh - max(clamp(64px, 8vh, 80px), calc(50svh - 75vw + 19px)));
-    height: calc(100dvh - max(clamp(64px, 8vh, 80px), calc(50svh - 75vw + 19px)));
-  }
-}
