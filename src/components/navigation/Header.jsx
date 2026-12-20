@@ -24,6 +24,7 @@ export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === "/Home" || location.pathname === "/";
+  const hasFeaturedHero = isHome || location.pathname === "/Movies" || location.pathname === "/Series";
   const initials = (session?.displayName || session?.email?.split("@")[0] || "AK")
     .split(/[\s._-]+/)
     .filter(Boolean)
@@ -71,7 +72,7 @@ export default function Header() {
     let idleTimer;
     const updateHeroVisibility = () => {
       const hero = document.querySelector(".home-feature");
-      if (!isHome || !hero) {
+      if (!hasFeaturedHero || !hero) {
         setHeroVisible(false);
         return;
       }
@@ -96,11 +97,11 @@ export default function Header() {
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
-  }, [isHome]);
+  }, [hasFeaturedHero]);
 
   return (
     <header
-      className={`side-rail${isHome ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}${isHidden ? " is-hidden" : ""}${!isHome || !heroVisible ? " is-solid" : ""}`}
+      className={`side-rail${hasFeaturedHero ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}${isHidden ? " is-hidden" : ""}${!hasFeaturedHero || !heroVisible ? " is-solid" : ""}`}
     >
       <img className="brand-wordmark" src="/fable-box-wordmark.svg" alt="Fable Box" />
       <nav className="desktop-nav" aria-label="Primary">
