@@ -1,11 +1,13 @@
 import Info from "lucide-react/icons/info";
 import Play from "lucide-react/icons/play";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
 import { mediaDetailsPath, startWatch } from "../../utils/mediaRoutes";
 import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
 export default function HeroSection({ item: heroTitle }) {
+  const [imageReady, setImageReady] = useState(false);
   const { showToast } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,7 +24,17 @@ export default function HeroSection({ item: heroTitle }) {
     <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
       <picture className={portraitPoster ? "has-portrait-art" : ""}>
         {portraitPoster && <source media="(max-width: 680px)" srcSet={portraitPoster} />}
-        <img className="hero-backdrop" src={landscapePoster} alt="" fetchPriority="high" decoding="async" />
+        <img
+          className={`hero-backdrop${imageReady ? " is-ready" : ""}`}
+          src={landscapePoster}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          onLoad={(event) => {
+            const image = event.currentTarget;
+            image.decode().catch(() => {}).finally(() => setImageReady(true));
+          }}
+        />
       </picture>
       <button className="hero-poster-open" type="button" onClick={openTitlePage} aria-label={`View full details for ${heroTitle.title}`} />
       <div className="hero-shade" />
