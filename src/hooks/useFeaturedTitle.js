@@ -55,7 +55,7 @@ export default function useFeaturedTitle(titles, userId, cycle = "home", catalog
   latest.current = titles;
   const advance = useRef(null);
 
-  advance.current = async () => {
+  advance.current = async (showImmediately = false) => {
     if (switching.current) return;
     switching.current = true;
     try {
@@ -69,6 +69,7 @@ export default function useFeaturedTitle(titles, userId, cycle = "home", catalog
         ? colorSampleSource(next.portraitPosterRef, next.posterRef, next.portraitImage, next.image)
         : colorSampleSource(next.posterRef, next.image);
       const request = ++requestId.current;
+      if (showImmediately) setFeatured(next);
       const [nextColor] = await Promise.all([loadPosterColor(colorPoster), preloadPoster(displayPoster)]);
       if (request !== requestId.current) return;
       setFeatured(next);
@@ -81,7 +82,7 @@ export default function useFeaturedTitle(titles, userId, cycle = "home", catalog
   useEffect(() => {
     if (!catalogLoading && !selected.current && titles.length) {
       selected.current = true;
-      void advance.current();
+      void advance.current(true);
     }
   }, [catalogLoading, titles.length]);
 
