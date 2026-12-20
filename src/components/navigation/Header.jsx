@@ -102,6 +102,7 @@ export default function Header() {
     <header
       className={`side-rail${isHome ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}${isHidden ? " is-hidden" : ""}${!isHome || !heroVisible ? " is-solid" : ""}`}
     >
+      <img className="brand-wordmark" src="/fable-box-wordmark.svg" alt="Fable Box" />
       <nav className="desktop-nav" aria-label="Primary">
         {navigation.map(([label, path]) => (
           <NavLink key={path} to={path} end={path === "/"}>
