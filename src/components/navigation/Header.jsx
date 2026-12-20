@@ -112,14 +112,14 @@ export default function Header() {
         ))}
       </nav>
       <div className="rail-actions" ref={profileArea}>
-        <button
+        {location.pathname !== "/Search" && <button
           className="icon-btn search-trigger"
           onClick={() => navigate("/Search")}
           aria-label="Search"
         >
           <Search size={18} />
           <span>Search</span>
-        </button>
+        </button>}
         <button
           ref={profileButton}
           className="profile"
