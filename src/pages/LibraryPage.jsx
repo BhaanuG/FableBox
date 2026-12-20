@@ -1,4 +1,3 @@
-import Search from "lucide-react/icons/search";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Brand from "../components/common/Brand";
@@ -11,13 +10,11 @@ export default function LibraryPage() {
   const navigate = useNavigate();
   const { myList, allTitles, catalogLoading } = useBingeo();
   const [activeType, setActiveType] = useState("All");
-  const [query, setQuery] = useState("");
   const savedIds = useMemo(() => new Set(myList.map(Number)), [myList]);
   const listTitles = useMemo(() => allTitles.filter((item) => savedIds.has(Number(item.id))), [allTitles, savedIds]);
   const displayedTitles = useMemo(() => listTitles.filter((item) =>
-    (activeType === "All" || (activeType === "Series" ? item.type === "Series" : item.type === "Movie")) &&
-    `${item.title} ${item.genre} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())
-  ), [listTitles, activeType, query]);
+    activeType === "All" || (activeType === "Series" ? item.type === "Series" : item.type === "Movie")
+  ), [listTitles, activeType]);
 
   return (
     <div className="library-page my-list-page">
@@ -37,10 +34,6 @@ export default function LibraryPage() {
             </button>
           ))}
         </div>
-        <label className="browse-search my-list-search">
-          <Search size={17} aria-hidden="true" />
-          <input aria-label="Search My List" placeholder="Find a saved title" value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
       </div>
       {catalogLoading ? (
         <div className="my-list-empty"><p>Loading your collection…</p></div>
@@ -49,7 +42,7 @@ export default function LibraryPage() {
           {displayedTitles.map((item) => <SavedTitleCard key={item.id} item={item} />)}
         </div>
       ) : listTitles.length ? (
-        <div className="my-list-empty"><h2>No matches in this filter</h2><p>Try another search or choose a different title type.</p></div>
+        <div className="my-list-empty"><h2>No {activeType.toLowerCase()} saved yet</h2><p>Choose another title type or save something from the catalog.</p></div>
       ) : (
         <div className="empty-state my-list-empty">
           <Brand compact />
