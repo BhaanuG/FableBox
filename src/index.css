@@ -4138,7 +4138,7 @@
 }
 
 /* Sign in */
-.signin-page { background: radial-gradient(circle at 70% 25%, #54211d52, transparent 48%), #141414; }
+.signin-page { flex: 0 0 100vh; flex-basis: 100dvh; min-height: 100vh; min-height: 100dvh; background: radial-gradient(circle at 70% 25%, #54211d52, transparent 48%), #141414; }
 .signin-panel {
   width: min(440px, 100%);
   padding: clamp(24px, 4vw, 40px);
@@ -4149,7 +4149,7 @@
   backdrop-filter: blur(20px);
 }
 .signin-panel > .brand { margin-bottom: 34px; }
-.signin-wordmark { display: block; width: clamp(190px, 32vw, 300px); max-width: 100%; height: auto; margin: 0 0 34px; }
+.signin-wordmark { display: block; width: clamp(130px, 22vw, 190px); max-width: 100%; height: auto; margin: 0 auto 34px; }
 .brand-wordmark { display: block; width: clamp(112px, 10vw, 190px); height: auto; }
 .route-loader .brand-wordmark { width: clamp(190px, 30vw, 300px); }
 .route-loader .signin-wordmark { width: clamp(190px, 30vw, 300px); margin: 0; }
