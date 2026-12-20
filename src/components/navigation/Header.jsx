@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Search from "lucide-react/icons/search";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import Brand from "../common/Brand";
 import { useAuth } from "../../context/AuthContext";
 import { useBingeo } from "../../context/BingeoContext";
 
@@ -103,9 +102,6 @@ export default function Header() {
     <header
       className={`side-rail${isHome ? " home-header" : ""}${isScrolled ? " is-scrolled" : ""}${isHidden ? " is-hidden" : ""}${!isHome || !heroVisible ? " is-solid" : ""}`}
     >
-      <div className="rail-brand">
-        <Brand />
-      </div>
       <nav className="desktop-nav" aria-label="Primary">
         {navigation.map(([label, path]) => (
           <NavLink key={path} to={path} end={path === "/"}>

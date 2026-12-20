@@ -100,18 +100,6 @@
   z-index: 1000;
   inset: 0;
 }
-.route-loader-brand {
-  animation: fable-box-reveal 1.15s var(--ease-cinema) both;
-}
-.route-loader .brand {
-  font-size: clamp(30px, 7vw, 54px);
-  letter-spacing: 0.08em;
-}
-.route-loader .brand-mark { height: 0.9em; gap: 0.08em; }
-.route-loader .brand-mark i { width: 0.18em; }
-.route-loader .brand-mark i:nth-child(1) { height: 0.54em; }
-.route-loader .brand-mark i:nth-child(2) { height: 0.96em; }
-.route-loader .brand-mark i:nth-child(3) { height: 0.75em; }
 .route-loader-line {
   width: clamp(96px, 18vw, 150px);
   height: 2px;
@@ -126,16 +114,11 @@
   background: var(--accent);
   animation: fable-box-light 1.1s ease-in-out infinite;
 }
-@keyframes fable-box-reveal {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 @keyframes fable-box-light {
   from { transform: translateX(-110%); }
   to { transform: translateX(250%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .route-loader-brand,
   .route-loader-line::after { animation: none; }
 }
 
@@ -167,9 +150,6 @@
     transparent 100%
   );
   backdrop-filter: none;
-}
-.rail-brand {
-  flex: 0 0 auto;
 }
 .brand {
   display: flex;
@@ -4123,8 +4103,6 @@
 .signin-panel > .brand { margin-bottom: 34px; }
 .signin-wordmark { display: block; width: clamp(130px, 22vw, 190px); max-width: 100%; height: auto; margin: 0 auto 34px; }
 .brand-wordmark { display: block; width: clamp(112px, 10vw, 190px); height: auto; }
-.route-loader .brand-wordmark { width: clamp(190px, 30vw, 300px); }
-.route-loader .signin-wordmark { width: clamp(190px, 30vw, 300px); margin: 0; }
 .signin-panel > .brand > span:not(.brand-mark) { font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0; }
 .signin-copy h1 { font-size: clamp(32px, 6vw, 40px); font-weight: 700; }
 .signin-form { gap: 18px; }
