@@ -20,7 +20,6 @@ export default function SearchPage() {
     <main className="search-page">
       <div className="search-page-head">
         <h1>Search</h1>
-        <p>Find a movie or series by title, genre, or year.</p>
         <label className="search-field">
           <Search size={22} aria-hidden="true" />
           <input

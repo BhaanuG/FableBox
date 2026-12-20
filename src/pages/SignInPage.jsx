@@ -42,7 +42,6 @@ export default function SignInPage() {
           <img className="signin-wordmark" src="/fable-box-wordmark.svg" alt="Fable Box" />
           <div className="signin-copy">
             <h1>Sign In</h1>
-            <p>Welcome back. Sign in to continue watching.</p>
           </div>
           <form onSubmit={submit} className="signin-form">
             <label>

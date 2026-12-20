@@ -87,7 +87,6 @@ export default function ProfilePage() {
       <header className="profile-head">
         <span>YOUR ACCOUNT</span>
         <h1>Profile</h1>
-        <p>Manage the details connected to your Fable Box profile.</p>
       </header>
 
       <div className="profile-layout">

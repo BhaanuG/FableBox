@@ -53,7 +53,6 @@ export default function HistoryPage() {
         <div>
           <span>YOUR RECENTLY PLAYED TITLES</span>
           <h1>Watch History</h1>
-          <p>Pick up where you left off, or revisit something you finished.</p>
         </div>
         <div className="history-head-count">
           <b>{String(history.length).padStart(2, "0")}</b>

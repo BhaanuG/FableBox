@@ -15,11 +15,6 @@ export default function BrowsePage({ type }) {
       <header className="catalog-intro">
         <div className="browse-head">
           <h1>{type}</h1>
-          <p>
-            {isSeries
-              ? "Find a series to follow, with every show gathered in one place."
-              : "Choose a film for tonight from the collection."}
-          </p>
         </div>
       </header>
 
