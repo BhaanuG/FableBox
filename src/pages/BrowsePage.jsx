@@ -14,6 +14,7 @@ export default function BrowsePage({ type }) {
   const isSeries = type === "Series";
   const titles = isSeries ? seriesTitles : movieTitles;
   const [heroTitle, heroColor] = useFeaturedTitle(titles, session?.id, type.toLowerCase(), catalogLoading);
+  const displayHeroTitle = heroTitle || (!catalogLoading ? titles[0] : null);
   useEffect(() => {
     document.documentElement.style.setProperty("--home-colors", heroColor);
   }, [heroColor]);
@@ -22,7 +23,7 @@ export default function BrowsePage({ type }) {
 
   return (
     <div className={`browse-page catalog-page ${isSeries ? "series-catalog" : "movies-catalog"}`} style={{ "--home-colors": heroColor }}>
-      {heroTitle && <section key={heroTitle.id} className="home-feature" aria-label={`Featured ${type.toLowerCase()}`}><HeroSection item={heroTitle} /></section>}
+      {displayHeroTitle && <section key={displayHeroTitle.id} className="home-feature" aria-label={`Featured ${type.toLowerCase()}`}><HeroSection item={displayHeroTitle} /></section>}
 
       <section className="catalog-results" aria-label={`${type} collection`}>
         {titles.length ? (
