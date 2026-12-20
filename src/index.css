@@ -5437,3 +5437,19 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .search-type-tabs button { min-height: 36px; padding-inline: 11px; font-size: 12px; }
   .search-page-results .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 9px; }
 }
+
+/* Keep each catalog's featured poster in the first viewport and its sampled color through the page. */
+.app:has(.home-page),
+.app:has(.movies-catalog),
+.app:has(.series-catalog) {
+  background: radial-gradient(ellipse 120% 210svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 38%, transparent), transparent 100%), #080a09;
+}
+@media (min-width: 681px) {
+  .catalog-page .home-feature { height: calc(100svh - 78px); height: calc(100dvh - 78px); }
+}
+@media (max-width: 680px) {
+  .catalog-page .home-feature {
+    height: calc(100svh - max(clamp(64px, 8vh, 80px), calc(50svh - 75vw + 19px)));
+    height: calc(100dvh - max(clamp(64px, 8vh, 80px), calc(50svh - 75vw + 19px)));
+  }
+}
