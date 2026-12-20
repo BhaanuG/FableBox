@@ -5449,10 +5449,14 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .home-feature .hero-backdrop:not(.is-ready) { opacity: 0 !important; }
 .home-feature .hero-backdrop.is-ready { opacity: 1 !important; }
 @media (min-width: 1100px) {
-  .poster .rail-track { grid-auto-columns: calc((92vw - 24px) / 5.3); }
   .browse-grid, .series-grid, .my-list-page .saved-grid, .search-page-results .search-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+@media (min-width: 681px) {
+  .content-rail .card-open img { transform: scale(1.12); }
+  .content-rail .content-card:hover .card-open img,
+  .content-rail .content-card:has(:focus-visible) .card-open img { transform: scale(1.16); }
 }
 @media (min-width: 681px) {
   .catalog-page .home-feature + .catalog-results { margin-top: max(120px, calc(100svh - 48vw - 80px)); }
