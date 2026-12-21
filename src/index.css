@@ -5510,7 +5510,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .catalog-page .home-feature + .catalog-results { margin-top: clamp(80px, 12vh, 120px); }
 }
 
-.my-list-tools { justify-content: flex-start; margin-top: 18px; }
+.my-list-tools { justify-content: flex-end; margin-top: 18px; }
 .my-list-tools .library-tabs { width: fit-content; max-width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .my-list-tools .library-tabs button { flex: 0 1 auto; min-height: 38px; gap: 7px; padding: 0 16px; border: 1px solid #ffffff20; border-radius: 999px; background: #1d1d1d; color: #aaa; font-size: 13px; white-space: nowrap; }
 .my-list-tools .library-tabs button:hover { color: #fff; background: #292929; }
@@ -5520,6 +5520,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .my-list-page > .my-list-empty.empty-state { transform: translateY(clamp(0px, 3vh, 32px)); }
 @media (max-width: 680px) {
   .my-list-page > .my-list-empty.empty-state { transform: translateY(clamp(0px, 2vh, 16px)); }
+  .my-list-tools { justify-content: flex-start; }
   .my-list-tools .library-tabs { width: fit-content; justify-content: flex-start; }
   .my-list-tools .library-tabs button { flex: 0 1 auto; padding-inline: clamp(9px, 3vw, 13px); }
 }
