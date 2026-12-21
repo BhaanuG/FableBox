@@ -17,7 +17,7 @@ export default function MobileNav() {
   return (
     <nav className="mobile-nav" aria-label="Primary">
       {links.map(([label, path, Icon]) => (
-        <NavLink key={path} to={path} end={path === "/Home"}>
+        <NavLink key={path} to={path} end>
           <Icon size={18} strokeWidth={1.8} />
           <span>{label}</span>
         </NavLink>

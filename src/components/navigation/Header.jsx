@@ -106,7 +106,7 @@ export default function Header() {
       <img className="brand-wordmark" src="/fable-box-wordmark.svg" alt="Fable Box" />
       <nav className="desktop-nav" aria-label="Primary">
         {navigation.map(([label, path]) => (
-          <NavLink key={path} to={path} end={path === "/"}>
+          <NavLink key={path} to={path} end>
             {label}
           </NavLink>
         ))}
