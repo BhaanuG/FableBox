@@ -1872,6 +1872,7 @@
 .media-episode-row .media-episode { flex: 1; min-width: 0; }
 .media-episode-row:has(.media-episode-download.is-downloading) { flex-wrap: wrap; }
 .media-episode-download { flex: 0 0 auto; max-width: min(38vw, 220px); padding: 8px 12px; white-space: normal; }
+.overview-dialog .media-episode-download > .download-button-label { display: none; }
 .media-episode-download.is-downloading { flex: 1 0 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .media-episode-download .download-button-detail { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; text-align: left; }
 @media (max-width: 680px) {
