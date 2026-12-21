@@ -5516,3 +5516,22 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 @media (max-width: 680px) {
   .catalog-page .home-feature + .catalog-results { margin-top: clamp(80px, 12vh, 120px); }
 }
+
+.my-list-head { justify-content: flex-start; padding-bottom: 18px; }
+.my-list-count { min-width: 0; display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border: 1px solid #ffffff20; border-radius: 999px; background: #ffffff08; }
+.my-list-count b { color: #fff; font-size: 18px; }
+.my-list-count span { color: #c4c4c4; font-size: 12px; white-space: nowrap; }
+.my-list-tools { justify-content: flex-start; margin-top: 18px; }
+.my-list-tools .library-tabs { width: fit-content; max-width: 100%; display: inline-flex; gap: 3px; padding: 4px; border: 1px solid #ffffff19; border-radius: 999px; background: #ffffff08; }
+.my-list-tools .library-tabs button { flex: 0 1 auto; min-height: 38px; gap: 7px; padding: 0 13px; border: 0; border-radius: 999px; color: #c4c4c4; font-size: 12px; white-space: nowrap; }
+.my-list-tools .library-tabs button.active { background: #eee; color: #141414; }
+.my-list-tools .library-tabs b { min-width: 19px; height: 19px; display: inline-grid; place-items: center; border-radius: 50%; background: #ffffff12; color: inherit; font-size: 10px; }
+@media (max-width: 680px) {
+  .my-list-tools .library-tabs { width: fit-content; justify-content: flex-start; }
+  .my-list-tools .library-tabs button { flex: 0 1 auto; padding-inline: clamp(9px, 3vw, 13px); }
+}
+@media (max-width: 360px) {
+  .my-list-page { padding-inline: 14px; }
+  .my-list-tools .library-tabs { gap: 2px; padding: 3px; }
+  .my-list-tools .library-tabs button { min-height: 35px; gap: 5px; padding-inline: 8px; font-size: 11px; }
+}
