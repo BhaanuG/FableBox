@@ -5513,7 +5513,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .catalog-page .home-feature + .catalog-results { margin-top: max(120px, calc(100svh - 48vw - 80px)); }
 }
 @media (max-width: 680px) {
-  .catalog-page .home-feature + .catalog-results { margin-top: clamp(80px, 12vh, 120px); }
+  .catalog-page .home-feature + .catalog-results { margin-top: clamp(260px, 28vh, 320px); }
 }
 
 .my-list-tools { justify-content: flex-end; margin-top: 18px; }
