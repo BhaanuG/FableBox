@@ -23,9 +23,13 @@ export default function LibraryPage() {
       </header>
       <div className="my-list-tools">
         <div className="library-tabs" role="group" aria-label="Filter saved titles">
-          {["All", "Movies", "Series"].map((type) => (
+          {[
+            ["All", listTitles.length],
+            ["Movies", listTitles.filter((item) => item.type === "Movie").length],
+            ["Series", listTitles.filter((item) => item.type === "Series").length],
+          ].map(([type, count]) => (
             <button key={type} className={activeType === type ? "active" : ""} aria-pressed={activeType === type} onClick={() => setActiveType(type)}>
-              {type}
+              {type}<span className="my-list-tab-count"><i aria-hidden="true">|</i>{count}</span>
             </button>
           ))}
         </div>
