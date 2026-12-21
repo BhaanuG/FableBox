@@ -1,9 +1,10 @@
 import Check from "lucide-react/icons/check";
 import Download from "lucide-react/icons/download";
 import Pause from "lucide-react/icons/pause";
+import X from "lucide-react/icons/x";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
-import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
+import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, discardOfflineDownload, discardOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, removeOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
 
 export default function DownloadButton({ item, episode, className = "card-action", label = false, resumeLabel = "Resume", pauseLabel = "Pause", progressDetails = true }) {
   const { showToast } = useBingeo();
@@ -100,6 +101,8 @@ export default function DownloadButton({ item, episode, className = "card-action
 
   const downloaded = record?.status === "ready";
   const isDownloading = busy || Boolean(externalProgress);
+  const hasPartialDownload = !downloaded && Boolean(record?.downloadedBytes);
+  const showDownloadControls = isDownloading || hasPartialDownload;
   const visibleProgress = progress || externalProgress;
   const isFullyDownloadedSeries = item.type === "Series" && !episode && record?.status === "ready";
   const progressItem = item.type === "Series" && !episode && visibleProgress?.count > 1
@@ -107,6 +110,40 @@ export default function DownloadButton({ item, episode, className = "card-action
     : episode ? `S${episode.season} E${episode.number}` : null;
   const progressElapsed = item.type === "Series" && !episode
     ? visibleProgress?.totalElapsedSeconds : visibleProgress?.elapsedSeconds;
+  const pause = () => {
+    if (busy) controller?.abort();
+    else if (episode) cancelOfflineDownload(key);
+    else cancelOfflineDownloadsForTitle(item.id);
+  };
+  const cancel = () => {
+    if (isDownloading) {
+      if (episode || item.type !== "Series") discardOfflineDownload(key);
+      else discardOfflineDownloadsForTitle(item.id);
+      return;
+    }
+    removeOfflineDownload(record).then(() => setRecord(null)).catch(() => showToast("Could not remove this partial download."));
+  };
+  const progressDetailsContent = label && progressDetails && visibleProgress && <span className="download-button-detail">
+    {progressItem && <span className="download-progress-episode">{progressItem}</span>}
+    <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
+    <span className="download-progress-stat"><b>Progress</b><span>{Math.min(100, visibleProgress.percent)}%</span></span>
+    <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)}</span></span>
+    <span className="download-progress-stat"><b>Remaining</b><span>{formatDownloadSize(Math.max(0, visibleProgress.total - visibleProgress.done))}</span></span>
+    <span className="download-progress-stat"><b>Speed</b><span>{formatDownloadSize(visibleProgress.speed)}/s</span></span>
+    <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
+    <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
+  </span>;
+  if (showDownloadControls) return (
+    <div className={`download-progress-control ${className}${isDownloading ? " is-downloading" : " is-paused"}`}>
+      <div className="download-progress-actions">
+        {isDownloading
+          ? <button type="button" className="download-pause-action" onClick={pause} aria-label={`Pause ${episode?.title || item.title} download`}><Pause size={17} fill="currentColor" /> Pause</button>
+          : <button type="button" className="download-pause-action" onClick={start} aria-label={`Resume ${episode?.title || item.title} download`}><Download size={17} /> Resume</button>}
+        <button type="button" className="download-cancel-action" onClick={cancel} aria-label={`Cancel ${episode?.title || item.title} download`}><X size={17} /> Cancel</button>
+      </div>
+      {isDownloading && progressDetailsContent}
+    </div>
+  );
   return (
     <button
       type="button"
@@ -119,16 +156,6 @@ export default function DownloadButton({ item, episode, className = "card-action
     >
       {isDownloading ? <Pause size={16} fill="currentColor" /> : downloaded ? <Check size={16} /> : <Download size={16} />}
       {label && <span className="download-button-label">{isDownloading ? pauseLabel : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
-      {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">
-        {progressItem && <span className="download-progress-episode">{progressItem}</span>}
-        <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
-        <span className="download-progress-stat"><b>Progress</b><span>{Math.min(100, visibleProgress.percent)}%</span></span>
-        <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)}</span></span>
-        <span className="download-progress-stat"><b>Remaining</b><span>{formatDownloadSize(Math.max(0, visibleProgress.total - visibleProgress.done))}</span></span>
-        <span className="download-progress-stat"><b>Speed</b><span>{formatDownloadSize(visibleProgress.speed)}/s</span></span>
-        <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
-        <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
-      </span>}
     </button>
   );
 }

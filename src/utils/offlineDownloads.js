@@ -28,6 +28,10 @@ export function cancelOfflineDownload(key) { activeControllers.get(key)?.abort()
 export function cancelOfflineDownloadsForTitle(id) {
   for (const [key, controller] of activeControllers) if (key.startsWith(`${id}-s`)) controller.abort();
 }
+export function discardOfflineDownload(key) { activeControllers.get(key)?.abort("discard"); }
+export function discardOfflineDownloadsForTitle(id) {
+  for (const [key, controller] of activeControllers) if (key.startsWith(`${id}-s`)) controller.abort("discard");
+}
 export function formatDownloadSize(bytes = 0) {
   if (bytes < 1_000_000) return `${(bytes / 1_000).toFixed(0)} KB`;
   if (bytes < 1_000_000_000) return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 3 : 2)} MB`;
@@ -188,6 +192,10 @@ export async function downloadMedia(item, episode, onProgress, signal) {
     await saveRecord(record);
     return record;
   } catch (error) {
+    if (signal.reason === "discard") {
+      await removeOfflineDownload(record);
+      throw error;
+    }
     record.status = "paused";
     record.updatedAt = Date.now();
     await saveRecord(record);
