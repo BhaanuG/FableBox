@@ -133,6 +133,7 @@ export async function streamDownload(res, upload, start, end, getStorage = stora
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
   });
+  res.on("close", () => { if (!res.writableEnded) object.Body.destroy(); });
   object.Body.on("error", () => res.destroy());
   object.Body.pipe(res);
 }

@@ -5139,36 +5139,35 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 @media (max-width: 680px) {
   .movies-catalog .browse-grid,
   .series-catalog .series-grid,
-  .my-list-page .saved-grid,
-  .downloads-page .downloads-list {
+  .my-list-page .saved-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px 8px;
   }
   .movies-catalog .browse-grid .card-art,
   .series-catalog .series-grid .card-art,
   .my-list-page .saved-grid .card-art { aspect-ratio: 2 / 3; }
-  .downloads-page .downloads-list { margin-top: 16px; }
+  .downloads-page .downloads-list { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
   .downloads-page .download-entry {
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
-    padding: 6px;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
   }
   .downloads-page .download-entry > img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2 / 3;
+    width: 76px;
+    height: 112px;
     object-fit: cover;
   }
-  .downloads-page .download-entry-main { gap: 4px !important; }
+  .downloads-page .download-entry-main { min-width: 0; gap: 6px !important; }
   .downloads-page .download-entry-status,
-  .downloads-page .download-entry-size { font-size: 8px; line-height: 1.2; }
-  .downloads-page .download-entry-main h3 { display: -webkit-box; overflow: hidden; font-size: 10px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .downloads-page .download-entry-main p { display: none; }
-  .downloads-page .download-progress-info { gap: 4px; margin: 2px 0; }
-  .downloads-page .download-progress-stats { display: grid; gap: 2px; font-size: 8px; }
-  .downloads-page .download-entry-actions { display: grid; gap: 4px; padding-top: 2px; }
-  .downloads-page .download-entry-actions > button { width: 100%; min-height: 30px; padding-inline: 4px; gap: 4px; font-size: 9px; }
+  .downloads-page .download-entry-size { font-size: 10px; line-height: 1.3; }
+  .downloads-page .download-entry-main h3 { font-size: 13px; line-height: 1.3; }
+  .downloads-page .download-entry-main p { display: block; font-size: 10px; }
+  .downloads-page .download-progress-info { gap: 5px; margin: 2px 0; }
+  .downloads-page .download-progress-stats { display: flex; gap: 3px 8px; font-size: 9px; }
+  .downloads-page .download-entry-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+  .downloads-page .download-entry-actions > button { width: auto; min-height: 34px; padding-inline: 10px; gap: 5px; font-size: 10px; }
 }
 
 .app:has(.movies-catalog), .app:has(.series-catalog) {

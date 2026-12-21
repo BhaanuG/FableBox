@@ -1,11 +1,11 @@
 import Check from "lucide-react/icons/check";
 import Download from "lucide-react/icons/download";
-import LoaderCircle from "lucide-react/icons/loader-circle";
+import Pause from "lucide-react/icons/pause";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
 import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
 
-export default function DownloadButton({ item, episode, className = "card-action", label = false, resumeLabel = "Resume", progressDetails = true }) {
+export default function DownloadButton({ item, episode, className = "card-action", label = false, resumeLabel = "Resume", pauseLabel = "Pause", progressDetails = true }) {
   const { showToast } = useBingeo();
   const key = offlineKey(item.id, episode);
   const [record, setRecord] = useState(null);
@@ -112,13 +112,13 @@ export default function DownloadButton({ item, episode, className = "card-action
       type="button"
       className={`${className}${isDownloading ? " is-downloading" : ""}`}
       onClick={start}
-      aria-label={isDownloading ? `Cancel download of ${episode?.title || item.title}` : downloaded ? `${episode?.title || item.title} downloaded` : `Download ${episode?.title || item.title}`}
-      title={isDownloading ? "Tap to cancel download" : downloaded ? "Downloaded" : "Download"}
+      aria-label={isDownloading ? `${pauseLabel} ${episode?.title || item.title} download` : downloaded ? `${episode?.title || item.title} downloaded` : `${resumeLabel} ${episode?.title || item.title} download`}
+      title={isDownloading ? pauseLabel : downloaded ? "Downloaded" : resumeLabel}
       aria-pressed={downloaded}
       disabled={!isDownloading && (downloaded || isFullyDownloadedSeries)}
     >
-      {isDownloading ? <LoaderCircle className="download-button-spinner" size={16} /> : downloaded ? <Check size={16} /> : <Download size={16} />}
-      {label && <span className="download-button-label">{isDownloading ? `Downloading (${visibleProgress?.percent ?? 0}%)` : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
+      {isDownloading ? <Pause size={16} fill="currentColor" /> : downloaded ? <Check size={16} /> : <Download size={16} />}
+      {label && <span className="download-button-label">{isDownloading ? pauseLabel : downloaded ? "Downloaded" : record?.downloadedBytes ? resumeLabel : item.type === "Series" && !episode ? "Download Series" : "Download"}</span>}
       {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">
         {progressItem && <span className="download-progress-episode">{progressItem}</span>}
         <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
