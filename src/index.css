@@ -5424,17 +5424,17 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .media-episode-download-indicator i:nth-child(3) { animation-delay: .32s; }
 @keyframes download-dot-pulse { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 .download-progress-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: #000b; }
-.download-progress-popup { position: relative; width: min(440px, 100%); max-height: min(90dvh, 620px); overflow: auto; display: grid; gap: 12px; padding: 54px 16px 16px; border: 1px solid #ffffff24; border-radius: 18px; background: #191919; box-shadow: 0 24px 80px #0009; }
+.download-progress-popup { position: relative; width: min(440px, 100%); max-height: min(90dvh, 620px); overflow: auto; display: grid; gap: 12px; padding: 16px; border: 1px solid #ffffff24; border-radius: 18px; background: #191919; box-shadow: 0 24px 80px #0009; }
 .download-progress-popup .download-progress-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .download-progress-popup .download-button-detail { display: grid; }
-.download-progress-close { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 1px solid #ffffff30; border-radius: 50%; color: white; background: #ffffff12; font-size: 24px; line-height: 1; cursor: pointer; }
+.download-progress-close { width: 100%; min-height: 48px; border: 1px solid #ffffff30; border-radius: 12px; color: white; background: #ffffff12; font-size: 15px; font-weight: 700; cursor: pointer; }
 @media (max-width: 680px) {
   .media-episode-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
   .media-episode-row:has(.media-episode-download-indicator) { grid-template-columns: minmax(0, 1fr) 52px; }
   .media-episode-row > .media-episode-download:not(.download-progress-control) { width: 48px; min-width: 48px; height: 48px; min-height: 48px; }
   .media-episode-row > .media-episode-download-indicator { width: 48px; height: 48px; }
   .media-episode-download-indicator::before { width: 40px; height: 40px; }
-  .download-progress-popup { padding: 52px 14px 14px; }
+  .download-progress-popup { padding: 14px; }
 }
 
 /* Responsive account profile */
