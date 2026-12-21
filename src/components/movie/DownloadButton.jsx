@@ -13,6 +13,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const [progress, setProgress] = useState(null);
   const [externalProgress, setExternalProgress] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [controller, setController] = useState(null);
   const startedAt = useRef(0);
   const seriesStartedAt = useRef(0);
@@ -133,6 +134,19 @@ export default function DownloadButton({ item, episode, className = "card-action
     <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
     <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
   </span>;
+  if (episode && className.includes("media-episode-download") && isDownloading) return <>
+    <button type="button" className="media-episode-download-indicator" onClick={() => setProgressOpen(true)} style={{ "--download-progress": `${Math.min(100, visibleProgress?.percent || 0)}%` }} aria-label={`Show ${episode.title} download progress`} title="Download progress"><span><i>•</i><i>•</i><i>•</i></span></button>
+    {progressOpen && <div className="download-progress-backdrop" onClick={() => setProgressOpen(false)}>
+      <section className="download-progress-popup" role="dialog" aria-modal="true" aria-label={`${episode.title} download progress`} onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="download-progress-close" onClick={() => setProgressOpen(false)} aria-label="Close download progress">×</button>
+        <div className="download-progress-actions">
+          <button type="button" className="download-pause-action" onClick={pause} aria-label={`Pause ${episode.title} download`}><Pause size={18} fill="currentColor" /> Pause</button>
+          <button type="button" className="download-cancel-action" onClick={cancel} aria-label={`Cancel ${episode.title} download`}><X size={18} /> Cancel</button>
+        </div>
+        {progressDetailsContent}
+      </section>
+    </div>}
+  </>;
   if (showDownloadControls) return (
     <div className={`download-progress-control ${className}${isDownloading ? " is-downloading" : " is-paused"}`}>
       <div className="download-progress-actions">
