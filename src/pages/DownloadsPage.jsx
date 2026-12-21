@@ -61,8 +61,12 @@ export default function DownloadsPage() {
                     {!isReady && <div className="download-progress-info">
                       <div className="download-progress-track" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, percent)}><span style={{ width: `${Math.min(100, percent)}%` }} /></div>
                       <div className="download-progress-stats">
-                        <span>{formatDownloadSize(progress?.done ?? item.downloadedBytes)} / {formatDownloadSize(progress?.total ?? item.totalBytes)} · {formatDownloadSize(Math.max(0, (progress?.total ?? item.totalBytes) - (progress?.done ?? item.downloadedBytes)))} left</span>
-                        <span>{progress ? `${formatDownloadSize(progress.speed)}/s · ${formatRemainingTime(progress.remainingSeconds)} · ${formatElapsedTime(progress.elapsedSeconds)}` : `${percent}% · Paused`}</span>
+                        <span className="download-progress-stat"><b>Progress</b><span>{Math.min(100, percent)}%</span></span>
+                        <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(progress?.done ?? item.downloadedBytes)} / {formatDownloadSize(progress?.total ?? item.totalBytes)}</span></span>
+                        <span className="download-progress-stat"><b>Remaining</b><span>{formatDownloadSize(Math.max(0, (progress?.total ?? item.totalBytes) - (progress?.done ?? item.downloadedBytes)))}</span></span>
+                        <span className="download-progress-stat"><b>Speed</b><span>{progress ? `${formatDownloadSize(progress.speed)}/s` : "Paused"}</span></span>
+                        <span className="download-progress-stat"><b>Time left</b><span>{progress ? formatRemainingTime(progress.remainingSeconds) : "Paused"}</span></span>
+                        <span className="download-progress-stat"><b>Elapsed</b><span>{progress ? formatElapsedTime(progress.elapsedSeconds) : "N/A"}</span></span>
                       </div>
                     </div>}
                     {isReady && <span className="download-entry-size">{formatDownloadSize(item.totalBytes)} · On this device</span>}

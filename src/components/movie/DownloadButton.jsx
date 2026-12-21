@@ -122,6 +122,7 @@ export default function DownloadButton({ item, episode, className = "card-action
       {label && progressDetails && isDownloading && visibleProgress && <span className="download-button-detail">
         {progressItem && <span className="download-progress-episode">{progressItem}</span>}
         <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
+        <span className="download-progress-stat"><b>Progress</b><span>{Math.min(100, visibleProgress.percent)}%</span></span>
         <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)}</span></span>
         <span className="download-progress-stat"><b>Remaining</b><span>{formatDownloadSize(Math.max(0, visibleProgress.total - visibleProgress.done))}</span></span>
         <span className="download-progress-stat"><b>Speed</b><span>{formatDownloadSize(visibleProgress.speed)}/s</span></span>
