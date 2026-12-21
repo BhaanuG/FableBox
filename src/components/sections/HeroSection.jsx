@@ -8,6 +8,7 @@ import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
 export default function HeroSection({ item: heroTitle }) {
   const [imageReady, setImageReady] = useState(false);
+  const [portraitFailed, setPortraitFailed] = useState(false);
   const { showToast } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -18,7 +19,7 @@ export default function HeroSection({ item: heroTitle }) {
   const episodeCount = heroTitle.episodeCount ?? heroTitle.episodes?.length ?? episodes.length;
   const seasons = new Set(episodes.map((episode) => episode.season)).size;
   const landscapePoster = heroTitle.image || heroTitle.posterRef;
-  const portraitPoster = heroTitle.portraitImage || heroTitle.portraitPosterRef;
+  const portraitPoster = portraitFailed ? "" : heroTitle.portraitImage || heroTitle.portraitPosterRef;
 
   return (
     <section className="hero" aria-label={`Featured title: ${heroTitle.title}`}>
@@ -33,6 +34,10 @@ export default function HeroSection({ item: heroTitle }) {
           onLoad={(event) => {
             const image = event.currentTarget;
             image.decode().catch(() => {}).finally(() => setImageReady(true));
+          }}
+          onError={() => {
+            if (portraitPoster) setPortraitFailed(true);
+            else setImageReady(true);
           }}
         />
       </picture>
