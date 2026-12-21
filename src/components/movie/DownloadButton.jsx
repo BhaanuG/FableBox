@@ -1,6 +1,7 @@
 import Check from "lucide-react/icons/check";
 import Download from "lucide-react/icons/download";
 import Pause from "lucide-react/icons/pause";
+import Play from "lucide-react/icons/play";
 import X from "lucide-react/icons/x";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
@@ -104,7 +105,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const isDownloading = busy || Boolean(externalProgress);
   const hasPartialDownload = !downloaded && Boolean(record?.downloadedBytes);
   const showDownloadControls = isDownloading || hasPartialDownload;
-  const visibleProgress = progress || externalProgress;
+  const visibleProgress = progress || externalProgress || (hasPartialDownload ? { done: record.downloadedBytes, total: record.totalBytes, percent: record.totalBytes ? Math.floor(record.downloadedBytes / record.totalBytes * 100) : 0, speed: 0, remainingSeconds: null, elapsedSeconds: 0 } : null);
   const isFullyDownloadedSeries = item.type === "Series" && !episode && record?.status === "ready";
   const progressItem = item.type === "Series" && !episode && visibleProgress?.count > 1
     ? `Episode ${visibleProgress.index} of ${visibleProgress.count}`
@@ -134,12 +135,14 @@ export default function DownloadButton({ item, episode, className = "card-action
     <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
     <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
   </span>;
-  if (episode && className.includes("media-episode-download") && isDownloading) return <>
-    <button type="button" className="media-episode-download-indicator" onClick={() => setProgressOpen(true)} style={{ "--download-progress": `${Math.min(100, visibleProgress?.percent || 0)}%` }} aria-label={`Show ${episode.title} download progress`} title="Download progress"><span><i>•</i><i>•</i><i>•</i></span></button>
+  if (episode && className.includes("media-episode-download") && showDownloadControls) return <>
+    <button type="button" className={`media-episode-download-indicator${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} style={{ "--download-progress": `${Math.min(100, visibleProgress?.percent || 0)}%` }} aria-label={`Show ${episode.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}><span><i>•</i><i>•</i><i>•</i></span></button>
     {progressOpen && <div className="download-progress-backdrop" onClick={() => setProgressOpen(false)}>
       <section className="download-progress-popup" role="dialog" aria-modal="true" aria-label={`${episode.title} download progress`} onClick={(event) => event.stopPropagation()}>
         <div className="download-progress-actions">
-          <button type="button" className="download-pause-action" onClick={pause} aria-label={`Pause ${episode.title} download`}><Pause size={18} fill="currentColor" /> Pause</button>
+          {isDownloading
+            ? <button type="button" className="download-pause-action" onClick={pause} aria-label={`Pause ${episode.title} download`}><Pause size={18} fill="currentColor" /> Pause</button>
+            : <button type="button" className="download-pause-action" onClick={start} aria-label={`Resume ${episode.title} download`}><Play size={18} fill="currentColor" /> Resume</button>}
           <button type="button" className="download-cancel-action" onClick={cancel} aria-label={`Cancel ${episode.title} download`}><X size={18} /> Cancel</button>
         </div>
         {progressDetailsContent}
@@ -155,7 +158,7 @@ export default function DownloadButton({ item, episode, className = "card-action
           : <button type="button" className="download-pause-action" onClick={start} aria-label={`Resume ${episode?.title || item.title} download`}><Download size={17} /> Resume</button>}
         <button type="button" className="download-cancel-action" onClick={cancel} aria-label={`Cancel ${episode?.title || item.title} download`}><X size={17} /> Cancel</button>
       </div>
-      {isDownloading && progressDetailsContent}
+        {progressDetailsContent}
     </div>
   );
   return (
