@@ -134,7 +134,7 @@ export default function MediaRoutePage() {
             startWatch({ ...item, episode }, navigate, location.pathname, showToast);
           }}>
             <span className="media-episode-thumbnail"><img src={episode.image || item.image} alt="" loading="lazy" /><span className="media-episode-play"><Play size={19} fill="currentColor" aria-hidden="true" /></span></span>
-            <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b></span>
+            <span className="media-episode-copy"><small>Episode {episode.number}</small><b>{episode.title}</b></span>
           </button><DownloadButton item={item} episode={episode} className="media-detail-save media-episode-download" label /></div>)}
         </section>}
 
