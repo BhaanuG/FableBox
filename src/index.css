@@ -3662,9 +3662,6 @@
 }
 
 /* My List and offline library */
-.my-list-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
-.my-list-count { min-width: 145px; display: grid; gap: 5px; padding-left: 20px; border-left: 1px solid var(--line); color: var(--muted); font-size: 11px; }
-.my-list-count b { color: var(--text); font-size: 30px; line-height: 1; }
 .my-list-tools { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 22px 0 26px; }
 .my-list-tools .library-tabs { gap: 22px; }
 .my-list-search { width: min(340px, 100%); }
@@ -3701,12 +3698,7 @@
 .download-progress-stat > span { color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .downloads-list { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) {
-  .my-list-head { align-items: flex-start; }
-  .my-list-count { min-width: 92px; padding-left: 12px; }
-  .my-list-count b { font-size: 25px; }
   .my-list-tools { align-items: stretch; flex-direction: column; gap: 12px; }
-  .my-list-tools .library-tabs { width: 100%; justify-content: space-between; gap: 6px; }
-  .my-list-tools .library-tabs button { flex: 1; justify-content: center; gap: 5px; }
   .my-list-search { width: 100%; }
   .downloads-list { gap: 12px; margin-top: 16px; }
   .downloads-list .download-entry { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 12px; }
@@ -5518,14 +5510,10 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .catalog-page .home-feature + .catalog-results { margin-top: clamp(80px, 12vh, 120px); }
 }
 
-.my-list-head { justify-content: flex-start; padding-bottom: 18px; }
-.my-list-count { min-width: 0; display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border: 1px solid #ffffff20; border-radius: 999px; background: #ffffff08; }
-.my-list-count b { color: #fff; font-size: 18px; }
-.my-list-count span { color: #c4c4c4; font-size: 12px; white-space: nowrap; }
 .my-list-tools { justify-content: flex-start; margin-top: 18px; }
-.my-list-tools .library-tabs { width: fit-content; max-width: 100%; display: inline-flex; gap: 3px; padding: 4px; border: 1px solid #ffffff19; border-radius: 999px; background: #ffffff08; }
-.my-list-tools .library-tabs button { flex: 0 1 auto; min-height: 38px; gap: 7px; padding: 0 13px; border: 0; border-radius: 999px; color: #c4c4c4; font-size: 12px; white-space: nowrap; }
-.my-list-tools .library-tabs button.active { background: #eee; color: #141414; }
+.my-list-tools .library-tabs { width: fit-content; max-width: 100%; display: flex; gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.my-list-tools .library-tabs button { flex: 0 1 auto; min-height: 40px; gap: 7px; padding: 0 15px; border: 1px solid #ffffff20; border-radius: 999px; background: #1d1d1d; color: #c4c4c4; font-size: 12px; white-space: nowrap; }
+.my-list-tools .library-tabs button.active { border-color: #eee; background: #eee; color: #141414; }
 .my-list-tab-count { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
 .my-list-tab-count i { color: currentColor; font-style: normal; opacity: .48; }
 @media (max-width: 680px) {
@@ -5534,6 +5522,6 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 }
 @media (max-width: 360px) {
   .my-list-page { padding-inline: 14px; }
-  .my-list-tools .library-tabs { gap: 2px; padding: 3px; }
+  .my-list-tools .library-tabs { gap: 7px; padding: 0; }
   .my-list-tools .library-tabs button { min-height: 35px; gap: 5px; padding-inline: 8px; font-size: 11px; }
 }

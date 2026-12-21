@@ -18,9 +18,6 @@ export default function LibraryPage() {
 
   return (
     <div className="library-page my-list-page">
-      <header className="my-list-head">
-        <div className="my-list-count"><b>{String(listTitles.length).padStart(2, "0")}</b><span>Saved titles</span></div>
-      </header>
       <div className="my-list-tools">
         <div className="library-tabs" role="group" aria-label="Filter saved titles">
           {[
