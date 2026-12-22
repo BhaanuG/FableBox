@@ -177,10 +177,11 @@ export default function OverviewModal() {
             {chosenEpisode && <p className="overview-start-choice" aria-live="polite">Play Now starts with Season {chosenEpisode.season}, Episode {chosenEpisode.number}: {chosenEpisode.title}</p>}
             {visibleEpisodes.map((episode) => {
               const key = `${episode.season}:${episode.number}`;
-              return <div className="media-episode-row" key={key}>
+              return <div className="media-episode-row overview-episode-row" key={key}>
                 <button type="button" className="media-episode" aria-pressed={chosenEpisode === episode} onClick={() => setSelectedEpisodeKey(key)}>
-                  <span className="media-episode-thumbnail"><img src={episode.image || overviewItem.image} alt="" loading="lazy" /><span className="media-episode-play"><Play size={19} fill="currentColor" aria-hidden="true" /></span></span>
+                  <img src={episode.image || overviewItem.image} alt="" loading="lazy" />
                   <span className="media-episode-copy"><small>Episode {episode.number}</small><b>{episode.title}</b></span>
+                  <Play size={20} aria-hidden="true" />
                 </button>
                 <DownloadButton item={overviewItem} episode={episode} className="media-detail-save media-episode-download" label />
               </div>;
