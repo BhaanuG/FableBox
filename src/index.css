@@ -2776,27 +2776,20 @@
 }
 .player-next-episode {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  flex: 0 1 320px;
-  min-width: 0;
-  gap: 12px;
-  padding: 12px 18px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  padding: 0;
   border: 1px solid #ffffff38 !important;
-  border-radius: 999px;
+  border-radius: 50%;
   background: #101010a8 !important;
   color: #fff !important;
-  text-align: left;
 }
 .player-next-episode > svg { flex: 0 0 auto; }
-.player-next-episode > span { display: grid; flex: 1; min-width: 0; gap: 4px; overflow: hidden; }
-.player-next-episode small { color: #ffffffa8; font-size: 9px; }
-.player-next-episode strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 680px) {
-  .player-next-episode { flex-basis: 210px; gap: 8px; padding: 9px 12px; }
-  .player-next-episode > span { gap: 2px; }
-  .player-next-episode small { font-size: 8px; }
-  .player-next-episode strong { font-size: 11px; }
+  .player-next-episode { width: 42px; height: 42px; flex-basis: 42px; }
 }
 .player-back {
   width: 42px;

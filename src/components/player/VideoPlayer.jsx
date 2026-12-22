@@ -322,9 +322,8 @@ export default function VideoPlayer() {
           <h1 id="player-dialog-title">{playing.title}</h1>
           <p>{playing.episode ? `Season ${playing.episode.season} · Episode ${playing.episode.number} · ${playing.episode.title}` : meta}</p>
         </div>
-        {nextEpisode && <button type="button" className="player-next-episode" onClick={playNextEpisode}>
+        {nextEpisode && <button type="button" className="player-next-episode" onClick={playNextEpisode} aria-label={`Play next episode: ${nextEpisode.title}`} title="Next episode">
           <SkipForward size={18} />
-          <span><strong>Next episode</strong></span>
         </button>}
       </header>
 
