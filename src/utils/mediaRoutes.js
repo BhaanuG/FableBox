@@ -1,3 +1,5 @@
+import { getOfflineDownload, offlineKey, openOfflineMedia } from "./offlineDownloads";
+
 export function titleToSlug(title) {
   return title
     .trim()
@@ -41,9 +43,19 @@ export function continueWatchingTitles(titles, progress) {
 
 export async function startWatch(item, navigate, from, showToast) {
   if (item.localPlaybackSource) {
-    navigate(mediaWatchPath(item, "offline"), { state: { from } });
+    navigate(mediaWatchPath(item, "offline"), { state: { from, offline: item } });
     return;
   }
+  const episode = item.episode || (item.type === "Series" ? item.episodes?.[0] : null);
+  try {
+    const saved = await getOfflineDownload(offlineKey(item.id, episode));
+    if (saved?.status === "ready") {
+      const localPlaybackSource = await openOfflineMedia(saved);
+      const offlineItem = { ...item, episode, localPlaybackSource };
+      navigate(mediaWatchPath(offlineItem, "offline"), { state: { from, offline: { ...saved, ...offlineItem } } });
+      return;
+    }
+  } catch { /* Fall through to online playback if the device copy is unavailable. */ }
   try {
     const response = await fetch('/api/watch-tickets', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

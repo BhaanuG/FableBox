@@ -166,7 +166,7 @@ export default function VideoPlayer() {
     const nextSource = playing?.localPlaybackSource || playing?.playbackSource || "";
     setSource(nextSource);
     setSourceLoading(false);
-    setBuffering(Boolean(nextSource));
+    setBuffering(Boolean(nextSource && !playing?.localPlaybackSource));
   }, [playing?.localPlaybackSource, playing?.playbackSource]);
 
   const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
@@ -264,11 +264,11 @@ export default function VideoPlayer() {
           preload="auto"
           playsInline
           poster={playing.episode?.image || playing.image}
-          onLoadStart={() => setBuffering(true)}
+          onLoadStart={() => setBuffering(!playing.localPlaybackSource)}
           onCanPlay={() => setBuffering(false)}
           onPlay={() => { setIsPlaying(true); setBuffering(false); revealControls(); }}
           onPlaying={() => setBuffering(false)}
-          onWaiting={() => setBuffering(true)}
+          onWaiting={() => { if (!playing.localPlaybackSource) setBuffering(true); }}
           onPause={() => { setIsPlaying(false); setBuffering(false); setControlsVisible(true); }}
           onProgress={(event) => {
             const video = event.currentTarget;

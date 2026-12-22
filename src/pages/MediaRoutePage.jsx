@@ -164,9 +164,17 @@ export function WatchRoutePage() {
   const redeemed = useRef(null);
   const [error, setError] = useState("");
   const preload = location.state?.playback;
+  const offlinePlayback = location.state?.offline;
   useDocumentTitle("Watching | Fable Box");
   useEffect(() => {
-    if (code === "offline" || catalogLoading || redeemed.current === code) return;
+    if (code === "offline") {
+      if (offlinePlayback?.localPlaybackSource && redeemed.current !== offlinePlayback.localPlaybackSource) {
+        redeemed.current = offlinePlayback.localPlaybackSource;
+        playTitle(offlinePlayback);
+      }
+      return;
+    }
+    if (catalogLoading || redeemed.current === code) return;
     redeemed.current = code;
     setPlaying(null);
     if (preload?.code === code && preload.videoSrc) {
@@ -183,6 +191,6 @@ export function WatchRoutePage() {
         playTitle({ ...item, episode: data.episode, playbackSource: data.videoSrc });
       })
       .catch((cause) => setError(cause.message));
-  }, [code, preload, catalogLoading, allTitles, playTitle, setPlaying]);
+  }, [code, preload, offlinePlayback, catalogLoading, allTitles, playTitle, setPlaying]);
   return error ? <main className="media-detail-page"><div className="media-detail-shell"><h1>Playback unavailable</h1><p>{error}</p><a href="/Home">Back to Home</a></div></main> : null;
 }
