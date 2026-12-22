@@ -1225,7 +1225,9 @@
   flex: 0 0 auto;
   display: flex;
   gap: 5px;
+  justify-content: center;
 }
+.card-preview .card-actions, .compact-card-actions { width: 100%; justify-content: center; }
 .card-action {
   width: 32px;
   height: 32px;
