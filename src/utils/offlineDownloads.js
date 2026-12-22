@@ -111,6 +111,7 @@ export async function downloadMedia(item, episode, onProgress, signal) {
   let record = {
     ...(previous?.sourceRef === sourceRef ? previous : {}),
     key, fileName, id: item.id, title: item.title, type: item.type, meta: item.meta,
+    seriesDownload: Boolean(item.seriesDownload),
     image: item.image, portraitImage: item.portraitImage || "", mime: previous?.mime || "video/mp4",
     sourceRef, episode: episode ? { season: episode.season, number: episode.number, title: episode.title } : null,
     status: "downloading", downloadedBytes: storedFile.size, totalBytes: previous?.totalBytes || 0,

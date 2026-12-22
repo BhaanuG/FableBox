@@ -26,7 +26,8 @@ export default function DownloadButton({ item, episode, className = "card-action
         if (item.type === "Series" && !episode) {
           const episodes = (item.episodes || []).filter((entry) => Number.isSafeInteger(entry.season) && Number.isSafeInteger(entry.number));
           const records = await Promise.all(episodes.map((entry) => getOfflineDownload(offlineKey(item.id, entry))));
-          setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial", downloadedBytes: records.reduce((sum, entry) => sum + (entry?.downloadedBytes || 0), 0), totalBytes: records.reduce((sum, entry) => sum + (entry?.totalBytes || 0), 0) });
+          const seriesRecords = records.filter((entry) => entry?.seriesDownload);
+          setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial", downloadedBytes: seriesRecords.reduce((sum, entry) => sum + (entry.downloadedBytes || 0), 0), totalBytes: seriesRecords.reduce((sum, entry) => sum + (entry.totalBytes || 0), 0) });
         } else setRecord(await getOfflineDownload(key));
       } catch { setRecord(null); }
     };
@@ -37,7 +38,7 @@ export default function DownloadButton({ item, episode, className = "card-action
 
   useEffect(() => {
     const onProgress = (event) => {
-      const matches = event.detail.key === key || (item.type === "Series" && !episode && event.detail.key.startsWith(`${item.id}-s`));
+      const matches = event.detail.key === key || (item.type === "Series" && !episode && event.detail.seriesDownload);
       if (matches) setExternalProgress(event.detail.active ? event.detail : null);
     };
     window.addEventListener("istrem:download-progress", onProgress);
@@ -73,7 +74,7 @@ export default function DownloadButton({ item, episode, className = "card-action
         const startingBytes = savedRecord?.downloadedBytes || 0;
         startedAt.current = performance.now();
         lastProgressAt.current = 0;
-        await downloadMedia(current ? { ...item, videoSrc: "" } : item, current, (done, total) => {
+        await downloadMedia(current ? { ...item, videoSrc: "", seriesDownload: item.type === "Series" && !episode } : item, current, (done, total) => {
           const now = performance.now();
           if (now - lastProgressAt.current < 400 && done < total) return;
           lastProgressAt.current = now;
@@ -84,7 +85,7 @@ export default function DownloadButton({ item, episode, className = "card-action
             elapsedSeconds: elapsed, totalElapsedSeconds: (now - seriesStartedAt.current) / 1000,
             index: index + 1, count: episodes.length, percent: Math.floor(done / total * 100) };
           setProgress(currentProgress);
-          window.dispatchEvent(new CustomEvent("istrem:download-progress", { detail: { ...currentProgress, active: true } }));
+          window.dispatchEvent(new CustomEvent("istrem:download-progress", { detail: { ...currentProgress, seriesDownload: item.type === "Series" && !episode, active: true } }));
         }, abort.signal);
       }
       showToast(`Downloaded ${episode?.title || item.title}.`);
@@ -92,7 +93,7 @@ export default function DownloadButton({ item, episode, className = "card-action
       if (error.name !== "AbortError") showToast(error.message || "Download failed. Try again.");
     } finally {
       episodes.forEach((current) => window.dispatchEvent(new CustomEvent("istrem:download-progress", {
-        detail: { key: offlineKey(item.id, current), active: false },
+        detail: { key: offlineKey(item.id, current), seriesDownload: item.type === "Series" && !episode, active: false },
       })));
       episodes.forEach((current) => unregisterOfflineDownload(offlineKey(item.id, current), abort));
       setBusy(false);
