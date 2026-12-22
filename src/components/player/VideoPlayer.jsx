@@ -250,11 +250,7 @@ export default function VideoPlayer() {
       tabIndex={-1}
       onPointerMove={() => { keyboardFocus.current = false; revealControls(); }}
       onFocusCapture={revealControls}
-      onClick={(event) => {
-        if (event.target.closest(".player-controls, .player-top")) {
-          revealControls();
-          return;
-        }
+      onClick={() => {
         window.clearTimeout(controlsTimer.current);
         setControlsVisible(false);
       }}
@@ -273,10 +269,10 @@ export default function VideoPlayer() {
           poster={playing.episode?.image || playing.image}
           onLoadStart={() => setBuffering(!playing.localPlaybackSource)}
           onCanPlay={() => setBuffering(false)}
-          onPlay={() => { setIsPlaying(true); setBuffering(false); revealControls(); }}
+          onPlay={() => { setIsPlaying(true); setBuffering(false); if (controlsVisible) revealControls(); }}
           onPlaying={() => setBuffering(false)}
           onWaiting={() => { if (!playing.localPlaybackSource) setBuffering(true); }}
-          onPause={() => { setIsPlaying(false); setBuffering(false); setControlsVisible(true); }}
+          onPause={() => { setIsPlaying(false); setBuffering(false); }}
           onProgress={(event) => {
             const video = event.currentTarget;
             const ranges = video.buffered;
