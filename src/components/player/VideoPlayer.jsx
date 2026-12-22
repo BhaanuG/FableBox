@@ -324,7 +324,7 @@ export default function VideoPlayer() {
         </div>
         {nextEpisode && <button type="button" className="player-next-episode" onClick={playNextEpisode}>
           <SkipForward size={18} />
-          <span><small>Next episode</small><strong>{nextEpisode.title}</strong></span>
+          <span><strong>Next episode</strong></span>
         </button>}
       </header>
 
