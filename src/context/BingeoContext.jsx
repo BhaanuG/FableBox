@@ -15,6 +15,7 @@ export function BingeoProvider({ children }) {
   const saveChain = useRef(Promise.resolve());
   const saveTimer = useRef(null);
   const pendingActivity = useRef(null);
+  const offlineSourceRevoke = useRef(null);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState(null);
   const [catalog, setCatalog] = useState({ titles: [], loading: true, error: "" });
@@ -191,7 +192,16 @@ export function BingeoProvider({ children }) {
 
   useEffect(() => {
     const source = playing?.localPlaybackSource;
-    return () => { if (source) URL.revokeObjectURL(source); };
+    if (offlineSourceRevoke.current?.source === source) {
+      window.clearTimeout(offlineSourceRevoke.current.timer);
+      offlineSourceRevoke.current = null;
+    }
+    return () => {
+      if (source) {
+        const timer = window.setTimeout(() => URL.revokeObjectURL(source), 0);
+        offlineSourceRevoke.current = { source, timer };
+      }
+    };
   }, [playing?.localPlaybackSource]);
 
   const removeFromHistory = (id) => {
