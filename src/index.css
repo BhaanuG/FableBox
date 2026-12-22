@@ -5424,17 +5424,21 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .download-progress-popup .download-progress-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .download-progress-popup .download-button-detail { min-height: 0; overflow: auto; align-content: start; display: grid; overscroll-behavior: contain; }
 .download-progress-close { width: 100%; min-height: 48px; border: 1px solid #ffffff30; border-radius: 12px; color: white; background: #ffffff12; font-size: 15px; font-weight: 700; cursor: pointer; }
-.media-download-progress-pill { width: auto !important; min-width: 96px; height: 44px !important; min-height: 44px !important; flex: 0 0 auto !important; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 18px !important; border-radius: 999px !important; color: #fff; background: #292929 !important; }
+.media-download-progress-pill { width: 36px !important; min-width: 36px; height: 36px !important; min-height: 36px !important; flex: 0 0 36px !important; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; border-radius: 50% !important; color: #fff; background: #292929 !important; }
 .media-download-progress-pill.is-paused { background: #202020 !important; }
-.media-download-progress-pill > span { display: flex; gap: 2px; font-size: 21px; line-height: 1; }
+.media-download-progress-pill > span { display: flex; gap: 1px; font-size: 16px; line-height: 1; }
 .media-download-progress-pill i { font-style: normal; animation: download-dot-pulse 1s infinite ease-in-out; }
+.media-download-progress-pill i:nth-child(n+4) { display: none; }
 .media-download-progress-pill i:nth-child(2) { animation-delay: .12s; }
 .media-download-progress-pill i:nth-child(3) { animation-delay: .24s; }
 .media-download-progress-pill i:nth-child(4) { animation-delay: .36s; }
 .media-download-progress-pill i:nth-child(5) { animation-delay: .48s; }
+.overview-download.media-download-progress-pill { width: 54px !important; min-width: 54px; height: 54px !important; min-height: 54px !important; flex-basis: 54px !important; }
 @media (max-width: 680px) {
+  .overview-download.media-download-progress-pill.is-whole-series { width: 84px !important; min-width: 84px; height: 42px !important; min-height: 42px !important; flex-basis: 84px !important; padding-inline: 10px !important; border-radius: 999px !important; }
+  .overview-download.media-download-progress-pill.is-whole-series > span { gap: 2px; font-size: 21px; }
+  .overview-download.media-download-progress-pill.is-whole-series i:nth-child(n+4) { display: inline; }
   .media-episode-row:has(.media-download-progress-pill) { grid-template-columns: minmax(0, 1fr) auto; }
-  .media-episode-row > .media-episode-download.media-download-progress-pill { width: 84px !important; min-width: 84px; height: 42px !important; min-height: 42px !important; padding-inline: 10px !important; }
 }
 @media (max-width: 680px) {
   .media-episode-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; }

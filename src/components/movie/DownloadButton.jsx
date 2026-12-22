@@ -151,7 +151,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   </span>;
   const useCompactProgressPopup = className.includes("media-episode-download") && episode || className.includes("overview-download") && item.type === "Series" && !episode;
   if (useCompactProgressPopup && showDownloadControls) return <>
-    <button type="button" className={`${className} media-download-progress-pill${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} aria-label={`Show ${episode?.title || item.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}><span aria-hidden="true"><i>•</i><i>•</i><i>•</i><i>•</i><i>•</i></span></button>
+    <button type="button" className={`${className} media-download-progress-pill${item.type === "Series" && !episode ? " is-whole-series" : ""}${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} aria-label={`Show ${episode?.title || item.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}><span aria-hidden="true"><i>•</i><i>•</i><i>•</i><i>•</i><i>•</i></span></button>
     {progressOpen && <div className="download-progress-backdrop" onClick={() => setProgressOpen(false)}>
       <section className="download-progress-popup" role="dialog" aria-modal="true" aria-label={`${episode?.title || item.title} download progress`} onClick={(event) => event.stopPropagation()}>
         <div className="download-progress-actions">
