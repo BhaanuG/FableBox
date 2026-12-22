@@ -5415,7 +5415,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .media-episode-row .download-progress-control.is-paused { flex: 1 0 100%; width: 100%; max-width: none; }
 .download-progress-control.card-action { flex: 0 0 auto; width: auto !important; height: auto !important; min-height: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
 .download-progress-control.card-action .download-progress-actions { display: flex; gap: 8px; }
-.download-progress-control.card-action .download-progress-actions > button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 0; }
+.download-progress-control.card-action .download-progress-actions > button { width: 44px; height: 44px; min-height: 44px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; line-height: 0; }
 .download-progress-control.media-episode-download { display: grid !important; grid-template-columns: minmax(0, 1fr); flex: 1 0 100%; width: 100%; max-width: none; gap: 12px; padding: 12px !important; }
 .download-progress-control.media-episode-download .download-progress-actions { display: flex; justify-content: flex-end; gap: 12px; }
 .download-progress-control.media-episode-download .download-progress-actions > button { flex: 0 0 48px; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; font-size: 0; }
