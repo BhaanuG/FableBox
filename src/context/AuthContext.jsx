@@ -49,6 +49,21 @@ export function AuthProvider({ children }) {
     };
   }, [session?.id, session?.offline]);
 
+  useEffect(() => {
+    if (!session?.offline) return undefined;
+    const reconnect = async () => {
+      try {
+        const response = await fetch("/api/me");
+        if (!response.ok) return;
+        const data = await response.json();
+        setSession(data.user);
+        localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
+      } catch { /* Keep the device library available until the session can reconnect. */ }
+    };
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [session?.offline]);
+
   const signIn = async (email, password) => {
     try {
       const response = await fetch("/api/auth", {
