@@ -26,7 +26,7 @@ export default function DownloadButton({ item, episode, className = "card-action
         if (item.type === "Series" && !episode) {
           const episodes = (item.episodes || []).filter((entry) => Number.isSafeInteger(entry.season) && Number.isSafeInteger(entry.number));
           const records = await Promise.all(episodes.map((entry) => getOfflineDownload(offlineKey(item.id, entry))));
-          setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial" });
+          setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial", downloadedBytes: records.reduce((sum, entry) => sum + (entry?.downloadedBytes || 0), 0), totalBytes: records.reduce((sum, entry) => sum + (entry?.totalBytes || 0), 0) });
         } else setRecord(await getOfflineDownload(key));
       } catch { setRecord(null); }
     };
@@ -123,7 +123,10 @@ export default function DownloadButton({ item, episode, className = "card-action
       else discardOfflineDownloadsForTitle(item.id);
       return;
     }
-    removeOfflineDownload(record).then(() => setRecord(null)).catch(() => showToast("Could not remove this partial download."));
+    const removePartial = item.type === "Series" && !episode
+      ? Promise.all((item.episodes || []).map((entry) => getOfflineDownload(offlineKey(item.id, entry)))).then((records) => Promise.all(records.filter((entry) => entry && entry.status !== "ready").map(removeOfflineDownload)))
+      : removeOfflineDownload(record);
+    removePartial.then(() => setRecord(null)).catch(() => showToast("Could not remove this partial download."));
   };
   const progressDetailsContent = label && progressDetails && visibleProgress && <span className="download-button-detail">
     {progressItem && <span className="download-progress-episode">{progressItem}</span>}
@@ -135,15 +138,16 @@ export default function DownloadButton({ item, episode, className = "card-action
     <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
     <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
   </span>;
-  if (episode && className.includes("media-episode-download") && showDownloadControls) return <>
-    <button type="button" className={`media-episode-download-indicator${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} style={{ "--download-progress": `${Math.min(100, visibleProgress?.percent || 0)}%` }} aria-label={`Show ${episode.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}><span><i>•</i><i>•</i><i>•</i></span></button>
+  const useCompactProgressPopup = className.includes("media-episode-download") && episode || className.includes("overview-download") && item.type === "Series" && !episode;
+  if (useCompactProgressPopup && showDownloadControls) return <>
+    <button type="button" className={`media-episode-download-indicator${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} style={{ "--download-progress": `${Math.min(100, visibleProgress?.percent || 0)}%` }} aria-label={`Show ${episode?.title || item.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}><span><i>•</i><i>•</i><i>•</i></span></button>
     {progressOpen && <div className="download-progress-backdrop" onClick={() => setProgressOpen(false)}>
-      <section className="download-progress-popup" role="dialog" aria-modal="true" aria-label={`${episode.title} download progress`} onClick={(event) => event.stopPropagation()}>
+      <section className="download-progress-popup" role="dialog" aria-modal="true" aria-label={`${episode?.title || item.title} download progress`} onClick={(event) => event.stopPropagation()}>
         <div className="download-progress-actions">
           {isDownloading
-            ? <button type="button" className="download-pause-action" onClick={pause} aria-label={`Pause ${episode.title} download`}><Pause size={18} fill="currentColor" /> Pause</button>
-            : <button type="button" className="download-pause-action" onClick={start} aria-label={`Resume ${episode.title} download`}><Play size={18} fill="currentColor" /> Resume</button>}
-          <button type="button" className="download-cancel-action" onClick={cancel} aria-label={`Cancel ${episode.title} download`}><X size={18} /> Cancel</button>
+            ? <button type="button" className="download-pause-action" onClick={pause} aria-label={`Pause ${episode?.title || item.title} download`}><Pause size={18} fill="currentColor" /> Pause</button>
+            : <button type="button" className="download-pause-action" onClick={start} aria-label={`Resume ${episode?.title || item.title} download`}><Play size={18} fill="currentColor" /> Resume</button>}
+          <button type="button" className="download-cancel-action" onClick={cancel} aria-label={`Cancel ${episode?.title || item.title} download`}><X size={18} /> Cancel</button>
         </div>
         {progressDetailsContent}
         <button type="button" className="download-progress-close" onClick={() => setProgressOpen(false)}>Close</button>
