@@ -2704,7 +2704,7 @@
 .player {
   position: fixed;
   z-index: 110;
-  inset: 0;
+  inset: 1.25cm;
   overflow: hidden;
   background: #000;
 }
@@ -4774,7 +4774,7 @@
   .media-detail-actions > .media-detail-save { font-size: 10px; }
 }
 
-.player:fullscreen { width: 100vw; height: 100dvh; }
+.player:fullscreen { inset: 1.25cm; width: auto; height: auto; }
 @media (max-width: 680px) {
   .hero-meta { font-size: 13px; }
   .hero-description { font-size: 14px; line-height: 1.5; }
