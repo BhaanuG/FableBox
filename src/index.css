@@ -2805,11 +2805,6 @@
   border-color: rgba(220, 197, 137, 0.72) !important;
   background: rgba(44, 45, 34, 0.76) !important;
 }
-.player-title-block > span {
-  color: #ffffffb8;
-  font-size: 8px;
-  letter-spacing: 0.16em;
-}
 .player-title-block h1 {
   margin: 5px 0 3px;
   font: normal 26px/1.1 var(--display);

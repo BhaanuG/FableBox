@@ -318,7 +318,6 @@ export default function VideoPlayer() {
           <ArrowLeft size={22} />
         </button>
         <div className="player-title-block">
-          <span>Fable Box · NOW PLAYING</span>
           <h1 id="player-dialog-title">{playing.title}</h1>
           <p>{playing.episode ? `Season ${playing.episode.season} · Episode ${playing.episode.number} · ${playing.episode.title}` : meta}</p>
         </div>
