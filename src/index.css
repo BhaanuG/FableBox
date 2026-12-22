@@ -5417,11 +5417,11 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .download-progress-control.media-episode-download .download-progress-actions > button { flex: 0 0 48px; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; font-size: 0; }
 .download-progress-control.media-episode-download .download-button-detail { grid-column: 1; }
 .media-episode-row > .media-episode-download .download-button-label { display: none; }
-.media-episode-row > .media-episode-download:not(.download-progress-control) { width: 52px; min-width: 52px; height: 52px; min-height: 52px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
-.media-episode-download-indicator { position: relative; width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: conic-gradient(#f2f2f2 var(--download-progress), #ffffff20 0); cursor: pointer; }
-.media-episode-download-indicator::before { content: ""; position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #252525; }
+.media-episode-row > .media-episode-download:not(.download-progress-control) { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.media-episode-download-indicator { position: relative; width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: conic-gradient(#f2f2f2 var(--download-progress), #ffffff20 0); cursor: pointer; }
+.media-episode-download-indicator::before { content: ""; position: absolute; width: 30px; height: 30px; border-radius: 50%; background: #252525; }
 .media-episode-download-indicator.is-paused { background: conic-gradient(#8c8c8c var(--download-progress), #ffffff20 0); }
-.media-episode-download-indicator > span { position: relative; display: flex; gap: 2px; font-size: 20px; line-height: 1; }
+.media-episode-download-indicator > span { position: relative; display: flex; gap: 1px; font-size: 16px; line-height: 1; }
 .media-episode-download-indicator i { font-style: normal; animation: download-dot-pulse 1s infinite ease-in-out; }
 .media-episode-download-indicator i:nth-child(2) { animation-delay: .16s; }
 .media-episode-download-indicator i:nth-child(3) { animation-delay: .32s; }
@@ -5434,9 +5434,9 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 @media (max-width: 680px) {
   .media-episode-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; }
   .media-episode-row:has(.media-episode-download-indicator) { grid-template-columns: minmax(0, 1fr) 48px; }
-  .media-episode-row > .media-episode-download:not(.download-progress-control) { width: 48px; min-width: 48px; height: 48px; min-height: 48px; }
-  .media-episode-row > .media-episode-download-indicator { width: 40px; height: 40px; justify-self: center; }
-  .media-episode-download-indicator::before { width: 34px; height: 34px; }
+  .media-episode-row > .media-episode-download:not(.download-progress-control) { width: 36px; min-width: 36px; height: 36px; min-height: 36px; justify-self: center; }
+  .media-episode-row > .media-episode-download-indicator { width: 36px; height: 36px; justify-self: center; }
+  .media-episode-download-indicator::before { width: 30px; height: 30px; }
   .download-progress-popup { padding: 14px; }
 }
 
