@@ -248,7 +248,7 @@ export default function VideoPlayer() {
       className={`player${controlsVisible ? " show-controls" : ""}`}
       ref={playerRef}
       tabIndex={-1}
-      onPointerMove={() => { keyboardFocus.current = false; revealControls(); }}
+      onPointerMove={() => { keyboardFocus.current = false; }}
       onFocusCapture={revealControls}
       onClick={() => {
         window.clearTimeout(controlsTimer.current);
