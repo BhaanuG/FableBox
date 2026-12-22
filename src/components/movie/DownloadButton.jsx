@@ -141,7 +141,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   };
   const progressDetailsContent = label && progressDetails && visibleProgress && <span className="download-button-detail">
     {progressItem && <span className="download-progress-episode">{progressItem}</span>}
-    {item.type === "Series" && !episode && visibleProgress.episodesTotal > 0 && <span className="download-progress-stat"><b>Episodes completed</b><span>{visibleProgress.episodesCompleted} / {visibleProgress.episodesTotal}</span></span>}
+    {item.type === "Series" && !episode && visibleProgress.episodesTotal > 0 && <span className="download-progress-stat download-series-count"><b>Episodes completed</b><span>{visibleProgress.episodesCompleted} / {visibleProgress.episodesTotal}</span></span>}
     <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
     <span className="download-progress-stat"><b>Progress</b><span>{Math.min(100, visibleProgress.percent)}%</span></span>
     <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)}</span></span>
