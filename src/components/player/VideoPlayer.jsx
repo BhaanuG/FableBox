@@ -35,8 +35,6 @@ export default function VideoPlayer() {
   const { session } = useAuth();
   const videoRef = useRef(null);
   const playerRef = useRef(null);
-  const controlsTimer = useRef(0);
-  const keyboardFocus = useRef(false);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [bufferedTime, setBufferedTime] = useState(0);
@@ -49,16 +47,7 @@ export default function VideoPlayer() {
   const [sourceLoading, setSourceLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const returnPath = location.state?.from || (session?.offline || !navigator.onLine ? "/Downloads" : playing ? mediaOverviewPath(playing) : "/Home");
-  const revealControls = useCallback(() => {
-    setControlsVisible(true);
-    window.clearTimeout(controlsTimer.current);
-    controlsTimer.current = window.setTimeout(() => {
-      if (videoRef.current?.paused) return;
-      if (keyboardFocus.current && playerRef.current?.querySelector(".player-top:focus-within, .player-controls:focus-within")) return;
-      if (playerRef.current?.contains(document.activeElement)) document.activeElement?.blur?.();
-      setControlsVisible(false);
-    }, 5000);
-  }, []);
+  const revealControls = useCallback(() => setControlsVisible(true), []);
   const toggleFullscreen = useCallback(async () => {
     try {
       if (!document.fullscreenElement) {
@@ -86,7 +75,6 @@ export default function VideoPlayer() {
     if (!playing) return undefined;
     const focusFrame = window.requestAnimationFrame(() => playerRef.current?.focus());
     const onKeyDown = (event) => {
-      keyboardFocus.current = true;
       if (event.key === "Escape") {
         if (document.fullscreenElement) return;
         event.preventDefault();
@@ -157,8 +145,6 @@ export default function VideoPlayer() {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [playing, returnPath, navigate, setPlaying, toggleFullscreen, revealControls]);
-
-  useEffect(() => () => window.clearTimeout(controlsTimer.current), []);
 
   useEffect(() => {
     setDuration(0);
@@ -256,10 +242,9 @@ export default function VideoPlayer() {
       className={`player${controlsVisible ? " show-controls" : ""}`}
       ref={playerRef}
       tabIndex={-1}
-      onPointerMove={() => { keyboardFocus.current = false; }}
       onFocusCapture={revealControls}
-      onClick={() => {
-        window.clearTimeout(controlsTimer.current);
+      onClick={(event) => {
+        if (event.target.closest(".player-controls, .player-top")) return;
         setControlsVisible((visible) => !visible);
       }}
       role="dialog"
@@ -277,7 +262,7 @@ export default function VideoPlayer() {
           poster={playing.episode?.image || playing.image}
           onLoadStart={() => setBuffering(!playing.localPlaybackSource)}
           onCanPlay={() => setBuffering(false)}
-          onPlay={() => { setIsPlaying(true); setBuffering(false); if (controlsVisible) revealControls(); }}
+          onPlay={() => { setIsPlaying(true); setBuffering(false); }}
           onPlaying={() => setBuffering(false)}
           onWaiting={() => { if (!playing.localPlaybackSource) setBuffering(true); }}
           onPause={() => { setIsPlaying(false); setBuffering(false); }}
