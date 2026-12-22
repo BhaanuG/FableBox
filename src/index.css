@@ -5430,7 +5430,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .download-progress-popup .download-series-count { grid-column: 1 / -1; }
 .download-progress-close { width: 100%; min-height: 48px; border: 1px solid #ffffff30; border-radius: 12px; color: white; background: #ffffff12; font-size: 15px; font-weight: 700; cursor: pointer; }
 .media-download-progress-pill { width: 36px !important; min-width: 36px; height: 36px !important; min-height: 36px !important; flex: 0 0 36px !important; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; border-radius: 50% !important; color: #fff; background: #292929 !important; }
-.media-download-progress-pill.is-paused { background: #202020 !important; }
+.media-download-progress-pill.is-paused { border: 1px solid #ffffff30; background: #ffffff12 !important; }
 .media-download-progress-pill > span { display: flex; gap: 1px; font-size: 16px; line-height: 1; }
 .media-download-progress-pill i { font-style: normal; animation: download-dot-pulse 1s infinite ease-in-out; }
 .media-download-progress-pill i:nth-child(n+4) { display: none; }
