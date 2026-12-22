@@ -133,9 +133,8 @@ export default function MediaRoutePage() {
           {visibleEpisodes.map((episode) => <div className="media-episode-row" key={`${episode.season}:${episode.number}`}><button type="button" className="media-episode" onClick={() => {
             startWatch({ ...item, episode }, navigate, location.pathname, showToast);
           }}>
-            <img src={episode.image || item.image} alt="" loading="lazy" />
+            <span className="media-episode-thumbnail"><img src={episode.image || item.image} alt="" loading="lazy" /><span className="media-episode-play"><Play size={19} fill="currentColor" aria-hidden="true" /></span></span>
             <span className="media-episode-copy"><small>Season {episode.season} · Episode {episode.number}</small><b>{episode.title}</b></span>
-            <Play size={20} aria-hidden="true" />
           </button><DownloadButton item={item} episode={episode} className="media-detail-save media-episode-download" label /></div>)}
         </section>}
 
