@@ -42,8 +42,9 @@ export function continueWatchingTitles(titles, progress) {
 }
 
 export async function startWatch(item, navigate, from, showToast) {
+  const returnPath = mediaOverviewPath(item);
   if (item.localPlaybackSource) {
-    navigate(mediaWatchPath(item, "offline"), { state: { from, offline: item } });
+    navigate(mediaWatchPath(item, "offline"), { state: { from: returnPath, offline: item } });
     return;
   }
   const episode = item.episode || (item.type === "Series" ? item.episodes?.[0] : null);
@@ -52,7 +53,7 @@ export async function startWatch(item, navigate, from, showToast) {
     if (saved?.status === "ready") {
       const localPlaybackSource = await openOfflineMedia(saved);
       const offlineItem = { ...item, episode, localPlaybackSource };
-      navigate(mediaWatchPath(offlineItem, "offline"), { state: { from, offline: { ...saved, ...offlineItem } } });
+      navigate(mediaWatchPath(offlineItem, "offline"), { state: { from: returnPath, offline: { ...saved, ...offlineItem } } });
       return;
     }
   } catch { /* Fall through to online playback if the device copy is unavailable. */ }
@@ -63,7 +64,7 @@ export async function startWatch(item, navigate, from, showToast) {
     })
     if (!response.ok) throw new Error('Could not start playback.')
     const playback = await response.json()
-    navigate(mediaWatchPath({ ...item, episode: playback.episode || item.episode }, playback.code), { state: { from, playback: playback.videoSrc ? playback : undefined } })
+    navigate(mediaWatchPath({ ...item, episode: playback.episode || item.episode }, playback.code), { state: { from: returnPath, playback: playback.videoSrc ? playback : undefined } })
   } catch {
     showToast('Could not start playback. Try again.')
   }

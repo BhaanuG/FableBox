@@ -11,8 +11,9 @@ import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { useBingeo } from "../../context/BingeoContext";
-import { startWatch } from "../../utils/mediaRoutes";
+import { mediaOverviewPath, startWatch } from "../../utils/mediaRoutes";
 import { getOfflineDownload, offlineKey, openOfflineMedia } from "../../utils/offlineDownloads";
 
 function formatTime(time) {
@@ -30,6 +31,7 @@ export default function VideoPlayer() {
     useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
+  const { session } = useAuth();
   const videoRef = useRef(null);
   const playerRef = useRef(null);
   const controlsTimer = useRef(0);
@@ -44,6 +46,7 @@ export default function VideoPlayer() {
   const [playbackError, setPlaybackError] = useState(false);
   const [source, setSource] = useState("");
   const [sourceLoading, setSourceLoading] = useState(false);
+  const returnPath = location.state?.from || (session?.offline || !navigator.onLine ? "/Downloads" : playing ? mediaOverviewPath(playing) : "/Home");
   const revealControls = useCallback(() => {
     setControlsVisible(true);
     window.clearTimeout(controlsTimer.current);
@@ -83,7 +86,7 @@ export default function VideoPlayer() {
         if (document.fullscreenElement) return;
         event.preventDefault();
         setPlaying(null);
-        navigate(location.state?.from || "/Home");
+        navigate(returnPath);
         return;
       }
 
@@ -148,7 +151,7 @@ export default function VideoPlayer() {
       window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [playing, location.state, navigate, setPlaying, toggleFullscreen, revealControls]);
+  }, [playing, returnPath, navigate, setPlaying, toggleFullscreen, revealControls]);
 
   useEffect(() => () => window.clearTimeout(controlsTimer.current), []);
 
@@ -192,7 +195,7 @@ export default function VideoPlayer() {
 
   const close = () => {
     setPlaying(null);
-    navigate(location.state?.from || "/Home");
+    navigate(returnPath);
   };
   const togglePlayback = async () => {
     if (!videoRef.current) return;
