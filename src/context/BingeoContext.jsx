@@ -192,7 +192,7 @@ export function BingeoProvider({ children }) {
 
   useEffect(() => {
     const source = playing?.localPlaybackSource;
-    if (offlineSourceRevoke.current?.source === source) {
+    if (source && offlineSourceRevoke.current?.source === source) {
       window.clearTimeout(offlineSourceRevoke.current.timer);
       offlineSourceRevoke.current = null;
     }
