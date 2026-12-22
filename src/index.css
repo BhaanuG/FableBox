@@ -2766,6 +2766,26 @@
   background: linear-gradient(180deg, #000b, transparent);
   color: #fff;
 }
+.player-next-episode {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(260px, 32vw);
+  padding: 9px 13px;
+  border: 1px solid #ffffff38 !important;
+  border-radius: 999px;
+  background: #101010a8 !important;
+  color: #fff !important;
+  text-align: left;
+}
+.player-next-episode > span { display: grid; min-width: 0; gap: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-next-episode small { color: #ffffffa8; font-size: 9px; }
+@media (max-width: 680px) {
+  .player-next-episode { max-width: 40vw; padding: 8px 10px; gap: 6px; }
+  .player-next-episode > span { font-size: 11px; }
+  .player-next-episode small { font-size: 8px; }
+}
 .player-back {
   width: 42px;
   height: 42px;

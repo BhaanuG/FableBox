@@ -94,7 +94,7 @@ export function BingeoProvider({ children }) {
           method: "PUT", headers: { "Content-Type": "application/json" }, body,
         });
         if (!response.ok) throw new Error("Save failed");
-      }).catch(() => showToast("Could not save your viewing activity."));
+      }).catch(() => { if (navigator.onLine) showToast("Could not save your viewing activity."); });
     }, 750);
     return undefined;
   }, [session?.id, activityUserId, myList, watchProgress, watchHistory]);

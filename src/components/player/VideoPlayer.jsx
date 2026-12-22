@@ -6,11 +6,14 @@ import Maximize from "lucide-react/icons/maximize";
 import Pause from "lucide-react/icons/pause";
 import Play from "lucide-react/icons/play";
 import Rewind from "lucide-react/icons/rewind";
+import SkipForward from "lucide-react/icons/skip-forward";
 import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBingeo } from "../../context/BingeoContext";
+import { startWatch } from "../../utils/mediaRoutes";
+import { getOfflineDownload, offlineKey, openOfflineMedia } from "../../utils/offlineDownloads";
 
 function formatTime(time) {
   if (!Number.isFinite(time) || time < 0) return "--:--";
@@ -23,7 +26,7 @@ function formatTime(time) {
 }
 
 export default function VideoPlayer() {
-  const { playing, setPlaying, watchProgress, updateWatchProgress, markTitleCompleted } =
+  const { playing, setPlaying, watchProgress, updateWatchProgress, markTitleCompleted, allTitles, showToast } =
     useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -221,9 +224,24 @@ export default function VideoPlayer() {
   };
   const meta = [playing.genre, playing.meta].filter(Boolean).join(" · ");
   const episodeKey = playing.episode ? `${playing.episode.season}:${playing.episode.number}` : undefined;
-  const episodes = playing.episodes?.slice().sort((a, b) => a.season - b.season || a.number - b.number) || [];
+  const episodes = (playing.episodes || allTitles.find((item) => item.id === playing.id)?.episodes || [])
+    .slice().sort((a, b) => a.season - b.season || a.number - b.number);
   const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
   const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
+  const playNextEpisode = async () => {
+    if (!nextEpisode) return;
+    if (playing.localPlaybackSource) {
+      try {
+        const record = await getOfflineDownload(offlineKey(playing.id, nextEpisode));
+        if (!record || record.status !== "ready") throw new Error("Next episode is not saved on this device.");
+        setPlaying({ ...playing, episode: nextEpisode, localPlaybackSource: await openOfflineMedia(record) });
+      } catch {
+        showToast("Next episode is not available offline.");
+      }
+      return;
+    }
+    startWatch({ ...playing, episode: nextEpisode }, navigate, location.state?.from || "/Home", showToast);
+  };
 
   return (
     <div
@@ -304,6 +322,10 @@ export default function VideoPlayer() {
           <h1 id="player-dialog-title">{playing.title}</h1>
           <p>{playing.episode ? `Season ${playing.episode.season} · Episode ${playing.episode.number} · ${playing.episode.title}` : meta}</p>
         </div>
+        {nextEpisode && <button type="button" className="player-next-episode" onClick={playNextEpisode}>
+          <SkipForward size={18} />
+          <span><small>Next episode</small>{nextEpisode.title}</span>
+        </button>}
       </header>
 
       {!source && !sourceLoading && (
