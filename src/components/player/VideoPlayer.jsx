@@ -250,7 +250,14 @@ export default function VideoPlayer() {
       tabIndex={-1}
       onPointerMove={() => { keyboardFocus.current = false; revealControls(); }}
       onFocusCapture={revealControls}
-      onClick={revealControls}
+      onClick={(event) => {
+        if (event.target.closest(".player-controls, .player-top")) {
+          revealControls();
+          return;
+        }
+        window.clearTimeout(controlsTimer.current);
+        setControlsVisible(false);
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="player-dialog-title"
