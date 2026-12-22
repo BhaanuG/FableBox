@@ -125,8 +125,8 @@ export default function DownloadButton({ item, episode, className = "card-action
     ? visibleProgress?.totalElapsedSeconds : visibleProgress?.elapsedSeconds;
   const pause = () => {
     if (busy) controller?.abort();
-    else if (episode) cancelOfflineDownload(key);
-    else cancelOfflineDownloadsForTitle(item.id);
+    else if (item.type === "Series" && !episode) cancelOfflineDownloadsForTitle(item.id);
+    else cancelOfflineDownload(key);
   };
   const cancel = () => {
     if (isDownloading) {
@@ -151,7 +151,7 @@ export default function DownloadButton({ item, episode, className = "card-action
     <span className="download-progress-stat"><b>Time left</b><span>{formatRemainingTime(visibleProgress.remainingSeconds)}</span></span>
     <span className="download-progress-stat"><b>Elapsed</b><span>{formatElapsedTime(progressElapsed)}</span></span>
   </span>;
-  const useCompactProgressPopup = className.includes("media-episode-download") && episode || className.includes("overview-download") && item.type === "Series" && !episode;
+  const useCompactProgressPopup = className.includes("media-episode-download") && episode || className.includes("overview-download") && !episode;
   if (useCompactProgressPopup && showDownloadControls) return <>
     <button type="button" className={`${className} media-download-progress-pill${item.type === "Series" && !episode ? " is-whole-series" : ""}${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} aria-label={`Show ${episode?.title || item.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}>{isDownloading ? <span aria-hidden="true"><i>•</i><i>•</i><i>•</i><i>•</i><i>•</i></span> : <Pause size={16} fill="currentColor" aria-hidden="true" />}</button>
     {progressOpen && createPortal(<div className="download-progress-backdrop" onClick={() => setProgressOpen(false)} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setProgressOpen(false); } }}>
