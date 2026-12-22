@@ -245,14 +245,14 @@ export default function VideoPlayer() {
 
   return (
     <div
-      className={`player${controlsVisible || !isPlaying ? " show-controls" : ""}`}
+      className={`player${controlsVisible ? " show-controls" : ""}`}
       ref={playerRef}
       tabIndex={-1}
       onPointerMove={() => { keyboardFocus.current = false; revealControls(); }}
       onFocusCapture={revealControls}
       onClick={() => {
         window.clearTimeout(controlsTimer.current);
-        setControlsVisible(false);
+        setControlsVisible((visible) => !visible);
       }}
       role="dialog"
       aria-modal="true"
