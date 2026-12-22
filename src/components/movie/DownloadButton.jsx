@@ -3,6 +3,7 @@ import Download from "lucide-react/icons/download";
 import Pause from "lucide-react/icons/pause";
 import Play from "lucide-react/icons/play";
 import X from "lucide-react/icons/x";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
 import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, discardOfflineDownload, discardOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, removeOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
@@ -152,7 +153,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const useCompactProgressPopup = className.includes("media-episode-download") && episode || className.includes("overview-download") && item.type === "Series" && !episode;
   if (useCompactProgressPopup && showDownloadControls) return <>
     <button type="button" className={`${className} media-download-progress-pill${item.type === "Series" && !episode ? " is-whole-series" : ""}${isDownloading ? "" : " is-paused"}`} onClick={() => setProgressOpen(true)} aria-label={`Show ${episode?.title || item.title} download progress`} title={isDownloading ? "Download in progress" : "Download paused"}><span aria-hidden="true"><i>•</i><i>•</i><i>•</i><i>•</i><i>•</i></span></button>
-    {progressOpen && <div className="download-progress-backdrop" onClick={() => setProgressOpen(false)}>
+    {progressOpen && createPortal(<div className="download-progress-backdrop" onClick={() => setProgressOpen(false)} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setProgressOpen(false); } }}>
       <section className="download-progress-popup" role="dialog" aria-modal="true" aria-label={`${episode?.title || item.title} download progress`} onClick={(event) => event.stopPropagation()}>
         <div className="download-progress-actions">
           {isDownloading
@@ -163,7 +164,7 @@ export default function DownloadButton({ item, episode, className = "card-action
         {progressDetailsContent}
         <button type="button" className="download-progress-close" onClick={() => setProgressOpen(false)}>Close</button>
       </section>
-    </div>}
+    </div>, document.body)}
   </>;
   if (showDownloadControls) return (
     <div className={`download-progress-control ${className}${isDownloading ? " is-downloading" : " is-paused"}`}>
