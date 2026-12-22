@@ -3,6 +3,7 @@ import CircleAlert from "lucide-react/icons/circle-alert";
 import FastForward from "lucide-react/icons/fast-forward";
 import LoaderCircle from "lucide-react/icons/loader-circle";
 import Maximize from "lucide-react/icons/maximize";
+import Minimize from "lucide-react/icons/minimize";
 import Pause from "lucide-react/icons/pause";
 import Play from "lucide-react/icons/play";
 import Rewind from "lucide-react/icons/rewind";
@@ -46,6 +47,7 @@ export default function VideoPlayer() {
   const [playbackError, setPlaybackError] = useState(false);
   const [source, setSource] = useState("");
   const [sourceLoading, setSourceLoading] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const returnPath = location.state?.from || (session?.offline || !navigator.onLine ? "/Downloads" : playing ? mediaOverviewPath(playing) : "/Home");
   const revealControls = useCallback(() => {
     setControlsVisible(true);
@@ -72,9 +74,12 @@ export default function VideoPlayer() {
   }, []);
 
   useEffect(() => {
-    const unlockOrientation = () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); };
-    document.addEventListener("fullscreenchange", unlockOrientation);
-    return () => document.removeEventListener("fullscreenchange", unlockOrientation);
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      if (!document.fullscreenElement) screen.orientation?.unlock?.();
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
   useEffect(() => {
@@ -402,8 +407,8 @@ export default function VideoPlayer() {
             />
           </div>
           <div className="player-control-group player-control-end">
-            <button onClick={toggleFullscreen} aria-label="Toggle fullscreen">
-              <Maximize size={19} />
+            <button onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
+              {isFullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
             </button>
           </div>
         </div>
