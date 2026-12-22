@@ -21,6 +21,13 @@ export default function DownloadButton({ item, episode, className = "card-action
   const lastProgressAt = useRef(0);
 
   useEffect(() => {
+    if (!progressOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [progressOpen]);
+
+  useEffect(() => {
     const update = async () => {
       try {
         if (item.type === "Series" && !episode) {

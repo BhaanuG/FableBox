@@ -5426,10 +5426,10 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .media-episode-download-indicator i:nth-child(2) { animation-delay: .16s; }
 .media-episode-download-indicator i:nth-child(3) { animation-delay: .32s; }
 @keyframes download-dot-pulse { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
-.download-progress-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: #000b; }
-.download-progress-popup { position: relative; width: min(440px, 100%); max-height: min(90dvh, 620px); overflow: auto; display: grid; gap: 12px; padding: 16px; border: 1px solid #ffffff24; border-radius: 18px; background: #191919; box-shadow: 0 24px 80px #0009; }
+.download-progress-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; overscroll-behavior: contain; background: #000b; }
+.download-progress-popup { position: relative; width: min(440px, 100%); height: min(560px, calc(100dvh - 40px)); min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; padding: 16px; border: 1px solid #ffffff24; border-radius: 18px; background: #191919; box-shadow: 0 24px 80px #0009; }
 .download-progress-popup .download-progress-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.download-progress-popup .download-button-detail { display: grid; }
+.download-progress-popup .download-button-detail { min-height: 0; overflow: auto; align-content: start; display: grid; overscroll-behavior: contain; }
 .download-progress-close { width: 100%; min-height: 48px; border: 1px solid #ffffff30; border-radius: 12px; color: white; background: #ffffff12; font-size: 15px; font-weight: 700; cursor: pointer; }
 @media (max-width: 680px) {
   .media-episode-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; }
