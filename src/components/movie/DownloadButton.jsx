@@ -35,7 +35,7 @@ export default function DownloadButton({ item, episode, className = "card-action
           const episodes = (item.episodes || []).filter((entry) => Number.isSafeInteger(entry.season) && Number.isSafeInteger(entry.number));
           const records = await Promise.all(episodes.map((entry) => getOfflineDownload(offlineKey(item.id, entry))));
           const seriesRecords = records.filter((entry) => entry?.seriesDownload);
-          setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial", downloadedBytes: seriesRecords.reduce((sum, entry) => sum + (entry.downloadedBytes || 0), 0), totalBytes: seriesRecords.reduce((sum, entry) => sum + (entry.totalBytes || 0), 0), episodesCompleted: records.filter((entry) => entry?.status === "ready").length, episodesTotal: episodes.length });
+          setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial", downloadedBytes: seriesRecords.reduce((sum, entry) => sum + (entry.downloadedBytes || 0), 0), totalBytes: seriesRecords.reduce((sum, entry) => sum + (entry.totalBytes || 0), 0), episodesCompleted: records.filter((entry) => entry?.status === "ready").length, episodesTotal: episodes.length, currentEpisodeTitle: seriesRecords.find((entry) => entry.status !== "ready")?.episode?.title });
         } else setRecord(await getOfflineDownload(key));
       } catch { setRecord(null); }
     };
@@ -92,7 +92,7 @@ export default function DownloadButton({ item, episode, className = "card-action
           const currentProgress = { key: offlineKey(item.id, current), done, total, speed,
             remainingSeconds: speed ? (total - done) / speed : null,
             elapsedSeconds: elapsed, totalElapsedSeconds: (now - seriesStartedAt.current) / 1000,
-            index: index + 1, count: episodes.length, episodesCompleted: completedEpisodes, episodesTotal: episodes.length, percent: Math.floor(done / total * 100) };
+            index: index + 1, count: episodes.length, episodesCompleted: completedEpisodes, episodesTotal: episodes.length, episodeTitle: current?.title || item.title, percent: Math.floor(done / total * 100) };
           setProgress(currentProgress);
           window.dispatchEvent(new CustomEvent("istrem:download-progress", { detail: { ...currentProgress, seriesDownload: item.type === "Series" && !episode, active: true } }));
         }, abort.signal);
@@ -116,7 +116,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const isDownloading = busy || Boolean(externalProgress);
   const hasPartialDownload = !downloaded && Boolean(record?.downloadedBytes);
   const showDownloadControls = isDownloading || hasPartialDownload;
-  const visibleProgress = progress || externalProgress || (hasPartialDownload ? { done: record.downloadedBytes, total: record.totalBytes, percent: record.totalBytes ? Math.floor(record.downloadedBytes / record.totalBytes * 100) : 0, speed: 0, remainingSeconds: null, elapsedSeconds: 0, episodesCompleted: record.episodesCompleted, episodesTotal: record.episodesTotal } : null);
+  const visibleProgress = progress || externalProgress || (hasPartialDownload ? { done: record.downloadedBytes, total: record.totalBytes, percent: record.totalBytes ? Math.floor(record.downloadedBytes / record.totalBytes * 100) : 0, speed: 0, remainingSeconds: null, elapsedSeconds: 0, episodesCompleted: record.episodesCompleted, episodesTotal: record.episodesTotal, episodeTitle: record.currentEpisodeTitle } : null);
   const isFullyDownloadedSeries = item.type === "Series" && !episode && record?.status === "ready";
   const progressItem = item.type === "Series" && !episode && visibleProgress?.count > 1
     ? `Episode ${visibleProgress.index} of ${visibleProgress.count}`
@@ -142,6 +142,7 @@ export default function DownloadButton({ item, episode, className = "card-action
   const progressDetailsContent = label && progressDetails && visibleProgress && <span className="download-button-detail">
     {progressItem && <span className="download-progress-episode">{progressItem}</span>}
     {item.type === "Series" && !episode && visibleProgress.episodesTotal > 0 && <span className="download-progress-stat download-series-count"><b>Episodes completed</b><span>{visibleProgress.episodesCompleted} / {visibleProgress.episodesTotal}</span></span>}
+    {item.type === "Series" && !episode && visibleProgress.episodeTitle && <span className="download-progress-stat download-series-count"><b>Currently downloading</b><span>{visibleProgress.episodeTitle}</span></span>}
     <span className="download-button-progress" role="progressbar" aria-label={`${item.title} download progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, visibleProgress.percent)}><span style={{ width: `${Math.min(100, visibleProgress.percent)}%` }} /></span>
     <span className="download-progress-stat"><b>Progress</b><span>{Math.min(100, visibleProgress.percent)}%</span></span>
     <span className="download-progress-stat"><b>Downloaded</b><span>{formatDownloadSize(visibleProgress.done)} / {formatDownloadSize(visibleProgress.total)}</span></span>
