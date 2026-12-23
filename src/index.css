@@ -5626,3 +5626,25 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .rail-track { grid-auto-columns: 20vw; }
   .poster .rail-track { grid-auto-columns: calc((92vw - 24px) / 4); }
 }
+
+@media (min-width: 1600px) {
+  .home-feature { width: min(94vw, 2200px); height: min(56.25vw, calc(100svh - 152px), 1240px); }
+  .home-feature + .home-content { padding-top: clamp(42px, 6vh, 120px); }
+  .rail-track { grid-auto-columns: clamp(300px, 18vw, 520px); }
+  .poster .rail-track { grid-auto-columns: clamp(360px, 23vw, 520px); }
+  .search-page { width: min(94vw, 2200px); }
+  .search-page-head .search-field { width: min(48vw, 1100px); }
+  .media-detail-shell { width: min(92vw, 1900px); }
+  .media-detail-feature { grid-template-columns: minmax(320px, 500px) minmax(0, 1fr); }
+  .profile-page, .profile-page.profile-refresh { width: min(92vw, 1600px); max-width: none; }
+  .site-footer { width: min(92vw, 2200px); }
+  .admin-head, .admin-tabs, .admin-layout, .admin-cms-actions, .admin-cms-layout, .admin-cms-editor { max-width: 2000px; }
+  .browse-head h1, .library-head h1, .history-head h1, .profile-page h1, .search-page-head h1, .media-detail-copy h1 { font-size: clamp(58px, 3.2vw, 84px); }
+  .rail-heading h2 { font-size: clamp(25px, 1.3vw, 34px); }
+}
+
+@media (min-width: 2400px) {
+  .browse-grid, .series-grid, .my-list-page .saved-grid, .search-page-results .search-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  }
+}
