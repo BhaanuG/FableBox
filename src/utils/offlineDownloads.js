@@ -179,7 +179,8 @@ export async function downloadMedia(item, episode, onProgress, signal) {
         }
         await writer.close();
       } catch (error) {
-        await writer.close().catch(() => {});
+        await reader.cancel(error).catch(() => {});
+        await writer.abort().catch(() => {});
         record.downloadedBytes = (await handle.getFile()).size;
         throw error;
       }
