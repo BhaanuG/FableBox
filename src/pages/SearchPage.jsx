@@ -37,7 +37,7 @@ export default function SearchPage() {
 
       <section className="search-page-results" aria-label="Search results">
         <div className="search-result-heading">
-          <h2>{activeQuery ? `Results for "${activeQuery}"` : "Browse titles"}</h2>
+          {activeQuery && <h2>{`Results for "${activeQuery}"`}</h2>}
           <div className="search-result-tools">
             <div className="search-type-tabs" role="group" aria-label="Filter by type">
               {["All", "Movies", "Series"].map((label) => (
