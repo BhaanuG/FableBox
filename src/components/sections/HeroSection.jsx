@@ -41,7 +41,7 @@ export default function HeroSection({ item: heroTitle }) {
       <button className="hero-poster-open" type="button" onClick={openTitlePage} aria-label={`View full details for ${heroTitle.title}`} />
       <div className="hero-shade" />
       <div className="hero-copy">
-        {location.pathname === "/Home" && <div className="hero-meta">
+        {location.pathname !== "/Home" && <div className="hero-meta">
           {year && <span>{year}</span>}
           {heroTitle.type === "Series" ? <><span>{seasons} {seasons === 1 ? "Season" : "Seasons"}</span><span>{episodeCount} {episodeCount === 1 ? "Episode" : "Episodes"}</span></> : runtime && <span>{runtime}</span>}
         </div>}
