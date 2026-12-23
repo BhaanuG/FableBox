@@ -5587,9 +5587,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .browse-grid, .series-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .search-page-results .search-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+  .search-page-results .search-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .my-list-page .saved-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 681px) {
