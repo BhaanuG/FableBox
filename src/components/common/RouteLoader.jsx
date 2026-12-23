@@ -3,13 +3,8 @@ import Brand from './Brand'
 export default function RouteLoader() {
   return (
     <main className="route-loader" aria-label="Loading page">
-      <Brand />
-      <div className="route-skeleton" aria-hidden="true">
-        <div className="route-skeleton-hero" />
-        <div className="route-skeleton-row">
-          {Array.from({ length: 5 }, (_, index) => <div key={index} />)}
-        </div>
-      </div>
+      <div className="route-loader-brand"><Brand /></div>
+      <span className="route-loader-line" aria-hidden="true" />
       <span className="sr-only">Loading page</span>
     </main>
   )

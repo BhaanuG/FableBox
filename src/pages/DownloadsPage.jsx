@@ -8,7 +8,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDownloadSize, formatElapsedTime, formatRemainingTime, listOfflineDownloads, openOfflineMedia, removeOfflineDownload } from "../utils/offlineDownloads";
 
 export default function DownloadsPage() {
-  useDocumentTitle("Downloads | iStrem");
+  useDocumentTitle("Downloads | Fable Box");
   const { playTitle } = useBingeo();
   const [downloads, setDownloads] = useState([]);
   const [progressByKey, setProgressByKey] = useState({});

@@ -7,7 +7,7 @@ import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function LibraryPage() {
-  useDocumentTitle("My List | iStrem");
+  useDocumentTitle("My List | Fable Box");
   const navigate = useNavigate();
   const { myList, allTitles, catalogLoading } = useBingeo();
   const [activeType, setActiveType] = useState("All");

@@ -1,8 +1,8 @@
 export default function Brand({ compact = false }) {
   return (
-    <div className="brand" aria-label="iStrem">
+    <div className="brand" aria-label="Fable Box">
       <span className="brand-mark"><i /><i /><i /></span>
-      {!compact && <span>iStrem</span>}
+      {!compact && <span>Fable Box</span>}
     </div>
   )
 }

@@ -1,6 +1,6 @@
-# iStrem deployment and uploads
+# Fable Box deployment and uploads
 
-Vercel hosts the website and API. MongoDB Atlas stores accounts and catalog records. Blomp stores private posters and video files. Admin uploads work from any device signed in to iStrem as an admin. No laptop process is needed.
+Vercel hosts the website and API. MongoDB Atlas stores accounts and catalog records. Blomp stores private posters and video files. Admin uploads work from any device signed in to Fable Box as an admin. No laptop process is needed.
 
 ## Vercel configuration
 

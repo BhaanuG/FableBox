@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function nameFromEmail(email) {
-  if (!email || email === "iStrem Member") return "iStrem Member";
+  if (!email || email === "Fable Box Member") return "Fable Box Member";
   return email
     .split("@")[0]
     .split(/[._-]+/)
@@ -18,10 +18,10 @@ function nameFromEmail(email) {
 }
 
 export default function ProfilePage() {
-  useDocumentTitle("Profile | iStrem");
+  useDocumentTitle("Profile | Fable Box");
   const navigate = useNavigate();
   const { session, signOut, updateDisplayName } = useAuth();
-  const email = session?.email || "iStrem Member";
+  const email = session?.email || "Fable Box Member";
   const displayName = session?.displayName || nameFromEmail(email);
   const initials = displayName
     .split(/\s+/)
@@ -87,7 +87,7 @@ export default function ProfilePage() {
       <header className="profile-head">
         <span>YOUR ACCOUNT</span>
         <h1>Profile</h1>
-        <p>Manage the details connected to your iStrem profile.</p>
+        <p>Manage the details connected to your Fable Box profile.</p>
       </header>
 
       <div className="profile-layout">

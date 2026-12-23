@@ -29,7 +29,7 @@ export default function MediaRoutePage() {
     ? episodes.find((episode) => episode.season === Number(searchParams.get("season")) && episode.number === Number(searchParams.get("episode")))
     : episodes.find((episode) => `${episode.season}:${episode.number}` === savedEpisode) || episodes[0];
 
-  useDocumentTitle(item ? `${item.title} | iStrem` : "Movie Not Found | iStrem");
+  useDocumentTitle(item ? `${item.title} | Fable Box` : "Movie Not Found | Fable Box");
 
   useEffect(() => {
     if (catalogLoading) return;
@@ -165,7 +165,7 @@ export function WatchRoutePage() {
   const redeemed = useRef(null);
   const [error, setError] = useState("");
   const preload = location.state?.playback;
-  useDocumentTitle("Watching | iStrem");
+  useDocumentTitle("Watching | Fable Box");
   useEffect(() => {
     if (code === "offline" || catalogLoading || redeemed.current === code) return;
     redeemed.current = code;

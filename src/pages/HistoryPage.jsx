@@ -15,7 +15,7 @@ const formatViewedAt = (timestamp) => {
 };
 
 export default function HistoryPage() {
-  useDocumentTitle("Watch History | iStrem");
+  useDocumentTitle("Watch History | Fable Box");
   const navigate = useNavigate();
   const location = useLocation();
   const { showToast, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =

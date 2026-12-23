@@ -44,7 +44,7 @@ function colorSampleSource(...sources) {
 }
 
 export default function HomePage() {
-  useDocumentTitle("iStrem");
+  useDocumentTitle("Fable Box");
   const { movieTitles, seriesTitles, allTitles, watchProgress, catalogLoading } = useBingeo();
   const { session } = useAuth();
   const [heroTitle, setHeroTitle] = useState(null);

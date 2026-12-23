@@ -6,7 +6,7 @@ import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function SearchPage() {
-  useDocumentTitle("Search | iStrem");
+  useDocumentTitle("Search | Fable Box");
   const { query, setQuery, searchResults, allTitles } = useBingeo();
   const [type, setType] = useState("Movies");
   const activeQuery = query.trim();

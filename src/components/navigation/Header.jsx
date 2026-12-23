@@ -112,7 +112,7 @@ export default function Header() {
             id="profile-menu"
             aria-label="Profile menu"
           >
-            <b>My iStrem</b>
+            <b>My Fable Box</b>
             <span>{session?.email || "Personal Collection"}</span>
             <hr />
             <button

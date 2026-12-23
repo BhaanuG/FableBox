@@ -5,7 +5,7 @@ import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function BrowsePage({ type }) {
-  useDocumentTitle(`${type} | iStrem`);
+  useDocumentTitle(`${type} | Fable Box`);
 
   const [query, setQuery] = useState("");
   const { movieTitles, seriesTitles } = useBingeo();

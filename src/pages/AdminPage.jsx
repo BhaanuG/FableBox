@@ -7,7 +7,7 @@ import Brand from "../components/common/Brand";
 import AdminContentEditor from "./AdminContentEditor";
 
 export default function AdminPage() {
-  useDocumentTitle("Admin | iStrem");
+  useDocumentTitle("Admin | Fable Box");
   const { session } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -132,11 +132,11 @@ export default function AdminPage() {
     <div className="admin-page">
       <nav className="admin-topbar" aria-label="Admin navigation">
         <div className="admin-topbar-brand"><Brand compact /><strong>Admin <span>Workspace</span></strong></div>
-        <Link to="/Home">Back to iStrem</Link>
+        <Link to="/Home">Back to Fable Box</Link>
       </nav>
       {!contentEditorPage && <header className="admin-head">
         <div>
-          <span>iStrem ADMIN</span>
+          <span>FABLE BOX ADMIN</span>
           <div className="admin-tabs" role="group" aria-label="Admin sections">
             { ["Content", "Users"].map((tab) => <NavLink key={tab} to={`/Admin/${tab}`} className={section === tab ? "active" : ""}>{tab}</NavLink>) }
           </div>
@@ -148,7 +148,7 @@ export default function AdminPage() {
       {error && <p className="admin-error" role="alert">{error}</p>}
       <dialog ref={createDialog} className="admin-create-dialog" aria-labelledby="admin-create-title" onClose={() => { setCreateOpen(false); setCreateError(""); setShowCreatePassword(false); setNewAccount({ displayName: "", email: "", password: "", confirmPassword: "" }); }}>
         <form className="admin-create-user" onSubmit={createUser}>
-          <div className="admin-create-head"><div><h2 id="admin-create-title">Create user</h2><p>Only admins can create iStrem accounts.</p></div><button type="button" className="admin-create-close" aria-label="Close" onClick={() => setCreateOpen(false)}>×</button></div>
+          <div className="admin-create-head"><div><h2 id="admin-create-title">Create user</h2><p>Only admins can create Fable Box accounts.</p></div><button type="button" className="admin-create-close" aria-label="Close" onClick={() => setCreateOpen(false)}>×</button></div>
           {createError && <p className="admin-error" role="alert">{createError}</p>}
           <div className="admin-create-fields"><label>Name<input required maxLength={40} autoFocus value={newAccount.displayName} onChange={(event) => setNewAccount({ ...newAccount, displayName: event.target.value })} /></label>
           <label>Email<input type="email" required autoComplete="off" value={newAccount.email} onChange={(event) => setNewAccount({ ...newAccount, email: event.target.value })} /></label>
