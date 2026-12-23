@@ -5281,14 +5281,14 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 }
 @media (min-width: 681px) {
   .desktop-nav { gap: clamp(12px, 1.25vw, 24px); }
-  .desktop-nav a { min-height: 58px; padding-inline: clamp(16px, 1.5vw, 28px); border: 1px solid #ffffff18; border-radius: 999px; background: #242427; font-size: clamp(14px, 1vw, 18px); font-weight: 600; }
+  .desktop-nav a { min-height: 58px; padding-inline: clamp(16px, 1.5vw, 28px); border-radius: 999px; font-size: clamp(14px, 1vw, 18px); font-weight: 600; }
   .desktop-nav a.active { min-width: 82px; justify-content: center; background: #39393d; }
   .rail-actions { gap: 14px; }
   .side-rail .search-trigger { height: 50px; padding-inline: 12px; gap: 10px; }
   .side-rail .search-trigger svg { width: 22px; height: 22px; }
   .side-rail .search-trigger span { font-size: clamp(14px, .85vw, 16px); }
-  .side-rail .profile { width: 38px; height: 38px; }
-  .side-rail .profile span { font-size: 10px; }
+  .side-rail .profile { width: 46px; height: 46px; }
+  .side-rail .profile span { font-size: 12px; }
 }
 @media (max-width: 680px) {
   .mobile-nav { left: 50%; right: auto; width: min(84vw, 540px); transform: translateX(-50%); }
