@@ -5583,7 +5583,6 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .home-feature .hero { background: var(--home-colors, #080a09); }
 .home-feature .hero-backdrop:not(.is-ready) { opacity: 0 !important; }
 .home-feature .hero-backdrop.is-ready { opacity: 1 !important; }
-.series-catalog .home-feature .hero-backdrop { transform: scale(1.08); }
 @media (min-width: 1100px) {
   .browse-grid, .series-grid, .my-list-page .saved-grid, .search-page-results .search-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
