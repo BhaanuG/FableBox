@@ -1,6 +1,9 @@
 import Check from "lucide-react/icons/check";
+import CalendarDays from "lucide-react/icons/calendar-days";
 import LogOut from "lucide-react/icons/log-out";
+import Mail from "lucide-react/icons/mail";
 import Pencil from "lucide-react/icons/pencil";
+import ShieldCheck from "lucide-react/icons/shield-check";
 import X from "lucide-react/icons/x";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -83,21 +86,18 @@ export default function ProfilePage() {
   };
 
   return (
-    <main className="profile-page">
-      <header className="profile-head">
-        <span>YOUR ACCOUNT</span>
-        <h1>Profile</h1>
+    <main className="profile-page profile-refresh">
+      <header className="profile-refresh-head">
+        <div><span>ACCOUNT</span><h1>Profile</h1><p>Manage your Fable Box account details and security.</p></div>
       </header>
 
-      <div className="profile-layout">
-        <section className="profile-identity-panel" aria-labelledby="profile-name-heading">
-          <div className="profile-identity-topline">
-            <span>MEMBER PROFILE</span>
-            <span className="profile-status"><i /> Active</span>
-          </div>
-          <div className="profile-avatar" aria-hidden="true">{initials || "B"}</div>
+      <div className="profile-refresh-layout">
+        <section className="profile-refresh-identity" aria-labelledby="profile-name-heading">
+          <div className="profile-refresh-avatar" aria-hidden="true">{initials || "B"}</div>
+          <div className="profile-refresh-main">
+            <div className="profile-refresh-eyebrow"><span>MEMBER PROFILE</span><span className="profile-refresh-status"><i /> Active</span></div>
           {editingName ? (
-            <form className="profile-name-form" onSubmit={saveName}>
+            <form className="profile-refresh-name-form" onSubmit={saveName}>
               <label className="sr-only" htmlFor="profile-display-name">Profile name</label>
               <input
                 id="profile-display-name"
@@ -114,39 +114,37 @@ export default function ProfilePage() {
             </form>
           ) : <>
             <h2 id="profile-name-heading">{displayName}</h2>
-            <button className="profile-edit-button" onClick={() => { setDraftName(displayName); setEditingName(true); }}>
+            <button className="profile-refresh-edit" onClick={() => { setDraftName(displayName); setEditingName(true); }}>
               <Pencil size={15} aria-hidden="true" /> Edit Name
             </button>
           </>}
-          <p className="profile-identity-note">Your Fable Box profile</p>
-        </section>
-
-        <section className="profile-information-panel" aria-label="Account details">
-          <dl className="profile-details-list">
-            <div><dt>Email Address</dt><dd>{email}</dd></div>
-            <div><dt>Member Since</dt><dd>{memberSince}</dd></div>
-          </dl>
-        </section>
-
-        <section className="profile-security-panel" aria-labelledby="profile-security-title">
-          <div className="profile-information-heading">
-            <div><span>SECURITY</span><h2 id="profile-security-title">Password &amp; access</h2></div>
+          <div className="profile-refresh-facts">
+            <div><Mail size={16} aria-hidden="true" /><span><small>EMAIL ADDRESS</small><b>{email}</b></span></div>
+            <div><CalendarDays size={16} aria-hidden="true" /><span><small>MEMBER SINCE</small><b>{memberSince}</b></span></div>
           </div>
-          <form className="profile-password-form" onSubmit={changePassword}>
-            <h3>Change password</h3>
-            <p>Choose a new password for your Fable Box account.</p>
+          </div>
+        </section>
+
+        <section className="profile-refresh-security" aria-labelledby="profile-security-title">
+          <div className="profile-refresh-security-head">
+            <div className="profile-refresh-security-icon"><ShieldCheck size={21} aria-hidden="true" /></div>
+            <div><span>ACCOUNT SECURITY</span><h2 id="profile-security-title">Password</h2><p>Update your password to keep your account secure.</p></div>
+          </div>
+          <form className="profile-refresh-password" onSubmit={changePassword}>
             <label>Current password<input type="password" required autoComplete="current-password" value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} /></label>
             <label>New password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} /></label>
             <label>Confirm new password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={passwords.confirmPassword} onChange={(event) => setPasswords({ ...passwords, confirmPassword: event.target.value })} /></label>
             {passwordError && <p className="signin-error" role="alert">{passwordError}</p>}
             {passwordNotice && <p className="profile-password-notice" role="status">{passwordNotice}</p>}
-            <button type="submit" disabled={passwordBusy}>{passwordBusy ? "Saving..." : "Save new password"}</button>
+            <button type="submit" disabled={passwordBusy}>{passwordBusy ? "Saving..." : "Update password"}</button>
           </form>
 
-          <div className="profile-session-row">
-            <div><span>ACCOUNT ACCESS</span><p>Signed in on this device</p></div>
-            {session?.role === "admin" && <button className="profile-edit-button" onClick={() => navigate("/Admin")}>Admin Dashboard</button>}
-            <button className="profile-signout" onClick={leave}><LogOut size={15} aria-hidden="true" /> Sign Out</button>
+          <div className="profile-refresh-access">
+            <div><span>SESSION</span><p>Signed in on this device</p></div>
+            <div className="profile-refresh-access-actions">
+              {session?.role === "admin" && <button className="profile-refresh-secondary" onClick={() => navigate("/Admin")}>Admin Dashboard</button>}
+              <button className="profile-refresh-secondary" onClick={leave}><LogOut size={15} aria-hidden="true" /> Sign Out</button>
+            </div>
           </div>
           {sessionError && <p className="signin-error" role="alert">{sessionError}</p>}
         </section>
