@@ -5556,6 +5556,8 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .search-page-results { margin-top: 30px; }
   .search-result-heading { align-items: flex-start; }
   .search-result-tools { width: 100%; justify-content: space-between; gap: 12px; }
+  .search-result-tools .search-type-tabs { width: 100%; }
+  .search-type-tabs button { flex: 1; }
   .search-page-results .search-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; }
 }
 @media (max-width: 520px) {
@@ -5579,6 +5581,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   background: radial-gradient(ellipse 120% 210svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 38%, transparent), transparent 100%), #080a09;
 }
 .home-feature .hero { background: var(--home-colors, #080a09); }
+.home-feature .hero-meta { color: #fff; font-weight: 700; text-shadow: 0 1px 4px #000, 0 2px 10px #000c; }
 .home-feature .hero-backdrop:not(.is-ready) { opacity: 0 !important; }
 .home-feature .hero-backdrop.is-ready { opacity: 1 !important; }
 .series-catalog .home-feature .hero-backdrop { transform: scale(1.08); }

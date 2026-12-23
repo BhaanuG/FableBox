@@ -31,10 +31,7 @@ export default function HeroSection({ item: heroTitle }) {
           alt=""
           fetchPriority="high"
           decoding="async"
-          onLoad={(event) => {
-            const image = event.currentTarget;
-            image.decode().catch(() => {}).finally(() => setImageReady(true));
-          }}
+          onLoad={() => setImageReady(true)}
           onError={() => {
             if (portraitPoster) setPortraitFailed(true);
             else setImageReady(true);
