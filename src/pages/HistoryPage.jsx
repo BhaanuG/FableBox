@@ -51,7 +51,6 @@ export default function HistoryPage() {
     <div className="history-page">
       <header className="history-head">
         <div>
-          <span>YOUR RECENTLY PLAYED TITLES</span>
           <h1>Watch History</h1>
         </div>
         <div className="history-head-count">

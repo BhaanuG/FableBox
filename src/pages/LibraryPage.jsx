@@ -19,10 +19,6 @@ export default function LibraryPage() {
   return (
     <div className="library-page my-list-page">
       <header className="my-list-head">
-        <div className="library-head">
-          <span>YOUR COLLECTION</span>
-          <h1>My List</h1>
-        </div>
         <div className="my-list-count"><b>{String(listTitles.length).padStart(2, "0")}</b><span>Saved titles</span></div>
       </header>
       <div className="my-list-tools">
