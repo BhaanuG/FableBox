@@ -20,6 +20,11 @@ export default function SearchPage() {
     <main className="search-page">
       <div className="search-page-head">
         <h1>Search</h1>
+        <div className="search-type-tabs" role="group" aria-label="Filter by type">
+          {["All", "Movies", "Series"].map((label) => (
+            <button key={label} className={type === label ? "active" : ""} aria-pressed={type === label} onClick={() => setType(label)}>{label}</button>
+          ))}
+        </div>
         <label className="search-field">
           <Search size={22} aria-hidden="true" />
           <input
@@ -38,13 +43,6 @@ export default function SearchPage() {
       <section className="search-page-results" aria-label="Search results">
         <div className="search-result-heading">
           {activeQuery && <h2>{`Results for "${activeQuery}"`}</h2>}
-          <div className="search-result-tools">
-            <div className="search-type-tabs" role="group" aria-label="Filter by type">
-              {["All", "Movies", "Series"].map((label) => (
-                <button key={label} className={type === label ? "active" : ""} aria-pressed={type === label} onClick={() => setType(label)}>{label}</button>
-              ))}
-            </div>
-          </div>
         </div>
         {visible.length ? (
           <div className="browse-grid search-grid">
