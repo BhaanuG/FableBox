@@ -39,7 +39,7 @@ export default function DownloadsPage() {
   return (
     <div className="library-page downloads-page">
       <header className="downloads-head">
-        <div className="downloads-heading-copy"><span>OFFLINE VIEWING</span><h1>My Downloads</h1></div>
+        <div className="downloads-heading-copy"><h1>My Downloads</h1></div>
         <div className="downloads-count"><b>{String(ready).padStart(2, "0")}</b><span>Ready offline</span></div>
       </header>
       {error && <p className="admin-error" role="alert">{error}</p>}
