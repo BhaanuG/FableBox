@@ -5584,9 +5584,10 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 .home-feature .hero-backdrop:not(.is-ready) { opacity: 0 !important; }
 .home-feature .hero-backdrop.is-ready { opacity: 1 !important; }
 @media (min-width: 1100px) {
-  .browse-grid, .series-grid, .my-list-page .saved-grid, .search-page-results .search-grid {
+  .browse-grid, .series-grid, .search-page-results .search-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+  .my-list-page .saved-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (min-width: 681px) {
   .catalog-page .home-feature + .catalog-results { margin-top: max(120px, calc(100svh - 48vw - 80px)); }
