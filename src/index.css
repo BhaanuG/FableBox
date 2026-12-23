@@ -5558,7 +5558,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   .search-result-tools { width: 100%; justify-content: space-between; gap: 12px; }
   .search-result-tools .search-type-tabs { width: 100%; }
   .search-type-tabs button { flex: 1; }
-  .search-page-results .search-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; }
+  .search-page-results .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 10px; }
 }
 @media (max-width: 520px) {
   .search-page { padding: 82px 16px 66px; }
