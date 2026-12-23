@@ -15,7 +15,8 @@ export default function App() {
   return (
     <AuthProvider>
       <BingeoProvider>
-        {starting ? <RouteLoader /> : <RouterProvider router={router} />}
+        <RouterProvider router={router} />
+        {starting && <div className="startup-overlay"><RouteLoader /></div>}
       </BingeoProvider>
     </AuthProvider>
   )
