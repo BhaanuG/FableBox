@@ -18,6 +18,7 @@ export default function OverviewModal() {
     toggleList,
     watchProgress,
     allTitles,
+    showToast,
   } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,6 +62,7 @@ export default function OverviewModal() {
     || visibleEpisodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey)
     || visibleEpisodes[0];
   const resumesSavedEpisode = chosenEpisode && `${chosenEpisode.season}:${chosenEpisode.number}` === progress?.episodeKey;
+  const canResume = progress?.percent > 0 && (!isSeries || resumesSavedEpisode);
   const related = allTitles
     .filter(
       (candidate) =>
@@ -114,7 +116,7 @@ export default function OverviewModal() {
             <div className="overview-hero-actions mt-5 flex flex-wrap items-center gap-3">
               <button type="button" className="primary-btn" onClick={handlePlay}>
                 <Play size={18} fill="currentColor" />
-                {progress?.percent > 0 && resumesSavedEpisode ? "Resume Watching" : "Play Now"}
+                {canResume ? "Resume Watching" : "Play Now"}
               </button>
               <button
                 type="button"

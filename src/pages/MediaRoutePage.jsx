@@ -47,6 +47,7 @@ export default function MediaRoutePage() {
   const isSeries = item.type === "Series";
   const listed = myList.includes(item.id);
   const progress = watchProgress[item.id];
+  const canResume = progress?.percent > 0 && (!isSeries || `${requestedEpisode?.season}:${requestedEpisode?.number}` === progress.episodeKey);
   const related = allTitles
     .filter(
       (candidate) =>
@@ -83,7 +84,7 @@ export default function MediaRoutePage() {
                 }}
               >
                 <Play size={18} fill="currentColor" />
-                {progress?.percent > 0 ? "Resume Watching" : "Play Now"}
+                {canResume ? "Resume Watching" : "Play Now"}
               </button>
               <button
                 className={`media-detail-save${listed ? " is-saved" : ""}`}
