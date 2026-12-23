@@ -121,11 +121,7 @@ export default function ProfilePage() {
           <p className="profile-identity-note">Your Fable Box profile</p>
         </section>
 
-        <section className="profile-information-panel" aria-labelledby="profile-information-title">
-          <div className="profile-information-heading">
-            <div><span>ACCOUNT DETAILS</span><h2 id="profile-information-title">Account Information</h2></div>
-          </div>
-
+        <section className="profile-information-panel" aria-label="Account details">
           <dl className="profile-details-list">
             <div><dt>Email Address</dt><dd>{email}</dd></div>
             <div><dt>Member Since</dt><dd>{memberSince}</dd></div>

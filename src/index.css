@@ -5257,7 +5257,7 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
 }
 
 .side-rail.is-solid { background: #080808; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.side-rail.is-solid:not(.home-header) { background: rgba(20, 20, 20, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.side-rail.is-solid:not(.home-header) { background: rgba(20, 20, 20, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 
 @media (max-width: 680px) {
   .home-feature,
