@@ -5581,7 +5581,6 @@ html, .home-page { transition: --home-colors 0.5s ease-in-out, --home-top 0.5s e
   background: radial-gradient(ellipse 120% 210svh at 50% 8%, color-mix(in srgb, var(--home-colors, #302619) 38%, transparent), transparent 100%), #080a09;
 }
 .home-feature .hero { background: var(--home-colors, #080a09); }
-.home-feature .hero-meta { color: #fff; font-weight: 700; text-shadow: 0 1px 4px #000, 0 2px 10px #000c; }
 .home-feature .hero-backdrop:not(.is-ready) { opacity: 0 !important; }
 .home-feature .hero-backdrop.is-ready { opacity: 1 !important; }
 .series-catalog .home-feature .hero-backdrop { transform: scale(1.08); }
