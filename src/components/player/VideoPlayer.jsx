@@ -257,7 +257,7 @@ export default function VideoPlayer() {
 
   return (
     <div
-      className={`player${controlsVisible ? " show-controls" : ""}`}
+      className={`player${controlsVisible ? " show-controls" : ""}${buffering && !playbackError ? " is-buffering" : ""}`}
       ref={playerRef}
       tabIndex={-1}
       onFocusCapture={revealControls}

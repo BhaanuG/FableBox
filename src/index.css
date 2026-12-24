@@ -2731,6 +2731,9 @@
 }
 .player.show-controls .player-center-toggle { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
 .player-center-toggle:hover { background: #2b2b2be6; }
+.player.is-buffering .player-top,
+.player.is-buffering .player-controls,
+.player.is-buffering .player-center-toggle { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
 .player-buffering { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; color: #fff; pointer-events: none; background: radial-gradient(circle, #0002, transparent 24%); animation: player-loader-in .18s ease-out both; }
 .player-buffering svg { animation: player-spin 1s linear infinite; }
 .player-buffering-meter { display: grid; place-items: center; }
