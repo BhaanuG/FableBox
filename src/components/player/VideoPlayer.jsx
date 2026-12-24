@@ -27,6 +27,15 @@ function formatTime(time) {
     : `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+function getBufferedPercent(video) {
+  if (!Number.isFinite(video.duration) || video.duration <= 0) return null;
+  let bufferedSeconds = 0;
+  for (let index = 0; index < video.buffered.length; index++) {
+    bufferedSeconds += video.buffered.end(index) - video.buffered.start(index);
+  }
+  return Math.min(100, Math.round(bufferedSeconds / video.duration * 100));
+}
+
 export default function VideoPlayer() {
   const { playing, setPlaying, watchProgress, updateWatchProgress, markTitleCompleted, allTitles, showToast } =
     useBingeo();
@@ -39,6 +48,7 @@ export default function VideoPlayer() {
   const [currentTime, setCurrentTime] = useState(0);
   const [bufferedTime, setBufferedTime] = useState(0);
   const [bufferedPercent, setBufferedPercent] = useState(null);
+  const [segmentLoadPercent, setSegmentLoadPercent] = useState(null);
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -152,6 +162,7 @@ export default function VideoPlayer() {
     setCurrentTime(0);
     setBufferedTime(0);
     setBufferedPercent(null);
+    setSegmentLoadPercent(null);
     setIsPlaying(false);
     setBuffering(false);
     setControlsVisible(true);
@@ -176,6 +187,10 @@ export default function VideoPlayer() {
       if (Hls.isSupported()) {
         hls = new Hls();
         hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
+        hls.on(Hls.Events.FRAG_LOADING, () => setSegmentLoadPercent(0));
+        hls.on(Hls.Events.FRAG_LOAD_PROGRESS, (_, data) => {
+          if (data.stats?.total > 0) setSegmentLoadPercent(Math.min(100, Math.round(data.stats.loaded / data.stats.total * 100)));
+        });
         hls.loadSource(source);
         hls.attachMedia(video);
       } else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
@@ -224,6 +239,7 @@ export default function VideoPlayer() {
     .slice().sort((a, b) => a.season - b.season || a.number - b.number);
   const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
   const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
+  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent : bufferedPercent;
   const playNextEpisode = async () => {
     if (!nextEpisode) return;
     if (playing.localPlaybackSource) {
@@ -270,15 +286,12 @@ export default function VideoPlayer() {
           onProgress={(event) => {
             const video = event.currentTarget;
             const ranges = video.buffered;
-            let bufferedSeconds = 0;
             for (let index = 0; index < ranges.length; index++) {
-              bufferedSeconds += ranges.end(index) - ranges.start(index);
               if (ranges.start(index) <= video.currentTime && ranges.end(index) >= video.currentTime) {
                 setBufferedTime(ranges.end(index));
               }
             }
-            setBufferedPercent(Number.isFinite(video.duration) && video.duration > 0
-              ? Math.min(100, Math.round(bufferedSeconds / video.duration * 100)) : null);
+            setBufferedPercent(getBufferedPercent(video));
           }}
           onTimeUpdate={(event) => {
             const video = event.currentTarget;
@@ -307,7 +320,7 @@ export default function VideoPlayer() {
       {source && <button type="button" className="player-center-toggle" onClick={togglePlayback} aria-label={isPlaying ? "Pause video" : "Play video"}>
         {isPlaying ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" />}
       </button>}
-      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={bufferedPercent === null ? "Buffering video" : `Buffering video, ${bufferedPercent}% buffered`}><LoaderCircle size={42} /><span>{bufferedPercent === null ? "Buffering" : `Buffering · ${bufferedPercent}%`}</span></div>}
+      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={loadingPercent === null ? "Buffering video" : `Buffering video, ${loadingPercent}%`}><span className="player-buffering-meter"><LoaderCircle size={58} /><b>{loadingPercent === null ? "…" : `${loadingPercent}%`}</b></span></div>}
 
       <header className="player-top">
         <button

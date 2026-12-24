@@ -2731,9 +2731,11 @@
 }
 .player.show-controls .player-center-toggle { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
 .player-center-toggle:hover { background: #2b2b2be6; }
-.player-buffering { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #fff; pointer-events: none; background: radial-gradient(circle, #0002, transparent 24%); animation: player-loader-in .18s ease-out both; }
+.player-buffering { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; color: #fff; pointer-events: none; background: radial-gradient(circle, #0002, transparent 24%); animation: player-loader-in .18s ease-out both; }
 .player-buffering svg { animation: player-spin 1s linear infinite; }
-.player-buffering span { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px #000; }
+.player-buffering-meter { display: grid; place-items: center; }
+.player-buffering-meter > * { grid-area: 1 / 1; }
+.player-buffering-meter b { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px #000; }
 @keyframes player-loader-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes player-spin { to { transform: rotate(360deg); } }
 .player-video {
