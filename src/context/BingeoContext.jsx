@@ -260,16 +260,22 @@ export function BingeoProvider({ children }) {
       if (previous && previous.episodeKey === episodeKey && Math.abs(previous.percent - percent) < 1 && currentTime - previous.currentTime < 10) return current;
       return { ...current, [id]: { currentTime, duration, percent, episodeKey, updatedAt: Date.now() } };
     });
-    setWatchHistory((current) => ({
-      ...current,
-      [id]: (() => {
-        const previous = current[id] || {};
-        const percent = completed ? 100 : Math.min(95, Math.round((currentTime / duration) * 100));
-        if (previous.episodeKey === episodeKey && previous.percent === percent && Date.now() - (previous.lastWatchedAt || 0) < 15_000) return previous;
-        return { ...previous, lastWatchedAt: Date.now(), percent,
-          completed: completed || (previous.episodeKey === episodeKey && previous.completed) || false, episodeKey };
-      })(),
-    }));
+    setWatchHistory((current) => {
+      const previous = current[id] || {};
+      const percent = completed ? 100 : Math.min(95, Math.round((currentTime / duration) * 100));
+      const now = Date.now();
+      if (previous.episodeKey === episodeKey && previous.percent === percent && now - (previous.lastWatchedAt || 0) < 15_000) return current;
+      return {
+        ...current,
+        [id]: {
+          ...previous,
+          lastWatchedAt: now,
+          percent,
+          completed: completed || (previous.episodeKey === episodeKey && previous.completed) || false,
+          episodeKey,
+        },
+      };
+    });
   };
 
   return (
