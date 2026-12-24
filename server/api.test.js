@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
-import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
+import { catalogReady, handleMedia, isMediaRef, isPosterPath } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
 import { mediaOverviewPath, mediaWatchPath } from "../src/utils/mediaRoutes.js";
 
@@ -46,14 +46,6 @@ test("private media references accept only fixed UUID paths", () => {
   assert.equal(parseContent({ ...title, image: `/api/media/posters/${id}`, videoSrc: `bingeo:video:${id}` })?.videoSrc, `bingeo:video:${id}`);
 });
 
-test("HLS playlists stay on the authenticated stream route", () => {
-  const token = "a".repeat(64);
-  assert.match(rewritePlaylist("#EXTM3U\nv480/index.m3u8", token, "index.m3u8"), /\/api\/streams\/a{64}\/v480\/index\.m3u8/);
-  assert.match(rewritePlaylist("#EXTM3U\nseg_00000.ts", token, "v480/index.m3u8"), /\/api\/streams\/a{64}\/v480\/seg_00000\.ts/);
-  assert.throws(() => rewritePlaylist("https://example.com/video.ts", token, "v480/index.m3u8"));
-  assert.throws(() => rewritePlaylist('#EXT-X-KEY:URI="https://example.com/key"', token, "v480/index.m3u8"));
-});
-
 test("series episodes are validated and playback URLs stay out of the catalog", () => {
   const episode = { season: 1, number: 1, title: "Pilot", description: "First episode", image: "", videoSrc: "https://example.com/pilot.m3u8" };
   const series = { ...title, type: "Series", episodes: [episode] };
@@ -94,8 +86,9 @@ test("signed-out session check does not wait for MongoDB", async () => {
 test("catalog and upload routes enforce server-side account roles", async () => {
   let account = null;
   const collections = {
-    sessions: { async findOne() { return account ? { _id: "session", userId: "user" } : null; } },
+    sessions: { async dropIndex() {}, async findOne() { return account ? { _id: "session", userId: "user" } : null; } },
     users: { async findOne() { return account; } },
+    loginAttempts: { async findOneAndUpdate() { return { count: 1 }; } },
   };
   const client = { async connect() {}, db() { return { collection(name) { return {
     async createIndex() {}, ...(collections[name] || {}),
@@ -119,8 +112,9 @@ test("a published movie can issue and redeem a watch ticket", async () => {
   let ticket;
   let reservationAttempts = 0;
   const collections = {
-    sessions: { findOne: async () => ({ _id: "session", userId: "user" }) },
+    sessions: { dropIndex: async () => {}, findOne: async () => ({ _id: "session", userId: "user" }) },
     users: { findOne: async () => ({ _id: "user", role: "user" }) },
+    loginAttempts: { findOneAndUpdate: async () => ({ count: 1 }) },
     content: { findOne: async (_, options) => Object.fromEntries(Object.keys(options.projection).map((key) => [key, movie[key]])) },
     watchTickets: { insertOne: async (value) => { ticket = value; }, findOneAndDelete: async () => ticket },
     watchCodeHistory: { insertOne: async () => { if (reservationAttempts++ === 0) throw { code: 11000 }; } },

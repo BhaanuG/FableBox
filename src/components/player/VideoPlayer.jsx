@@ -48,7 +48,6 @@ export default function VideoPlayer() {
   const [currentTime, setCurrentTime] = useState(0);
   const [bufferedTime, setBufferedTime] = useState(0);
   const [bufferedPercent, setBufferedPercent] = useState(null);
-  const [segmentLoadPercent, setSegmentLoadPercent] = useState(null);
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -162,7 +161,6 @@ export default function VideoPlayer() {
     setCurrentTime(0);
     setBufferedTime(0);
     setBufferedPercent(null);
-    setSegmentLoadPercent(null);
     setIsPlaying(false);
     setBuffering(false);
     setControlsVisible(true);
@@ -175,29 +173,6 @@ export default function VideoPlayer() {
     setSourceLoading(false);
     setBuffering(Boolean(nextSource && !playing?.localPlaybackSource));
   }, [playing?.localPlaybackSource, playing?.playbackSource]);
-
-  const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
-  useEffect(() => {
-    if (!source || !isHls || !videoRef.current) return;
-    const video = videoRef.current;
-    let active = true;
-    let hls;
-    import("hls.js").then(({ default: Hls }) => {
-      if (!active) return;
-      if (Hls.isSupported()) {
-        hls = new Hls();
-        hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
-        hls.on(Hls.Events.FRAG_LOADING, () => setSegmentLoadPercent(0));
-        hls.on(Hls.Events.FRAG_LOAD_PROGRESS, (_, data) => {
-          if (data.stats?.total > 0) setSegmentLoadPercent(Math.min(100, Math.round(data.stats.loaded / data.stats.total * 100)));
-        });
-        hls.loadSource(source);
-        hls.attachMedia(video);
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
-      else setPlaybackError(true);
-    }).catch(() => { if (active) setPlaybackError(true); });
-    return () => { active = false; hls?.destroy(); video.removeAttribute("src"); video.load(); };
-  }, [source, isHls]);
 
   if (!playing) return null;
 
@@ -239,7 +214,7 @@ export default function VideoPlayer() {
     .slice().sort((a, b) => a.season - b.season || a.number - b.number);
   const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
   const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
-  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent ?? 0 : bufferedPercent ?? 0;
+  const loadingPercent = bufferedPercent ?? 0;
   const playNextEpisode = async () => {
     if (!nextEpisode) return;
     if (playing.localPlaybackSource) {
@@ -271,7 +246,7 @@ export default function VideoPlayer() {
       {source ? (
         <video
           ref={videoRef}
-          src={isHls ? undefined : source}
+          src={source}
           className="player-video"
           autoPlay
           preload="auto"

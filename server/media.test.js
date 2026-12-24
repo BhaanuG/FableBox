@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { deleteMedia, handleMedia, parseVideoRange } from "./media.js";
+import { clearVideoVariants, createStream, deleteMedia, handleMedia, parseVideoRange } from "./media.js";
 import { chunkSize } from "./storage.js";
 
 test("video playback ranges support browser open-ended requests within the delivery limit", () => {
@@ -22,7 +22,7 @@ function uploadHarness(kind) {
     insertOne: async (record) => { records.set(record._id, record); },
     findOne: async (query) => [...records.values()].find((record) => Object.entries(query).every(([key, value]) => JSON.stringify(record[key]) === JSON.stringify(value))) || null,
     findOneAndUpdate: async (query, update) => { const record = records.get(query._id); if (!record || record.status !== query.status) return null; const before = { ...record }; Object.assign(record, update.$set); return before; },
-    updateOne: async (query, update) => { Object.assign(records.get(query._id), update.$set); },
+    updateOne: async (query, update) => { Object.assign(records.get(query._id), update.$set); return { matchedCount: 1 }; },
     updateMany: async (query, update) => { for (const record of records.values()) if (query.$or?.some((part) => part.contentId === record.contentId || part._id?.$in?.includes(record._id)) && query.status.$in.includes(record.status)) Object.assign(record, update.$set); },
     deleteOne: async (query) => { if (records.get(query._id)?.status === query.status) records.delete(query._id); },
   };
@@ -46,7 +46,7 @@ function uploadHarness(kind) {
     const response = {};
     await handleMedia({ url: path, method, headers: { "content-type": "application/octet-stream" }, body: Buffer.isBuffer(body) ? body : undefined }, response, {
       database: { collection: () => uploads }, user: { role: "admin" }, session: {},
-      content: { findOne: async () => title, updateOne: async (_, update) => { Object.assign(title, update.$set); } },
+      content: { findOne: async () => title, updateOne: async (_, update) => { Object.assign(title, update.$set); return { matchedCount: 1 }; } },
       path, method, readBody: async () => body, getStorage,
       send: (_, status, data) => { response.status = status; response.data = data; },
     });
@@ -76,15 +76,36 @@ for (const [kind, size, mime] of [["poster", 1024, "image/png"], ["video", chunk
         assert.deepEqual(resumed.completedParts, [1]);
       }
     }
-    const status = kind === "video" ? "queued" : "ready";
+    const status = "ready";
     assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, status);
     assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, status);
     const key = kind === "poster" ? `posters/${started.id}.png` : `sources/${started.id}`;
     assert.deepEqual(objects.get(key), bytes);
     assert.equal(objects.size, 1);
-    assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : "");
+    assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : `bingeo:video:${started.id}`);
   });
 }
+
+test("stream grants always serve the uploaded source file", async () => {
+  const upload = { _id: "123e4567-e89b-42d3-a456-426614174000", kind: "video", contentId: 1, status: "ready", outputPrefix: "hls/old-copy" };
+  let grant;
+  const database = { collection: (name) => name === "uploads"
+    ? { findOne: async () => upload }
+    : { insertOne: async (value) => { grant = value; } } };
+  const result = await createStream(database, { _id: "user" }, { _id: "session" }, `bingeo:video:${upload._id}`, 1);
+  assert.match(result.videoSrc, /^\/api\/streams\/[0-9a-f]{64}\/source$/);
+  assert.equal(grant.uploadId, upload._id);
+});
+
+test("legacy variant cleanup removes HLS copies and preserves uploaded sources", async () => {
+  const objects = new Map([["hls/one/segment.ts", Buffer.from("variant")], ["sources/one", Buffer.from("original")]]);
+  await clearVideoVariants(undefined, () => ({ send: async (command) => {
+    if (command.constructor.name === "ListObjectsV2Command") return { Contents: [...objects.keys()].filter((key) => key.startsWith(command.input.Prefix)).map((Key) => ({ Key })) };
+    if (command.constructor.name === "DeleteObjectCommand") { objects.delete(command.input.Key); return {}; }
+    throw new Error(`Unexpected ${command.constructor.name}`);
+  } }));
+  assert.deepEqual([...objects.keys()], ["sources/one"]);
+});
 
 test("cancel clears temporary bytes and aborts the multipart upload", async () => {
   const { call, objects, parts, records } = uploadHarness("video");
