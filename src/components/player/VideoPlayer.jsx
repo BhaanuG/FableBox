@@ -17,6 +17,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useBingeo } from "../../context/BingeoContext";
 import { mediaOverviewPath, startWatch } from "../../utils/mediaRoutes";
 import { getOfflineDownload, offlineKey, openOfflineMedia } from "../../utils/offlineDownloads";
+import { parseHlsQualities } from "../../utils/hlsQuality";
 
 function formatTime(time) {
   if (!Number.isFinite(time) || time < 0) return "--:--";
@@ -192,6 +193,11 @@ export default function VideoPlayer() {
     const video = videoRef.current;
     let active = true;
     let hls;
+    fetch(source, { credentials: "same-origin" }).then((response) => response.ok ? response.text() : "").then((playlist) => {
+      if (!active) return;
+      const levels = parseHlsQualities(playlist);
+      if (levels.length) setQualityOptions(levels);
+    }).catch(() => {});
     import("hls.js").then(({ default: Hls }) => {
       if (!active) return;
       if (Hls.isSupported()) {
@@ -212,19 +218,7 @@ export default function VideoPlayer() {
         });
         hls.loadSource(source);
         hls.attachMedia(video);
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = source;
-        fetch(source, { credentials: "same-origin" }).then((response) => response.ok ? response.text() : "").then((playlist) => {
-          if (!active) return;
-          const levels = [];
-          let height = null;
-          for (const line of playlist.split(/\r?\n/)) {
-            if (line.startsWith("#EXT-X-STREAM-INF:")) height = Number(line.match(/RESOLUTION=\d+x(\d+)/)?.[1]) || null;
-            else if (height && line && !line.startsWith("#")) { levels.push({ id: `native:${height}`, height, url: line }); height = null; }
-          }
-          setQualityOptions(levels.sort((a, b) => b.height - a.height));
-        }).catch(() => {});
-      }
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
       else setPlaybackError(true);
     }).catch(() => { if (active) setPlaybackError(true); });
     return () => {
@@ -466,7 +460,7 @@ export default function VideoPlayer() {
             />
           </div>
           <div className="player-control-group player-control-end">
-            {qualityOptions.length > 0 && <div className="player-quality">
+            {isHls && <div className="player-quality">
               <button type="button" className="player-quality-button" aria-label={`Stream quality: ${quality === "auto" ? "Auto" : `${qualityOptions.find((option) => option.id === quality)?.height}p`}`} aria-haspopup="menu" aria-expanded={qualityMenuOpen} onClick={(event) => { event.stopPropagation(); setQualityMenuOpen((open) => !open); }}>
                 <Settings2 size={18} />
                 <span>{quality === "auto" ? activeQuality ? `Auto · ${activeQuality}p` : "Auto" : `${qualityOptions.find((option) => option.id === quality)?.height}p`}</span>
@@ -474,6 +468,7 @@ export default function VideoPlayer() {
               {qualityMenuOpen && <div className="player-quality-menu" role="menu" aria-label="Stream quality" onClick={(event) => event.stopPropagation()}>
                 <button type="button" role="menuitemradio" aria-checked={quality === "auto"} onClick={(event) => { event.stopPropagation(); selectQuality("auto"); }}>Auto</button>
                 {qualityOptions.map((option) => <button key={option.id} type="button" role="menuitemradio" aria-checked={quality === option.id} onClick={(event) => { event.stopPropagation(); selectQuality(option.id); }}>{option.height}p</button>)}
+                {!qualityOptions.length && <span className="player-quality-loading">Loading qualities…</span>}
               </div>}
             </div>}
             <button onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>

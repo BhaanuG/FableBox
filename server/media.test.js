@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { clearVideoVariants, createStream, deleteMedia, handleMedia, parseVideoRange } from "./media.js";
 import { chunkSize } from "./storage.js";
+import { parseHlsQualities } from "../src/utils/hlsQuality.js";
 
 test("video playback ranges support browser open-ended requests within the delivery limit", () => {
   assert.deepEqual(parseVideoRange("bytes=0-", 20 * 1024 * 1024), { start: 0, end: 8 * 1024 * 1024 - 1 });
@@ -10,6 +11,13 @@ test("video playback ranges support browser open-ended requests within the deliv
   assert.deepEqual(parseVideoRange("bytes=900-", 1000), { start: 900, end: 999 });
   assert.equal(parseVideoRange("bytes=-500", 1000), null);
   assert.equal(parseVideoRange("bytes=1000-", 1000), null);
+});
+
+test("player quality options map HLS resolutions to playlist URLs", () => {
+  assert.deepEqual(parseHlsQualities("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=3,RESOLUTION=1280x720\n/api/streams/token/v720/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=854x480\n/api/streams/token/v480/index.m3u8"), [
+    { id: "0", level: 0, height: 720, url: "/api/streams/token/v720/index.m3u8" },
+    { id: "1", level: 1, height: 480, url: "/api/streams/token/v480/index.m3u8" },
+  ]);
 });
 
 function uploadHarness(kind) {
