@@ -243,7 +243,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           source = episode?.videoSrc;
         } else if (season !== null || number !== null) return send(res, 400, { error: "Invalid movie episode" });
         if (!isMediaRef(source)) return send(res, 404, { error: "Video unavailable" });
-        const upload = await database.collection("uploads").findOne({ _id: source.slice(13), contentId: id, kind: "video", status: "ready", episode: episode ? { season, number } : null });
+        const upload = await database.collection("uploads").findOne({ _id: source.slice(13), contentId: id, kind: "video", episode: episode ? { season, number } : null,
+          $or: [{ status: "ready" }, { status: "processing", sourceRetention: true }] });
         if (!upload) return send(res, 404, { error: "Video unavailable" });
         const range = req.headers.range?.match(/^bytes=(\d+)-(\d+)$/);
         const start = range ? Number(range[1]) : -1;

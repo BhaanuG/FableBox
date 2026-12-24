@@ -68,12 +68,13 @@ for (const [kind, size, mime] of [["poster", 1024, "image/png"], ["video", chunk
         assert.deepEqual(resumed.completedParts, [1]);
       }
     }
-    assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, "ready");
-    assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, "ready");
+    const status = kind === "video" ? "queued" : "ready";
+    assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, status);
+    assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, status);
     const key = kind === "poster" ? `posters/${started.id}.png` : `sources/${started.id}`;
     assert.deepEqual(objects.get(key), bytes);
     assert.equal(objects.size, 1);
-    assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : `bingeo:video:${started.id}`);
+    assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : "");
   });
 }
 

@@ -11,6 +11,7 @@ import { bucket, secret, storage } from "../server/storage.js";
 
 const uri = secret("MONGODB_URI");
 if (!uri) throw new Error("MONGODB_URI is required");
+const databaseName = secret("MONGODB_DB") || "bingeo";
 const mongo = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
 const workerId = randomUUID();
 const leaseMs = 5 * 60 * 1000;
@@ -103,7 +104,7 @@ async function processJob(database, job, leaseId) {
     try {
       await transaction.withTransaction(async () => {
         const claimed = await uploads.updateOne({ _id: job._id, leaseId, status: "processing" },
-          { $set: { status: "ready", outputPrefix, completedAt: new Date() }, $unset: { leaseUntil: "", leaseId: "", error: "" } }, { session: transaction });
+          { $set: { status: "ready", outputPrefix, completedAt: new Date() }, $unset: { leaseUntil: "", leaseId: "", error: "", processingError: "", sourceRetention: "" } }, { session: transaction });
         if (!claimed.matchedCount) throw new Error("Worker lease expired");
         const previous = await content.findOne(selector, { session: transaction });
         const oldSource = job.episode
@@ -116,18 +117,18 @@ async function processJob(database, job, leaseId) {
       });
       published = true;
     } finally { await transaction.endSession(); }
-    try {
-      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: job.key }));
-      await uploads.updateOne({ _id: job._id }, { $set: { sourceDeletedAt: new Date() } });
-    } catch (error) { console.error("Source cleanup failed", job._id, error.name); }
     console.log("Media ready", job._id);
   } catch (error) {
     console.error("Media processing failed", job._id, error.message);
     if (!published) {
+      const keepSource = job.sourceRetention || job.status === "ready";
       const failed = await uploads.updateOne({ _id: job._id, leaseId, status: "processing" },
-        { $set: { status: "failed", error: "Processing failed. Upload the file again." }, $unset: { leaseUntil: "", leaseId: "" } });
+        { $set: keepSource
+          ? { status: "ready", processingError: "Playback conversion failed. The original remains available." }
+          : { status: "failed", error: "Processing failed. Upload the file again." },
+        $unset: { leaseUntil: "", leaseId: "", sourceRetention: "" } });
       for (const key of uploadedKeys) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => {});
-      if (failed.matchedCount) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: job.key })).catch(() => {});
+      if (failed.matchedCount && !keepSource) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: job.key })).catch(() => {});
     }
   } finally {
     clearInterval(heartbeat);
@@ -157,7 +158,7 @@ async function deleteMedia(database, job, leaseId) {
 }
 
 await mongo.connect();
-const database = mongo.db("bingeo");
+const database = mongo.db(databaseName);
 console.log("iStrem media worker ready", workerId);
 let lastCleanup = 0;
 while (true) {
@@ -172,13 +173,6 @@ while (true) {
           await database.collection("uploads").deleteOne({ _id: upload._id, status: "uploading" });
         } catch (error) { console.error("Stale upload cleanup failed", upload._id, error.name); }
       }
-      const leftoverSources = await database.collection("uploads").find({ kind: "video", status: "ready", sourceDeletedAt: { $exists: false } }).limit(20).toArray();
-      for (const upload of leftoverSources) {
-        try {
-          await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
-          await database.collection("uploads").updateOne({ _id: upload._id, status: "ready" }, { $set: { sourceDeletedAt: new Date() } });
-        } catch (error) { console.error("Source cleanup failed", upload._id, error.name); }
-      }
     }
     const deletionLeaseId = randomUUID();
     const now = new Date();
@@ -188,10 +182,14 @@ while (true) {
     { sort: { createdAt: 1 }, returnDocument: "after" });
     if (deletion) { await deleteMedia(database, deletion, deletionLeaseId); continue; }
     const leaseId = randomUUID();
-    const job = await database.collection("uploads").findOneAndUpdate({ kind: "video", $or: [
-      { status: "queued" }, { status: "processing", leaseUntil: { $lte: now } },
-    ] }, { $set: { status: "processing", leaseId, leaseUntil: new Date(now.getTime() + leaseMs), startedAt: now } },
-    { sort: { createdAt: 1 }, returnDocument: "after" });
+    const uploads = database.collection("uploads");
+    const lease = { leaseId, leaseUntil: new Date(now.getTime() + leaseMs), startedAt: now };
+    const job = await uploads.findOneAndUpdate({ kind: "video", status: "queued" },
+      { $set: { ...lease, status: "processing", sourceRetention: false } }, { sort: { createdAt: 1 }, returnDocument: "before" })
+      || await uploads.findOneAndUpdate({ kind: "video", status: "processing", leaseUntil: { $lte: now } },
+        { $set: lease }, { sort: { createdAt: 1 }, returnDocument: "before" })
+      || await uploads.findOneAndUpdate({ kind: "video", status: "ready", outputPrefix: { $exists: false }, sourceDeletedAt: { $exists: false }, processingError: { $exists: false } },
+        { $set: { ...lease, status: "processing", sourceRetention: true } }, { sort: { createdAt: 1 }, returnDocument: "before" });
     if (job) await processJob(database, job, leaseId);
     else await sleep(5000);
   } catch (error) { console.error("Worker loop failed", error.name); await sleep(10000); }

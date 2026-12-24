@@ -131,11 +131,15 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     setError(""); setStatus("Preparing");
     try {
       const completed = await request(`/api/admin/uploads/${id}/complete`, "POST");
-      if (completed.status !== "ready") throw new Error("Upload is not ready.");
-      setFinalizeId(null); setStatus("Ready"); notified.current = id;
-      if (targetId.current || title?.id) await uploadHandle(handleKey(targetId.current || title.id), null).catch(() => {});
-      await onReady(targetId.current || title?.id);
-      if (queuedFile) onQueueComplete?.();
+      setFinalizeId(null);
+      if (completed.status === "ready") {
+        setStatus("Ready"); notified.current = id;
+        if (targetId.current || title?.id) await uploadHandle(handleKey(targetId.current || title.id), null).catch(() => {});
+        await onReady(targetId.current || title?.id);
+        if (queuedFile) onQueueComplete?.();
+      } else if (["queued", "processing"].includes(completed.status)) {
+        setJobId(id); setStatus("Processing");
+      } else throw new Error("Upload is not ready.");
     } catch (cause) { setStatus(""); setError(cause.message); }
   };
 

@@ -1,4 +1,4 @@
-import { getOfflineDownload, offlineKey, openOfflineMedia } from "./offlineDownloads";
+import { getOfflineDownload, offlineKey, openOfflineMedia } from "./offlineDownloads.js";
 
 export function titleToSlug(title) {
   return title
