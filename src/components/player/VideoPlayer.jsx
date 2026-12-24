@@ -38,6 +38,7 @@ export default function VideoPlayer() {
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [bufferedTime, setBufferedTime] = useState(0);
+  const [bufferedPercent, setBufferedPercent] = useState(null);
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -150,6 +151,7 @@ export default function VideoPlayer() {
     setDuration(0);
     setCurrentTime(0);
     setBufferedTime(0);
+    setBufferedPercent(null);
     setIsPlaying(false);
     setBuffering(false);
     setControlsVisible(true);
@@ -268,12 +270,15 @@ export default function VideoPlayer() {
           onProgress={(event) => {
             const video = event.currentTarget;
             const ranges = video.buffered;
+            let bufferedSeconds = 0;
             for (let index = 0; index < ranges.length; index++) {
+              bufferedSeconds += ranges.end(index) - ranges.start(index);
               if (ranges.start(index) <= video.currentTime && ranges.end(index) >= video.currentTime) {
                 setBufferedTime(ranges.end(index));
-                break;
               }
             }
+            setBufferedPercent(Number.isFinite(video.duration) && video.duration > 0
+              ? Math.min(100, Math.round(bufferedSeconds / video.duration * 100)) : null);
           }}
           onTimeUpdate={(event) => {
             const video = event.currentTarget;
@@ -302,7 +307,7 @@ export default function VideoPlayer() {
       {source && <button type="button" className="player-center-toggle" onClick={togglePlayback} aria-label={isPlaying ? "Pause video" : "Play video"}>
         {isPlaying ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" />}
       </button>}
-      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label="Buffering video"><LoaderCircle size={42} /></div>}
+      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={bufferedPercent === null ? "Buffering video" : `Buffering video, ${bufferedPercent}% buffered`}><LoaderCircle size={42} /><span>{bufferedPercent === null ? "Buffering" : `Buffering · ${bufferedPercent}%`}</span></div>}
 
       <header className="player-top">
         <button
