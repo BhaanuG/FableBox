@@ -20,7 +20,7 @@ export function mediaDetailsPath(item) {
 }
 
 export function mediaOverviewPath(item) {
-  return mediaDetailsPath(item)
+  return `/${item.type === 'Series' ? 'Series' : 'Movie'}/Over-View/${item.id}-${titleToSlug(item.title)}`
 }
 
 export function mediaWatchPath(item, code) {

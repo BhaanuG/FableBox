@@ -3,7 +3,12 @@ import test from "node:test";
 import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
 import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
-import { mediaWatchPath } from "../src/utils/mediaRoutes.js";
+import { mediaOverviewPath, mediaWatchPath } from "../src/utils/mediaRoutes.js";
+
+test("player return paths use the explicit title overview URL", () => {
+  assert.equal(mediaOverviewPath({ title: "Doctor Stranger", type: "Series", id: 12 }), "/Series/Over-View/12-Doctor-Stranger");
+  assert.equal(mediaOverviewPath({ title: "Example Movie", type: "Movie", id: 7 }), "/Movie/Over-View/7-Example-Movie");
+});
 
 test("watch codes use 15 unique mixed-case alphanumeric characters", () => {
   const codes = Array.from({ length: 1000 }, newWatchCode);
