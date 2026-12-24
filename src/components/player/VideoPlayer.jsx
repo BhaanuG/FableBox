@@ -239,7 +239,7 @@ export default function VideoPlayer() {
     .slice().sort((a, b) => a.season - b.season || a.number - b.number);
   const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
   const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
-  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent : bufferedPercent;
+  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent ?? 0 : bufferedPercent ?? 0;
   const playNextEpisode = async () => {
     if (!nextEpisode) return;
     if (playing.localPlaybackSource) {
@@ -320,7 +320,7 @@ export default function VideoPlayer() {
       {source && <button type="button" className="player-center-toggle" onClick={togglePlayback} aria-label={isPlaying ? "Pause video" : "Play video"}>
         {isPlaying ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" />}
       </button>}
-      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={loadingPercent === null ? "Buffering video" : `Buffering video, ${loadingPercent}%`}><span className="player-buffering-meter"><LoaderCircle size={58} /><b>{loadingPercent === null ? "…" : `${loadingPercent}%`}</b></span></div>}
+      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={`Buffering video, ${loadingPercent}%`}><span className="player-buffering-meter"><LoaderCircle size={58} /><b>{loadingPercent}%</b></span></div>}
 
       <header className="player-top">
         <button
