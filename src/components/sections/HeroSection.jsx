@@ -8,11 +8,13 @@ import { mediaDetailsPath, startWatch } from "../../utils/mediaRoutes";
 export default function HeroSection({ item: heroTitle }) {
   const [imageReady, setImageReady] = useState(false);
   const [portraitFailed, setPortraitFailed] = useState(false);
+  const [landscapeFailed, setLandscapeFailed] = useState(false);
   const { showToast } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const openTitlePage = () => navigate(mediaDetailsPath(heroTitle), { state: { from: location.pathname } });
-  const landscapePoster = heroTitle.image || heroTitle.posterRef;
+  const fallbackPoster = heroTitle.posterRef || heroTitle.image;
+  const landscapePoster = landscapeFailed ? fallbackPoster : heroTitle.image || fallbackPoster;
   const portraitPoster = portraitFailed ? "" : heroTitle.portraitImage || heroTitle.portraitPosterRef;
 
   return (
@@ -26,9 +28,15 @@ export default function HeroSection({ item: heroTitle }) {
           fetchPriority="high"
           decoding="async"
           onLoad={() => setImageReady(true)}
-          onError={() => {
-            if (portraitPoster) setPortraitFailed(true);
-            else setImageReady(true);
+          onError={(event) => {
+            const currentSource = event.currentTarget.currentSrc;
+            if (portraitPoster && currentSource === new URL(portraitPoster, document.baseURI).href) {
+              setPortraitFailed(true);
+            } else if (!landscapeFailed && fallbackPoster && currentSource !== new URL(fallbackPoster, document.baseURI).href) {
+              setLandscapeFailed(true);
+            } else {
+              setImageReady(true);
+            }
           }}
         />
       </picture>
