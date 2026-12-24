@@ -24,11 +24,9 @@ export default function OverviewModal() {
   const location = useLocation();
   const dialogRef = useRef(null);
   const [selectedSeason, setSelectedSeason] = useState(null);
-  const [selectedEpisodeKey, setSelectedEpisodeKey] = useState(null);
 
   useEffect(() => {
     setSelectedSeason(null);
-    setSelectedEpisodeKey(null);
   }, [overviewItem?.id]);
 
   useEffect(() => {
@@ -58,8 +56,7 @@ export default function OverviewModal() {
   const savedEpisode = episodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey);
   const activeSeason = seasons.includes(selectedSeason) ? selectedSeason : savedEpisode?.season || seasons[0];
   const visibleEpisodes = episodes.filter((episode) => episode.season === activeSeason);
-  const chosenEpisode = visibleEpisodes.find((episode) => `${episode.season}:${episode.number}` === selectedEpisodeKey)
-    || visibleEpisodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey)
+  const chosenEpisode = visibleEpisodes.find((episode) => `${episode.season}:${episode.number}` === progress?.episodeKey)
     || visibleEpisodes[0];
   const resumesSavedEpisode = chosenEpisode && `${chosenEpisode.season}:${chosenEpisode.number}` === progress?.episodeKey;
   const canResume = progress?.percent > 0 && (!isSeries || resumesSavedEpisode);
@@ -70,8 +67,8 @@ export default function OverviewModal() {
     )
     .slice(0, 6);
 
-  const handlePlay = () => {
-    const target = chosenEpisode ? { ...overviewItem, episode: chosenEpisode } : overviewItem;
+  const handlePlay = (episode = chosenEpisode) => {
+    const target = episode ? { ...overviewItem, episode } : overviewItem;
     closeOverview();
     startWatch(target, navigate, location.pathname, showToast);
   };
@@ -175,11 +172,11 @@ export default function OverviewModal() {
 
           {isSeries && episodes.length > 0 && <section className="media-episodes !my-0" aria-labelledby="overview-episodes-title">
             <div className="media-episodes-head"><h2 id="overview-episodes-title">Seasons &amp; Episodes</h2><span>{episodeCount} episodes</span></div>
-            <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => { setSelectedSeason(number); setSelectedEpisodeKey(null); }}>Season {number}</button>)}</div>
+            <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => setSelectedSeason(number)}>Season {number}</button>)}</div>
             {visibleEpisodes.map((episode) => {
               const key = `${episode.season}:${episode.number}`;
               return <div className="media-episode-row overview-episode-row" key={key}>
-                <button type="button" className="media-episode" aria-pressed={chosenEpisode === episode} onClick={() => setSelectedEpisodeKey(key)}>
+                <button type="button" className="media-episode" aria-label={`Play episode ${episode.number}: ${episode.title}`} onClick={() => handlePlay(episode)}>
                   <img src={episode.image || overviewItem.image} alt="" loading="lazy" />
                   <span className="media-episode-copy"><small>Episode {episode.number}</small><b>{episode.title}</b></span>
                   <Play size={20} aria-hidden="true" />
