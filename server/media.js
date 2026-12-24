@@ -80,6 +80,18 @@ async function listUploadParts(upload, client) {
   return parts;
 }
 
+export function rewritePlaylist(playlist, token, name) {
+  const prefix = `/api/streams/${token}/`;
+  const folder = name.includes("/") ? name.split("/")[0] + "/" : "";
+  return playlist.split(/\r?\n/).map((line) => {
+    if (!line) return line;
+    if (line.startsWith("#")) { if (/URI\s*=/.test(line)) throw new Error("Invalid stored playlist"); return line; }
+    if (name === "index.m3u8" ? !/^(?:v720|v480)\/index\.m3u8$/.test(line) : !/^seg_\d{5}\.ts$/.test(line))
+      throw new Error("Invalid stored playlist");
+    return prefix + folder + line;
+  }).join("\n");
+}
+
 export function isMediaRef(value) { return typeof value === "string" && mediaId.test(value.slice(13)) && value.startsWith("bingeo:video:"); }
 export function isPosterPath(value) { return typeof value === "string" && value.startsWith("/api/media/posters/") && mediaId.test(value.slice(19)); }
 export const catalogReady = (item) => Boolean(isPosterPath(item?.image) && (item.type === "Movie"
@@ -120,7 +132,7 @@ export async function createStream(database, user, session, source, contentId, e
     tokenHash: createHash("sha256").update(token).digest("hex"), userId: user._id, sessionId: session._id,
     uploadId: upload._id, contentId, episode: episode || null, expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000),
   });
-  return { videoSrc: `/api/streams/${token}/source` };
+  return { videoSrc: `/api/streams/${token}/${upload.outputPrefix ? "index.m3u8" : "source"}` };
 }
 
 export function parseVideoRange(header, size) {
@@ -309,25 +321,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
       await deleteMedia(database, [mediaRef(upload._id)]);
       return send(res, 404, { error: "Title or episode not found" });
     }
-    const previous = await content.findOne(selector);
-    const oldSource = upload.episode
-      ? previous?.episodes?.find((entry) => entry.season === upload.episode.season && entry.number === upload.episode.number)?.videoSrc
-      : previous?.videoSrc;
-    const update = upload.episode
-      ? { $set: { "episodes.$[episode].videoSrc": mediaRef(upload._id), updatedAt: new Date() } }
-      : { $set: { videoSrc: mediaRef(upload._id), updatedAt: new Date() } };
-    const options = upload.episode
-      ? { arrayFilters: [{ "episode.season": upload.episode.season, "episode.number": upload.episode.number }] }
-      : {};
-    const published = await content.updateOne(selector, update, options);
-    if (!published.matchedCount) return send(res, 404, { error: "Title or episode not found" });
-    const ready = await uploads.updateOne({ _id: upload._id, status: "uploading" }, {
-      $set: { status: "ready", completedAt: new Date() },
-      $unset: { outputPrefix: "", leaseId: "", leaseUntil: "", sourceRetention: "", processingError: "", error: "" },
-    });
-    if (!ready.matchedCount) return send(res, 409, { error: "Upload state changed" });
-    if (oldSource?.startsWith("bingeo:video:") && oldSource !== mediaRef(upload._id)) await deleteMedia(database, [oldSource]);
-    return send(res, 200, { status: "ready" });
+    await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { status: "queued", completedAt: new Date() } });
+    return send(res, 200, { status: "queued" });
   }
   const posterMatch = path.match(/^\/media\/posters\/([0-9a-f-]{36})$/i);
   if (posterMatch && method === "GET" && mediaId.test(posterMatch[1])) {
@@ -339,24 +334,40 @@ export async function handleMedia(req, res, { database, user, session, content, 
     object.Body.pipe(res);
     return;
   }
-  const streamMatch = path.match(/^\/streams\/([0-9a-f]{64})\/source$/);
+  const streamMatch = path.match(/^\/streams\/([0-9a-f]{64})\/(source|index\.m3u8|(?:v720|v480)\/(?:index\.m3u8|seg_\d{5}\.ts))$/);
   if (streamMatch && method === "GET" && streamToken.test(streamMatch[1])) {
     const grant = await database.collection("streams").findOne({ tokenHash: createHash("sha256").update(streamMatch[1]).digest("hex"),
       userId: user._id, sessionId: session._id, expiresAt: { $gt: new Date() } });
     if (!grant) return send(res, 403, { error: "Stream unavailable" });
+    const name = streamMatch[2];
     const upload = await uploads.findOne({ _id: grant.uploadId, kind: "video",
       $or: [{ status: "ready" }, { status: "processing", sourceRetention: true }] });
     const title = await content.findOne({ id: grant.contentId });
     if (!isReleased(title) || !catalogReady(title)) return send(res, 404, { error: "Stream unavailable" });
     const source = grant.episode ? title?.episodes?.find((entry) => entry.season === grant.episode.season && entry.number === grant.episode.number)?.videoSrc : title?.videoSrc;
     if (!upload || source !== mediaRef(upload._id)) return send(res, 404, { error: "Stream unavailable" });
-    const rangeHeader = req.headers.range;
-    const range = parseVideoRange(rangeHeader, upload.size);
-    if (rangeHeader && !range) {
-      res.writeHead(416, { "Content-Range": `bytes */${upload.size}`, "Cache-Control": "private, no-store" });
-      return res.end();
+    if (name === "source") {
+      const rangeHeader = req.headers.range;
+      const range = parseVideoRange(rangeHeader, upload.size);
+      if (rangeHeader && !range) {
+        res.writeHead(416, { "Content-Range": `bytes */${upload.size}`, "Cache-Control": "private, no-store" });
+        return res.end();
+      }
+      return streamSource(res, upload, range);
     }
-    return streamSource(res, upload, range);
+    if (!upload.outputPrefix || upload.status !== "ready") return send(res, 404, { error: "Stream unavailable" });
+    const object = await storage().send(new GetObjectCommand({ Bucket: bucket, Key: `${upload.outputPrefix}/${name}` }));
+    const bytes = await smallObject(object);
+    if (!bytes) return send(res, 502, { error: "Media segment exceeds delivery limit" });
+    if (name.endsWith(".m3u8")) {
+      const playlist = rewritePlaylist(bytes.toString("utf8"), streamMatch[1], name);
+      res.writeHead(200, { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
+      res.end(playlist);
+      return;
+    }
+    res.writeHead(200, { "Content-Type": "video/mp2t", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
+    res.end(bytes);
+    return;
   }
   return false;
 }

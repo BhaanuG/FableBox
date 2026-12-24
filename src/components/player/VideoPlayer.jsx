@@ -7,6 +7,7 @@ import Minimize from "lucide-react/icons/minimize";
 import Pause from "lucide-react/icons/pause";
 import Play from "lucide-react/icons/play";
 import Rewind from "lucide-react/icons/rewind";
+import Settings2 from "lucide-react/icons/settings-2";
 import SkipForward from "lucide-react/icons/skip-forward";
 import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
@@ -44,10 +45,12 @@ export default function VideoPlayer() {
   const { session } = useAuth();
   const videoRef = useRef(null);
   const playerRef = useRef(null);
+  const hlsRef = useRef(null);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [bufferedTime, setBufferedTime] = useState(0);
   const [bufferedPercent, setBufferedPercent] = useState(null);
+  const [segmentLoadPercent, setSegmentLoadPercent] = useState(null);
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -56,6 +59,10 @@ export default function VideoPlayer() {
   const [source, setSource] = useState("");
   const [sourceLoading, setSourceLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [quality, setQuality] = useState("auto");
+  const [qualityOptions, setQualityOptions] = useState([]);
+  const [activeQuality, setActiveQuality] = useState(null);
+  const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
   const returnPath = location.state?.from || (session?.offline || !navigator.onLine ? "/Downloads" : playing ? mediaOverviewPath(playing) : "/Home");
   const revealControls = useCallback(() => setControlsVisible(true), []);
   const toggleFullscreen = useCallback(async () => {
@@ -161,6 +168,11 @@ export default function VideoPlayer() {
     setCurrentTime(0);
     setBufferedTime(0);
     setBufferedPercent(null);
+    setSegmentLoadPercent(null);
+    setQuality("auto");
+    setQualityOptions([]);
+    setActiveQuality(null);
+    setQualityMenuOpen(false);
     setIsPlaying(false);
     setBuffering(false);
     setControlsVisible(true);
@@ -173,6 +185,56 @@ export default function VideoPlayer() {
     setSourceLoading(false);
     setBuffering(Boolean(nextSource && !playing?.localPlaybackSource));
   }, [playing?.localPlaybackSource, playing?.playbackSource]);
+
+  const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
+  useEffect(() => {
+    if (!source || !isHls || !videoRef.current) return;
+    const video = videoRef.current;
+    let active = true;
+    let hls;
+    import("hls.js").then(({ default: Hls }) => {
+      if (!active) return;
+      if (Hls.isSupported()) {
+        hls = new Hls({ capLevelToPlayerSize: true, startLevel: -1 });
+        hlsRef.current = hls;
+        hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
+        hls.on(Hls.Events.LEVELS_UPDATED, (_, data) => {
+          const levels = data.levels.map((level, index) => ({ id: String(index), level: index, height: level.height }))
+            .filter((entry) => Number.isFinite(entry.height) && entry.height > 0)
+            .filter((entry, index, entries) => entries.findIndex((candidate) => candidate.height === entry.height) === index)
+            .sort((a, b) => b.height - a.height);
+          setQualityOptions(levels);
+        });
+        hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setActiveQuality(hls.levels[data.level]?.height || null));
+        hls.on(Hls.Events.FRAG_LOADING, () => setSegmentLoadPercent(0));
+        hls.on(Hls.Events.FRAG_LOAD_PROGRESS, (_, data) => {
+          if (data.stats?.total > 0) setSegmentLoadPercent(Math.min(100, Math.round(data.stats.loaded / data.stats.total * 100)));
+        });
+        hls.loadSource(source);
+        hls.attachMedia(video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = source;
+        fetch(source, { credentials: "same-origin" }).then((response) => response.ok ? response.text() : "").then((playlist) => {
+          if (!active) return;
+          const levels = [];
+          let height = null;
+          for (const line of playlist.split(/\r?\n/)) {
+            if (line.startsWith("#EXT-X-STREAM-INF:")) height = Number(line.match(/RESOLUTION=\d+x(\d+)/)?.[1]) || null;
+            else if (height && line && !line.startsWith("#")) { levels.push({ id: `native:${height}`, height, url: line }); height = null; }
+          }
+          setQualityOptions(levels.sort((a, b) => b.height - a.height));
+        }).catch(() => {});
+      }
+      else setPlaybackError(true);
+    }).catch(() => { if (active) setPlaybackError(true); });
+    return () => {
+      active = false;
+      hlsRef.current = null;
+      hls?.destroy();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [source, isHls]);
 
   if (!playing) return null;
 
@@ -208,13 +270,33 @@ export default function VideoPlayer() {
     setVolume(nextVolume);
     if (videoRef.current) videoRef.current.volume = nextVolume;
   };
+  const selectQuality = (level) => {
+    if (hlsRef.current) hlsRef.current.currentLevel = level === "auto" ? -1 : qualityOptions.find((option) => option.id === String(level))?.level ?? -1;
+    else if (isHls && videoRef.current) {
+      const video = videoRef.current;
+      const option = qualityOptions.find((entry) => entry.id === String(level));
+      const time = video.currentTime;
+      const resume = !video.paused;
+      const restore = () => {
+        video.currentTime = time;
+        if (resume) video.play().catch(() => setPlaybackError(true));
+        video.removeEventListener("loadedmetadata", restore);
+      };
+      video.addEventListener("loadedmetadata", restore);
+      video.src = option?.url || source;
+      video.load();
+    }
+    setQuality(String(level));
+    setQualityMenuOpen(false);
+    revealControls();
+  };
   const meta = [playing.genre, playing.meta].filter(Boolean).join(" · ");
   const episodeKey = playing.episode ? `${playing.episode.season}:${playing.episode.number}` : undefined;
   const episodes = (playing.episodes || allTitles.find((item) => item.id === playing.id)?.episodes || [])
     .slice().sort((a, b) => a.season - b.season || a.number - b.number);
   const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
   const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
-  const loadingPercent = bufferedPercent ?? 0;
+  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent ?? 0 : bufferedPercent ?? 0;
   const playNextEpisode = async () => {
     if (!nextEpisode) return;
     if (playing.localPlaybackSource) {
@@ -246,7 +328,7 @@ export default function VideoPlayer() {
       {source ? (
         <video
           ref={videoRef}
-          src={source}
+          src={isHls ? undefined : source}
           className="player-video"
           autoPlay
           preload="auto"
@@ -384,6 +466,16 @@ export default function VideoPlayer() {
             />
           </div>
           <div className="player-control-group player-control-end">
+            {qualityOptions.length > 0 && <div className="player-quality">
+              <button type="button" className="player-quality-button" aria-label={`Stream quality: ${quality === "auto" ? "Auto" : `${qualityOptions.find((option) => option.id === quality)?.height}p`}`} aria-haspopup="menu" aria-expanded={qualityMenuOpen} onClick={(event) => { event.stopPropagation(); setQualityMenuOpen((open) => !open); }}>
+                <Settings2 size={18} />
+                <span>{quality === "auto" ? activeQuality ? `Auto · ${activeQuality}p` : "Auto" : `${qualityOptions.find((option) => option.id === quality)?.height}p`}</span>
+              </button>
+              {qualityMenuOpen && <div className="player-quality-menu" role="menu" aria-label="Stream quality" onClick={(event) => event.stopPropagation()}>
+                <button type="button" role="menuitemradio" aria-checked={quality === "auto"} onClick={(event) => { event.stopPropagation(); selectQuality("auto"); }}>Auto</button>
+                {qualityOptions.map((option) => <button key={option.id} type="button" role="menuitemradio" aria-checked={quality === option.id} onClick={(event) => { event.stopPropagation(); selectQuality(option.id); }}>{option.height}p</button>)}
+              </div>}
+            </div>}
             <button onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
               {isFullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
             </button>

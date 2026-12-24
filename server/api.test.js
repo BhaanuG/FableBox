@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
-import { catalogReady, handleMedia, isMediaRef, isPosterPath } from "./media.js";
+import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
 import { mediaOverviewPath, mediaWatchPath } from "../src/utils/mediaRoutes.js";
 
@@ -44,6 +44,13 @@ test("private media references accept only fixed UUID paths", () => {
   assert.equal(isMediaRef("bingeo:video:../../secret"), false);
   assert.equal(isPosterPath("/api/media/posters/../secret"), false);
   assert.equal(parseContent({ ...title, image: `/api/media/posters/${id}`, videoSrc: `bingeo:video:${id}` })?.videoSrc, `bingeo:video:${id}`);
+});
+
+test("HLS variants stay behind the authenticated stream route", () => {
+  const token = "a".repeat(64);
+  assert.match(rewritePlaylist("#EXTM3U\nv720/index.m3u8", token, "index.m3u8"), /\/api\/streams\/a{64}\/v720\/index\.m3u8/);
+  assert.match(rewritePlaylist("#EXTM3U\nseg_00000.ts", token, "v480/index.m3u8"), /\/api\/streams\/a{64}\/v480\/seg_00000\.ts/);
+  assert.throws(() => rewritePlaylist("https://example.com/video.ts", token, "v480/index.m3u8"));
 });
 
 test("series episodes are validated and playback URLs stay out of the catalog", () => {

@@ -1,12 +1,13 @@
 FROM node:22-bookworm-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY server ./server
 COPY worker/index.js ./worker/index.js
+RUN mkdir /work && chown node:node /work
 USER node
-ENV NODE_ENV=production
+ENV NODE_ENV=production TMPDIR=/work
 CMD ["node", "worker/index.js"]

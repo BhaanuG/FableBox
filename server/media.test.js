@@ -76,25 +76,34 @@ for (const [kind, size, mime] of [["poster", 1024, "image/png"], ["video", chunk
         assert.deepEqual(resumed.completedParts, [1]);
       }
     }
-    const status = "ready";
+    const status = kind === "video" ? "queued" : "ready";
     assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, status);
     assert.equal((await call(`/admin/uploads/${started.id}/complete`, "POST")).status, status);
     const key = kind === "poster" ? `posters/${started.id}.png` : `sources/${started.id}`;
     assert.deepEqual(objects.get(key), bytes);
     assert.equal(objects.size, 1);
-    assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : `bingeo:video:${started.id}`);
+    assert.equal(kind === "poster" ? title.image : title.videoSrc, kind === "poster" ? `/api/media/posters/${started.id}` : "");
   });
 }
 
-test("stream grants always serve the uploaded source file", async () => {
+test("stream grants use HLS when renditions exist", async () => {
   const upload = { _id: "123e4567-e89b-42d3-a456-426614174000", kind: "video", contentId: 1, status: "ready", outputPrefix: "hls/old-copy" };
   let grant;
   const database = { collection: (name) => name === "uploads"
     ? { findOne: async () => upload }
     : { insertOne: async (value) => { grant = value; } } };
   const result = await createStream(database, { _id: "user" }, { _id: "session" }, `bingeo:video:${upload._id}`, 1);
-  assert.match(result.videoSrc, /^\/api\/streams\/[0-9a-f]{64}\/source$/);
+  assert.match(result.videoSrc, /^\/api\/streams\/[0-9a-f]{64}\/index\.m3u8$/);
   assert.equal(grant.uploadId, upload._id);
+});
+
+test("original source remains available when a title has no HLS output", async () => {
+  const upload = { _id: "123e4567-e89b-42d3-a456-426614174000", kind: "video", contentId: 1, status: "ready" };
+  const database = { collection: (name) => name === "uploads"
+    ? { findOne: async () => upload }
+    : { insertOne: async () => {} } };
+  const result = await createStream(database, { _id: "user" }, { _id: "session" }, `bingeo:video:${upload._id}`, 1);
+  assert.match(result.videoSrc, /^\/api\/streams\/[0-9a-f]{64}\/source$/);
 });
 
 test("legacy variant cleanup removes HLS copies and preserves uploaded sources", async () => {
