@@ -116,15 +116,35 @@ export async function createStream(database, user, session, source, contentId, e
   const upload = await database.collection("uploads").findOne({ _id: source.slice(13), kind: "video", contentId, episode: episode || null,
     $or: [{ status: "ready" }, { status: "processing", sourceRetention: true }] });
   if (!upload) return null;
-  if (upload.outputPrefix) {
-    const token = randomBytes(32).toString("hex");
-    await database.collection("streams").insertOne({
-      tokenHash: createHash("sha256").update(token).digest("hex"), userId: user._id, sessionId: session._id,
-      uploadId: upload._id, contentId, episode: episode || null, expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000),
-    });
-    return { videoSrc: `/api/streams/${token}/index.m3u8` };
-  }
-  return { videoSrc: await getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: upload.key }), { expiresIn: 4 * 60 * 60 }) };
+  const token = randomBytes(32).toString("hex");
+  await database.collection("streams").insertOne({
+    tokenHash: createHash("sha256").update(token).digest("hex"), userId: user._id, sessionId: session._id,
+    uploadId: upload._id, contentId, episode: episode || null, expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000),
+  });
+  return { videoSrc: `/api/streams/${token}/${upload.outputPrefix ? "index.m3u8" : "source"}` };
+}
+
+export function parseVideoRange(header, size) {
+  const match = header?.match(/^bytes=(\d+)-(\d*)$/);
+  if (!match) return null;
+  const start = Number(match[1]);
+  const requestedEnd = match[2] ? Number(match[2]) : size - 1;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) || start < 0 || start >= size || requestedEnd < start) return null;
+  return { start, end: Math.min(requestedEnd, size - 1, start + 8 * 1024 * 1024 - 1) };
+}
+
+export async function streamSource(res, upload, range, getStorage = storage) {
+  const object = await getStorage().send(new GetObjectCommand({ Bucket: bucket, Key: upload.key,
+    ...(range ? { Range: `bytes=${range.start}-${range.end}` } : {}) }));
+  const status = range ? 206 : 200;
+  res.writeHead(status, {
+    "Accept-Ranges": "bytes", "Cache-Control": "private, no-store", "Content-Length": range ? range.end - range.start + 1 : upload.size,
+    ...(range ? { "Content-Range": `bytes ${range.start}-${range.end}/${upload.size}` } : {}),
+    "Content-Type": upload.mime || "application/octet-stream", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+  });
+  res.on("close", () => { if (!res.writableEnded) object.Body.destroy(); });
+  object.Body.on("error", () => res.destroy());
+  object.Body.pipe(res);
 }
 
 export async function streamDownload(res, upload, start, end, getStorage = storage) {
@@ -303,17 +323,28 @@ export async function handleMedia(req, res, { database, user, session, content, 
     object.Body.pipe(res);
     return;
   }
-  const streamMatch = path.match(/^\/streams\/([0-9a-f]{64})\/(index\.m3u8|(?:v720|v480)\/(?:index\.m3u8|seg_\d{5}\.ts))$/);
+  const streamMatch = path.match(/^\/streams\/([0-9a-f]{64})\/(source|index\.m3u8|(?:v720|v480)\/(?:index\.m3u8|seg_\d{5}\.ts))$/);
   if (streamMatch && method === "GET" && streamToken.test(streamMatch[1])) {
     const grant = await database.collection("streams").findOne({ tokenHash: createHash("sha256").update(streamMatch[1]).digest("hex"),
       userId: user._id, sessionId: session._id, expiresAt: { $gt: new Date() } });
     if (!grant) return send(res, 403, { error: "Stream unavailable" });
-    const upload = await uploads.findOne({ _id: grant.uploadId, kind: "video", status: "ready" });
+    const name = streamMatch[2];
+    const upload = await uploads.findOne({ _id: grant.uploadId, kind: "video",
+      $or: [{ status: "ready" }, { status: "processing", sourceRetention: true }] });
     const title = await content.findOne({ id: grant.contentId });
     if (!isReleased(title) || !catalogReady(title)) return send(res, 404, { error: "Stream unavailable" });
     const source = grant.episode ? title?.episodes?.find((entry) => entry.season === grant.episode.season && entry.number === grant.episode.number)?.videoSrc : title?.videoSrc;
     if (!upload || source !== mediaRef(upload._id)) return send(res, 404, { error: "Stream unavailable" });
-    const name = streamMatch[2];
+    if (name === "source") {
+      const rangeHeader = req.headers.range;
+      const range = parseVideoRange(rangeHeader, upload.size);
+      if (rangeHeader && !range) {
+        res.writeHead(416, { "Content-Range": `bytes */${upload.size}`, "Cache-Control": "private, no-store" });
+        return res.end();
+      }
+      return streamSource(res, upload, range);
+    }
+    if (!upload.outputPrefix || upload.status !== "ready") return send(res, 404, { error: "Stream unavailable" });
     const object = await storage().send(new GetObjectCommand({ Bucket: bucket, Key: `${upload.outputPrefix}/${name}` }));
     const bytes = await smallObject(object);
     if (!bytes) return send(res, 502, { error: "Media segment exceeds delivery limit" });

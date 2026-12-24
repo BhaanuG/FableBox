@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { deleteMedia, handleMedia } from "./media.js";
+import { deleteMedia, handleMedia, parseVideoRange } from "./media.js";
 import { chunkSize } from "./storage.js";
+
+test("video playback ranges support browser open-ended requests within the delivery limit", () => {
+  assert.deepEqual(parseVideoRange("bytes=0-", 20 * 1024 * 1024), { start: 0, end: 8 * 1024 * 1024 - 1 });
+  assert.deepEqual(parseVideoRange("bytes=120-240", 1000), { start: 120, end: 240 });
+  assert.deepEqual(parseVideoRange("bytes=900-", 1000), { start: 900, end: 999 });
+  assert.equal(parseVideoRange("bytes=-500", 1000), null);
+  assert.equal(parseVideoRange("bytes=1000-", 1000), null);
+});
 
 function uploadHarness(kind) {
   const records = new Map();
