@@ -2740,7 +2740,6 @@
 .player.is-buffering .player-timeline,
 .player.is-buffering .player-control-group:not(.player-control-end),
 .player.is-buffering .player-connection-note { display: none !important; }
-.player.is-buffering .player-quality { display: none !important; }
 .player.is-buffering .player-control-end { position: absolute; right: 4vw; bottom: 30px; pointer-events: auto !important; }
 .player.is-buffering .player-control-end button { pointer-events: auto !important; }
 .player.is-buffering .player-center-toggle { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
