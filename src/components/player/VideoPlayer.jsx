@@ -374,7 +374,7 @@ export default function VideoPlayer() {
       {source && <button type="button" className="player-center-toggle" onClick={togglePlayback} aria-label={isPlaying ? "Pause video" : "Play video"}>
         {isPlaying ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" />}
       </button>}
-      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={`Buffering video, ${loadingLabel}`}><span className="player-buffering-meter"><LoaderCircle size={58} /><b>{loadingLabel}</b></span></div>}
+      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={`Buffering video, ${loadingLabel}`}><span className={`player-buffering-meter${loadingLabel === "Loading" ? " is-indeterminate" : ""}`}><LoaderCircle size={58} /><b>{loadingLabel}</b></span></div>}
 
       <header className="player-top">
         <button

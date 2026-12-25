@@ -2748,6 +2748,8 @@
 .player-buffering svg { animation: player-spin 1s linear infinite; }
 .player-buffering-meter { display: grid; place-items: center; }
 .player-buffering-meter > * { grid-area: 1 / 1; }
+.player-buffering-meter.is-indeterminate { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 8px; }
+.player-buffering-meter.is-indeterminate b { grid-area: 2 / 1; }
 .player-buffering-meter b { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px #000; }
 @keyframes player-loader-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes player-spin { to { transform: rotate(360deg); } }
