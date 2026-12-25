@@ -18,6 +18,7 @@ import { useBingeo } from "../../context/BingeoContext";
 import { mediaOverviewPath, startWatch } from "../../utils/mediaRoutes";
 import { getOfflineDownload, offlineKey, openOfflineMedia } from "../../utils/offlineDownloads";
 import { parseHlsQualities } from "../../utils/hlsQuality";
+import { formatLoadPercent, measuredLoadPercent } from "../../utils/videoBufferProgress";
 
 function formatTime(time) {
   if (!Number.isFinite(time) || time < 0) return "--:--";
@@ -35,7 +36,7 @@ function getBufferedPercent(video) {
   for (let index = 0; index < video.buffered.length; index++) {
     bufferedSeconds += video.buffered.end(index) - video.buffered.start(index);
   }
-  return Math.min(100, Math.round(bufferedSeconds / video.duration * 100));
+  return bufferedSeconds > 0 ? (bufferedSeconds / video.duration) * 100 : null;
 }
 
 export default function VideoPlayer() {
@@ -212,9 +213,10 @@ export default function VideoPlayer() {
           setQualityOptions(levels);
         });
         hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setActiveQuality(hls.levels[data.level]?.height || null));
-        hls.on(Hls.Events.FRAG_LOADING, () => setSegmentLoadPercent(0));
+        hls.on(Hls.Events.FRAG_LOADING, () => setSegmentLoadPercent(null));
         hls.on(Hls.Events.FRAG_LOAD_PROGRESS, (_, data) => {
-          if (data.stats?.total > 0) setSegmentLoadPercent(Math.min(100, Math.round(data.stats.loaded / data.stats.total * 100)));
+          const percent = measuredLoadPercent(data.stats?.loaded, data.stats?.total);
+          if (percent !== null) setSegmentLoadPercent(percent);
         });
         hls.loadSource(source);
         hls.attachMedia(video);
@@ -290,7 +292,8 @@ export default function VideoPlayer() {
     .slice().sort((a, b) => a.season - b.season || a.number - b.number);
   const currentEpisodeIndex = episodes.findIndex((episode) => `${episode.season}:${episode.number}` === episodeKey);
   const nextEpisode = currentEpisodeIndex >= 0 ? episodes[currentEpisodeIndex + 1] : null;
-  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent ?? 0 : bufferedPercent ?? 0;
+  const loadingPercent = isHls ? segmentLoadPercent ?? bufferedPercent : bufferedPercent;
+  const loadingLabel = formatLoadPercent(loadingPercent);
   const playNextEpisode = async () => {
     if (!nextEpisode) return;
     if (playing.localPlaybackSource) {
@@ -371,7 +374,7 @@ export default function VideoPlayer() {
       {source && <button type="button" className="player-center-toggle" onClick={togglePlayback} aria-label={isPlaying ? "Pause video" : "Play video"}>
         {isPlaying ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" />}
       </button>}
-      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={`Buffering video, ${loadingPercent}%`}><span className="player-buffering-meter"><LoaderCircle size={58} /><b>{loadingPercent}%</b></span></div>}
+      {buffering && !playbackError && <div className="player-buffering" role="status" aria-label={`Buffering video, ${loadingLabel}`}><span className="player-buffering-meter"><LoaderCircle size={58} /><b>{loadingLabel}</b></span></div>}
 
       <header className="player-top">
         <button
