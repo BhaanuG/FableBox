@@ -39,3 +39,4 @@ logs/
 /.localize.cjs
 /worker-data/
 /worker-secrets/
+/keys/
