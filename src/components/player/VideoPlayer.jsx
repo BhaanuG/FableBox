@@ -315,8 +315,13 @@ export default function VideoPlayer() {
       ref={playerRef}
       tabIndex={-1}
       onFocusCapture={revealControls}
+      onMouseMove={revealControls}
       onClick={(event) => {
-        setControlsVisible((visible) => event.target.closest(".player-controls, .player-top") ? false : !visible);
+        if (event.target.closest(".player-controls, .player-top")) {
+          setControlsVisible(true);
+          return;
+        }
+        setControlsVisible((visible) => !visible);
       }}
       role="dialog"
       aria-modal="true"
