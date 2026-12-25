@@ -1,14 +1,58 @@
-<p align="center">
-  <img src="public/fable-box-wordmark.svg" alt="Fable Box logo" width="420" />
+<div align="center">
+
+<a href="https://github.com/BhaanuG/FableBox">
+  <img src="public/fable-box-wordmark.svg" alt="Fable Box logo" width="390" />
+</a>
+
+# Fable Box
+
+### A private family library for videos of the moments you share
+
+Bring family functions, celebrations, gatherings, trips, and everyday memories into one place. Sign in, find a video, and return to it later.
+
+<p>
+  <a href="#4-architecture"><strong>Architecture</strong></a> &bull;
+  <a href="#5-application-flows"><strong>How it works</strong></a> &bull;
+  <a href="#7-local-development"><strong>Run locally</strong></a> &bull;
+  <a href="#10-api-overview"><strong>API overview</strong></a> &bull;
+  <a href="#project-policies-and-contribution-guides"><strong>Project documents</strong></a>
 </p>
 
-<h1 align="center">Fable Box</h1>
+<p>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22" /></a>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white" alt="React 19" /></a>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" /></a>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" /></a>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Storage-Blomp-394D54?style=for-the-badge" alt="Blomp storage" /></a>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Worker-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker worker" /></a>
+</p>
 
-<p align="center"><strong>A private family library for videos of the moments you share</strong></p>
+<p>
+  <a href="docs/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="MIT License" /></a>
+  <a href="docs/SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-2ea44f?style=flat-square" alt="Security policy" /></a>
+  <a href="docs/ACCESSIBILITY.md"><img src="https://img.shields.io/badge/Accessibility-Ongoing-blue?style=flat-square" alt="Accessibility work is ongoing" /></a>
+</p>
 
-Fable Box brings recordings of family functions, celebrations, gatherings, trips, and everyday memories into one place. Family members can sign in, browse the library, find a video, and return to it later. An administrator can maintain the collection and upload recordings.
+</div>
 
-This repository contains the web app, its Node.js API, Blomp storage integration, and an optional background worker that prepares adaptive HLS playback files.
+---
+
+## Executive summary
+
+Fable Box is a sign-in protected family video library. Family members browse published memories and manage a saved list, viewing history, playback progress, and browser-based offline downloads. An administrator maintains entries, uploads recordings and artwork, and manages family accounts.
+
+This repository includes the React web app, shared Node.js API, MongoDB integration, Blomp storage adapter, and optional Docker worker for HLS processing.
+
+### At a glance
+
+| Area | Implementation |
+| --- | --- |
+| Web client | React single-page app built with Vite |
+| API runtime | Node.js, available through Vercel Functions or a standalone server |
+| Database | MongoDB |
+| Media storage | Blomp S3-compatible object storage |
+| Playback processing | FFmpeg/ffprobe worker producing HLS renditions |
+| Package manager | pnpm 10.34.3 |
 
 ---
 
@@ -99,7 +143,7 @@ HLS output is an additional set of files in Blomp. It is not a replacement for t
 | Worker packaging | Docker and Docker Compose | Isolated, restartable background processing service |
 | Formatting | oxfmt | Source formatting |
 
-Dependency versions and scripts are maintained in [`package.json`](package.json) and `package-lock.json`.
+Dependency versions and scripts are maintained in [`package.json`](package.json) and `pnpm-lock.yaml`. The repository uses pnpm 10.34.3, matching `.mise.toml`.
 
 ## 4. Architecture
 
@@ -171,6 +215,7 @@ The upload UI accepts MP4 video up to 20 GiB and JPEG, PNG, WebP, or AVIF artwor
 ## 6. Repository map
 
 ```text
+.figma/make/              Figma Make integration files
 api/
   index.js                 Vercel Function adapter
 server/
@@ -183,21 +228,29 @@ worker/
   index.js                 Upload processing and cleanup loop
 src/
   app/                     Application entry and route table
-  components/               Shared, navigation, player and content components
+  components/
+    common/                Brand, loading, and route error UI
+    library/               Library cards, overview, rails, and download actions
+    navigation/            Header, footer, and mobile navigation
+    player/                Video player and playback controls
+    sections/              Home page sections
   context/                  Authentication and library/activity state
   layouts/                  Protected route and application layout
   pages/                    User and administrator pages
   utils/                    HLS quality, upload and offline download helpers
+public/                     App icon, wordmark, manifest, and service worker
 docker-compose.worker.yml   Worker runtime, limits, restart policy and secrets
 vercel.json                Vercel rewrites and response security headers
 vite.config.js             Vite plugins and local API middleware
 ```
 
+Reusable library cards, content rails, overview UI, and download actions are grouped in `src/components/library/`. The old folder name described one content type, while this folder serves the whole family library.
+
 ## 7. Local development
 
 ### Requirements
 
-- Node.js 22 and npm.
+- Node.js 22 and pnpm 10.34.3 (the versions are declared in `.mise.toml`).
 - A MongoDB deployment and database that the API can reach.
 - Blomp S3-compatible credentials for real upload, artwork, and playback operations.
 - Docker only if running the media worker locally.
@@ -205,13 +258,13 @@ vite.config.js             Vite plugins and local API middleware
 ### Start the web app and API
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 ```
 
 Create `.env.local` from `.env.example` and fill it with your own development credentials. Keep this file out of Git.
 
 ```bash
-npm run dev
+   pnpm dev
 ```
 
 Vite serves the app on port 8443 by default (or the `PORT` environment value) and attaches the API at `/api`.
@@ -219,8 +272,8 @@ Vite serves the app on port 8443 by default (or the `PORT` environment value) an
 ### Build and run the standalone server
 
 ```bash
-npm run build
-npm start
+pnpm build
+pnpm start
 ```
 
 The standalone server listens on port 3000 by default. Set `PORT` to use another port. It serves the `dist/` build and the same API implementation.
@@ -229,11 +282,11 @@ The standalone server listens on port 3000 by default. Set `PORT` to use another
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start Vite and its local API middleware |
-| `npm run build` | Build the frontend into `dist/` |
-| `npm start` | Serve the production build and API with Node.js |
-| `npm run preview` | Preview the built frontend with Vite |
-| `npm run format` | Format files using oxfmt |
+| `pnpm dev` | Start Vite and its local API middleware |
+| `pnpm build` | Build the frontend into `dist/` |
+| `pnpm start` | Serve the production build and API with Node.js |
+| `pnpm preview` | Preview the built frontend with Vite |
+| `pnpm format` | Format files using oxfmt |
 
 ## 8. Configuration
 
@@ -318,7 +371,7 @@ Video playback currently passes through API media routes. Moving the API from Ve
 | Upload is complete but video is not ready | Check that the worker container is running and can reach MongoDB and Blomp. Inspect `docker compose -f docker-compose.worker.yml logs -f media-worker`. |
 | Video plays at a lower HLS quality | Check the generated playlist and source height. The current worker outputs 480p and conditionally 720p only. |
 | Offline download is unavailable | Use a browser that supports the required local storage APIs and check available device storage. |
-| Built app returns a missing page | Confirm `npm run build` completed and that the server is serving the matching `dist/` folder. |
+| Built app returns a missing page | Confirm `pnpm build` completed and that the server is serving the matching `dist/` folder. |
 
 ## 13. Technology glossary
 
@@ -375,6 +428,15 @@ The browser stores offline download files in browser-managed local storage, subj
 - The repository provides both a Vercel Function adapter and a standalone Node.js server. An OCI deployment is not documented as completed here; the deployment owner must configure HTTPS, firewall rules, process supervision, environment values, and monitoring for the host they use.
 
 These notes describe controls visible in this repository. They do not replace review of the live hosting, MongoDB, Blomp account settings, or network configuration.
+
+## Project policies and contribution guides
+
+- [Documentation index](docs/README.md)
+- [Code of Conduct](docs/CODE_OF_CONDUCT.md)
+- [Contributing guide](docs/CONTRIBUTING.md)
+- [License](docs/LICENSE)
+- [Security policy](docs/SECURITY.md)
+- [Accessibility statement](docs/ACCESSIBILITY.md)
 
 ---
 

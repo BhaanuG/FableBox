@@ -8,7 +8,7 @@ import { useBingeo } from "../../context/BingeoContext";
 import { startWatch } from "../../utils/mediaRoutes";
 import DownloadButton from "./DownloadButton";
 
-export default function MovieCard({ item, variant = "poster", progress = null, progressInfo, progressLabel }) {
+export default function LibraryCard({ item, variant = "poster", progress = null, progressInfo, progressLabel }) {
   const { showToast, openOverview, myList, toggleList, removeFromHistory } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -160,27 +160,27 @@ export default function MovieCard({ item, variant = "poster", progress = null, p
 }
 
 export function PosterCard({ item }) {
-  return <MovieCard item={item} variant="poster" />;
+  return <LibraryCard item={item} variant="poster" />;
 }
 
 export function LandscapeCard({ item }) {
-  return <MovieCard item={item} variant="landscape" />;
+  return <LibraryCard item={item} variant="landscape" />;
 }
 
 export function ContinueWatchingCard({ item, progress, progressInfo, progressLabel }) {
   return (
-    <MovieCard item={item} variant="continue" progress={progress} progressInfo={progressInfo} progressLabel={progressLabel} />
+    <LibraryCard item={item} variant="continue" progress={progress} progressInfo={progressInfo} progressLabel={progressLabel} />
   );
 }
 
 export function SeriesCard({ item }) {
-  return <MovieCard item={item} variant="series" />;
+  return <LibraryCard item={item} variant="series" />;
 }
 
 export function SavedTitleCard({ item }) {
-  return <MovieCard item={item} variant="saved" />;
+  return <LibraryCard item={item} variant="saved" />;
 }
 
 export function SearchResultCard({ item }) {
-  return <MovieCard item={item} variant="compact" />;
+  return <LibraryCard item={item} variant="compact" />;
 }

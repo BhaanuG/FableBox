@@ -2,7 +2,7 @@ import Download from "lucide-react/icons/download";
 import Play from "lucide-react/icons/play";
 import Trash2 from "lucide-react/icons/trash-2";
 import { useCallback, useEffect, useState } from "react";
-import DownloadButton from "../components/movie/DownloadButton";
+import DownloadButton from "../components/library/DownloadButton";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDownloadSize, formatElapsedTime, formatRemainingTime, listOfflineDownloads, openOfflineMedia, removeOfflineDownload } from "../utils/offlineDownloads";

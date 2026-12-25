@@ -4,7 +4,7 @@ import RouteLoader from "../components/common/RouteLoader";
 import Footer from "../components/navigation/Footer";
 import Header from "../components/navigation/Header";
 import MobileNav from "../components/navigation/MobileNav";
-import OverviewModal from "../components/movie/OverviewModal";
+import OverviewModal from "../components/library/OverviewModal";
 import VideoPlayer from "../components/player/VideoPlayer";
 import { useBingeo } from "../context/BingeoContext";
 import { useAuth } from "../context/AuthContext";

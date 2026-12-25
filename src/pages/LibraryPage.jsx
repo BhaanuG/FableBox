@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Brand from "../components/common/Brand";
-import { SavedTitleCard } from "../components/movie/MovieCard";
+import { SavedTitleCard } from "../components/library/LibraryCard";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 

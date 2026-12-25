@@ -1,7 +1,7 @@
 import Search from "lucide-react/icons/search";
 import X from "lucide-react/icons/x";
 import { useState } from "react";
-import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
+import { PosterCard, SeriesCard } from "../components/library/LibraryCard";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 

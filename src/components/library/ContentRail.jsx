@@ -2,7 +2,7 @@ import ChevronLeft from "lucide-react/icons/chevron-left";
 import ChevronRight from "lucide-react/icons/chevron-right";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ContinueWatchingCard, LandscapeCard, PosterCard, SeriesCard } from "./MovieCard";
+import { ContinueWatchingCard, LandscapeCard, PosterCard, SeriesCard } from "./LibraryCard";
 
 const cardComponents = {
   continue: ContinueWatchingCard,

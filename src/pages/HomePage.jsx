@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import ContentRail from "../components/movie/ContentRail";
+import ContentRail from "../components/library/ContentRail";
 import HeroSection from "../components/sections/HeroSection";
 import { useAuth } from "../context/AuthContext";
 import { useBingeo } from "../context/BingeoContext";

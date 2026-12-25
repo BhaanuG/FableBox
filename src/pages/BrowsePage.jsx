@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 import HeroSection from "../components/sections/HeroSection";
 import { useAuth } from "../context/AuthContext";
-import { PosterCard, SeriesCard } from "../components/movie/MovieCard";
+import { PosterCard, SeriesCard } from "../components/library/LibraryCard";
 import { useBingeo } from "../context/BingeoContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import useFeaturedTitle from "../hooks/useFeaturedTitle";
