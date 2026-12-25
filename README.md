@@ -1,6 +1,10 @@
-# Fable Box
+<p align="center">
+  <img src="public/fable-box-wordmark.svg" alt="Fable Box logo" width="420" />
+</p>
 
-### A private family library for videos of the moments you share
+<h1 align="center">Fable Box</h1>
+
+<p align="center"><strong>A private family library for videos of the moments you share</strong></p>
 
 Fable Box brings recordings of family functions, celebrations, gatherings, trips, and everyday memories into one place. Family members can sign in, browse the library, find a video, and return to it later. An administrator can maintain the collection and upload recordings.
 
@@ -23,6 +27,9 @@ This repository contains the web app, its Node.js API, Blomp storage integration
 11. [Deployment notes](#11-deployment-notes)
 12. [Troubleshooting](#12-troubleshooting)
 13. [Technology glossary](#13-technology-glossary)
+14. [Screens and navigation](#14-screens-and-navigation)
+15. [Data stored by the app](#15-data-stored-by-the-app)
+16. [Security and privacy notes](#16-security-and-privacy-notes)
 
 ---
 
@@ -322,6 +329,52 @@ Video playback currently passes through API media routes. Moving the API from Ve
 - **Presigned URL**: A time-limited storage URL. Fable Box currently uses these for catalog artwork; video playback uses its API stream routes.
 - **Worker**: A separate process that handles video conversion and cleanup outside the user's page request.
 - **MongoDB session**: A server-side record used to validate the session cookie without storing the raw session token in the database.
+
+## 14. Screens and navigation
+
+| Area | What family members can do |
+| --- | --- |
+| Home | See featured memories and browse the available library |
+| Browse | Explore published entries by collection/category |
+| Search | Find an entry by its library details |
+| Overview | Read an entry's details and choose a video or episode |
+| My List | Return to entries saved for later |
+| History | Reopen recently watched entries and resume progress |
+| Downloads | Manage videos stored for offline viewing on the current browser/device |
+| Profile | Update the signed-in display name or password |
+
+The administrator workspace includes content editing, media uploads, publishing controls, and family account management. Routes are defined in `src/app/routes.js`; admin pages require an administrator role on the server as well as in the UI.
+
+## 15. Data stored by the app
+
+MongoDB stores metadata and operational records, not video bytes. The API creates the following collections and indexes:
+
+| Collection | Purpose |
+| --- | --- |
+| `users` | Account email, display name, password hash, role, saved list, playback history, and progress |
+| `sessions` | Hashes of active session tokens and their account IDs |
+| `content` | Library entry details, publication state, artwork references, and episode metadata |
+| `uploads` | Upload fingerprints, Blomp object keys, multipart state, job status, and HLS output prefix |
+| `streams` | Hashed, expiring stream grants bound to a user and session |
+| `watchTickets` | Short-lived, single-use playback ticket state |
+| `watchCodeHistory` | Previously issued watch-code hashes to prevent code reuse |
+| `loginAttempts` | Time-limited counters used for rate limiting |
+| `counters` | Monotonic library entry IDs |
+
+The browser stores offline download files in browser-managed local storage, subject to browser support and available device space. Clearing site data or removing a download can remove those local copies. Offline copies are not a backup of the Blomp originals.
+
+## 16. Security and privacy notes
+
+- All library and media routes require a valid signed-in session. Admin API routes additionally require the admin role.
+- Session tokens are sent in an `HttpOnly` cookie; MongoDB stores only their SHA-256 hashes.
+- Passwords are stored as salted `scrypt` hashes.
+- Watch tickets are single-use and short-lived. Stream grants are tied to the signed-in user and session and expire.
+- Blomp credentials belong only in backend environment variables or Docker secrets. They are not sent to the browser.
+- The current storage configuration points to one Blomp bucket and one configured credential pair. It does not automatically switch uploads between multiple Blomp accounts when one fills up.
+- The current video delivery path uses the API to authorize and relay source/HLS media requests. It is not direct browser playback from a Blomp signed video URL.
+- The repository provides both a Vercel Function adapter and a standalone Node.js server. An OCI deployment is not documented as completed here; the deployment owner must configure HTTPS, firewall rules, process supervision, environment values, and monitoring for the host they use.
+
+These notes describe controls visible in this repository. They do not replace review of the live hosting, MongoDB, Blomp account settings, or network configuration.
 
 ---
 
