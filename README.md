@@ -23,6 +23,7 @@ Bring family functions, celebrations, gatherings, trips, and everyday memories i
   <a href="#3-technology-stack"><img src="https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white" alt="React 19" /></a>
   <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" /></a>
   <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" /></a>
+  <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Database-MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB database" /></a>
   <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Storage-Blomp-394D54?style=for-the-badge" alt="Blomp storage" /></a>
   <a href="#3-technology-stack"><img src="https://img.shields.io/badge/Worker-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker worker" /></a>
 </p>
