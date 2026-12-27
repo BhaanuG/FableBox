@@ -4,7 +4,9 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { mediaInputOptions } from "./mediaInput.js";
+import { Readable, Writable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { exactMediaSize, mediaInputOptions } from "./mediaInput.js";
 const installed = ["ffmpeg", "ffprobe"].every((command) => spawnSync(command, ["-version"], { stdio: "ignore" }).status === 0);
 test("real FFmpeg accepts supported video containers but rejects indirect uploaded manifests", { skip: !installed }, () => {
   const directory = mkdtempSync(join(tmpdir(), "fable-media-input-"));
@@ -26,4 +28,11 @@ test("real FFmpeg accepts supported video containers but rejects indirect upload
     const blockedEncode = spawnSync("ffmpeg", ["-v", "error", ...mediaInputOptions(), "-i", manifest, "-f", "null", "-"]);
     assert.notEqual(blockedEncode.status, 0);
   } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("actual worker input bytes must match the claimed size", async () => {
+  const run = (expected, chunks) => pipeline(Readable.from(chunks.map((chunk) => Buffer.from(chunk))), exactMediaSize(expected), new Writable({ write(_, __, done) { done(); } }));
+  await run(4, ["ab", "cd"]);
+  await assert.rejects(run(3, ["ab", "cd"]), /exceeds/);
+  await assert.rejects(run(5, ["ab", "cd"]), /before expected/);
 });

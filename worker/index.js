@@ -7,9 +7,9 @@ import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
 import { AbortMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { MongoClient } from "mongodb";
-import { mediaInputOptions } from "./mediaInput.js";
+import { exactMediaSize, mediaInputOptions } from "./mediaInput.js";
 import { clearTemporary, markAbandonedUploads } from "../server/media.js";
-import { bucket, secret, storage } from "../server/storage.js";
+import { bucket, maxVideoSize, secret, storage } from "../server/storage.js";
 
 const uri = secret("MONGODB_URI");
 if (!uri) throw new Error("MONGODB_URI is required");
@@ -38,9 +38,9 @@ function run(command, args, timeoutMs) {
 async function encode(source, directory, label, width, height, maxrate, bufsize) {
   const target = path.join(directory, label);
   await mkdir(target);
-  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", ...mediaInputOptions(), "-i", source,
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-filter_threads", "1", ...mediaInputOptions(), "-threads", "2", "-i", source,
     "-map", "0:v:0", "-map", "0:a:0?", "-vf", `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2`,
-    "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "23", "-maxrate", maxrate,
+    "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "23", "-maxrate", maxrate,
     "-bufsize", bufsize, "-force_key_frames", "expr:gte(t,n_forced*4)", "-c:a", "aac", "-b:a", "128k", "-ac", "2",
     "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod", "-hls_flags", "independent_segments",
     "-hls_segment_filename", path.join(target, "seg_%05d.ts"), path.join(target, "index.m3u8")], 8 * 60 * 60 * 1000);
@@ -61,6 +61,7 @@ async function processJob(database, job, leaseId) {
       .catch((error) => console.error("Worker heartbeat failed", error.name));
   }, 60000);
   try {
+    if (!Number.isSafeInteger(job.size) || job.size < 1 || job.size > maxVideoSize) throw new Error("Invalid source size");
     await mkdir(directory, { recursive: true });
     const source = path.join(directory, "source");
     let input;
@@ -69,7 +70,7 @@ async function processJob(database, job, leaseId) {
       catch (error) { if (attempt === 4) throw error; await sleep(2000); }
     }
     if (input.ContentLength !== job.size) throw new Error("Source size changed");
-    await pipeline(input.Body, createWriteStream(source));
+    await pipeline(input.Body, exactMediaSize(job.size), createWriteStream(source));
     const probe = JSON.parse(await run("ffprobe", ["-v", "error", ...mediaInputOptions(), "-show_entries", "format=duration:stream=codec_type,width,height",
       "-of", "json", source], 120000));
     const duration = Number(probe.format?.duration);
