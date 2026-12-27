@@ -67,13 +67,24 @@ test("series episodes are validated and playback URLs stay out of the catalog", 
   assert.equal(parseContent({ ...series, episodes: undefined, videoSrc: episode.videoSrc }).episodes[0].videoSrc, episode.videoSrc);
 });
 
-test("passwords use salted hashes and verify without storing plaintext", () => {
-  const first = hashPassword("ExamplePassword123");
-  const second = hashPassword("ExamplePassword123");
+test("passwords use salted hashes and verify without storing plaintext", async () => {
+  const first = await hashPassword("ExamplePassword123");
+  const second = await hashPassword("ExamplePassword123");
   assert.notEqual(first, second);
   assert.equal(first.includes("ExamplePassword123"), false);
-  assert.equal(verifyPassword("ExamplePassword123", first), true);
-  assert.equal(verifyPassword("WrongPassword123", first), false);
+  assert.equal(await verifyPassword("ExamplePassword123", first), true);
+  assert.equal(await verifyPassword("WrongPassword123", first), false);
+});
+
+test("malformed password hashes fail closed and password work is bounded", async () => {
+  for (const hash of [null, "scrypt:00:00", "scrypt:" + "00".repeat(16) + ":zz", "scrypt:" + "00".repeat(16) + ":00:extra"]) {
+    assert.equal(await verifyPassword("test password", hash), false);
+  }
+  const first = hashPassword("test password");
+  const second = hashPassword("test password");
+  await assert.rejects(hashPassword("test password"), { status: 503 });
+  const hashes = await Promise.all([first, second]);
+  assert.equal(await verifyPassword("test password", hashes[0]), true);
 });
 
 test("request bodies work in both Vercel and Node without bypassing the size limit", async () => {
@@ -193,7 +204,7 @@ test("expired and legacy sessions cannot authorize an online account", async () 
 test("new sessions expire and account-level throttling applies across addresses", async () => {
   let inserted;
   let accountCount = 1;
-  const account = { _id: "user", role: "user", email: "reader@example.test", passwordHash: hashPassword("test password") };
+  const account = { _id: "user", role: "user", email: "reader@example.test", passwordHash: await hashPassword("test password") };
   const collections = {
     sessions: { findOne: async () => null, insertOne: async (value) => { inserted = value; } },
     users: { findOne: async () => account },
@@ -223,4 +234,25 @@ test("new sessions expire and account-level throttling applies across addresses"
   const blocked = await login();
   assert.equal(blocked.status, 401);
   assert.equal(inserted, null);
+});
+
+// Simulate a login finishing after an administrator has changed the credential.
+test("sessions created against a superseded credential version do not authorize requests", async () => {
+  let sessionVersion = "previous";
+  const collections = {
+    sessions: { findOne: async () => ({ _id: "session", userId: "user", credentialVersion: sessionVersion }) },
+    users: { findOne: async () => ({ _id: "user", role: "user", credentialVersion: "current" }) },
+  };
+  const client = { connect: async () => {}, db: () => ({ collection: (name) => ({ createIndex: async () => {}, ...collections[name] }) }) };
+  const api = createApi({ MONGODB_URI: "mongodb://unused" }, client);
+  const me = async () => {
+    let status;
+    await api({ url: "/me", method: "GET", headers: { cookie: "bingeo_session=example" } }, { writeHead(code) { status = code; }, end() {} });
+    return status;
+  };
+  assert.equal(await me(), 401);
+  sessionVersion = null;
+  assert.equal(await me(), 401);
+  sessionVersion = "current";
+  assert.equal(await me(), 200);
 });

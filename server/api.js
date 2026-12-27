@@ -1,4 +1,5 @@
-import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { MongoClient, ObjectId } from "mongodb";
 import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef, isReleased, streamDownload } from "./media.js";
 const cookieName = "bingeo_session";
@@ -12,18 +13,32 @@ export const newWatchCode = () => {
   return code;
 };
 
-export const hashPassword = (password) => {
-  const salt = randomBytes(16);
-  return `scrypt:${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`;
+const deriveKey = promisify(scrypt);
+const maxActivePasswordJobs = 2;
+let activePasswordJobs = 0;
+const passwordKey = async (password, salt) => {
+  if (activePasswordJobs >= maxActivePasswordJobs) {
+    throw Object.assign(new Error("Authentication temporarily unavailable. Try again shortly."), { status: 503 });
+  }
+  activePasswordJobs++;
+  try { return await deriveKey(password, salt, 64); }
+  finally { activePasswordJobs--; }
 };
-const dummyPasswordHash = hashPassword("bingeo-invalid-account");
 
-export const verifyPassword = (password, stored) => {
-  const [method, salt, hash] = stored?.split(":") || [];
-  if (method !== "scrypt" || !salt || !hash) return false;
+export const hashPassword = async (password) => {
+  const salt = randomBytes(16);
+  return `scrypt:${salt.toString("hex")}:${(await passwordKey(password, salt)).toString("hex")}`;
+};
+// Unknown accounts still pay the same fixed-cost key derivation without a valid credential.
+const dummyPasswordHash = `scrypt:${randomBytes(16).toString("hex")}:${randomBytes(64).toString("hex")}`;
+
+export const verifyPassword = async (password, stored) => {
+  if (typeof password !== "string" || password.length > 128 || typeof stored !== "string" ||
+      !/^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/i.test(stored)) return false;
+  const [, salt, hash] = stored.split(":");
   const expected = Buffer.from(hash, "hex");
-  const actual = scryptSync(password, Buffer.from(salt, "hex"), expected.length);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  const actual = await passwordKey(password, Buffer.from(salt, "hex"));
+  return timingSafeEqual(expected, actual);
 };
 
 const send = (res, status, body) => {
@@ -194,7 +209,9 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         tokenHash: createHash("sha256").update(token).digest("hex"),
         expiresAt: { $gt: new Date() },
       });
-      const user = session && await users.findOne({ _id: session.userId });
+      const accountForSession = session && await users.findOne({ _id: session.userId });
+      // An in-flight sign-in using a superseded password must not resurrect access.
+      const user = accountForSession && (session.credentialVersion ?? null) === (accountForSession.credentialVersion ?? null) ? accountForSession : null;
 
       if (path === "/auth" && method === "POST") {
         const body = await readBody(req);
@@ -211,13 +228,13 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         // Bound attempts across addresses without accumulating a new database key for every unknown email.
         const accountAttemptKey = account && `login-account:${account._id}`;
         const accountAllowed = !accountAttemptKey || await recordAttempt(database, accountAttemptKey, 40);
-        if (!verifyPassword(password, account?.passwordHash || dummyPasswordHash) || !account || !accountAllowed) {
+        if (!accountAllowed || !await verifyPassword(password, account?.passwordHash || dummyPasswordHash) || !account) {
           return send(res, 401, { error: "Invalid email or password." });
         }
         const newToken = randomBytes(32).toString("hex");
         const createdAt = new Date();
         await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), createdAt,
-          expiresAt: new Date(createdAt.getTime() + sessionLifetime(account.role)) });
+          expiresAt: new Date(createdAt.getTime() + sessionLifetime(account.role)), credentialVersion: account.credentialVersion ?? null });
         if (accountAttemptKey) await database.collection("loginAttempts").deleteOne({ _id: accountAttemptKey });
         const secure = Boolean(VERCEL) || req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
         res.setHeader("Set-Cookie", `${cookieName}=${newToken}; HttpOnly; SameSite=Strict; Path=/${secure ? "; Secure" : ""}`);
@@ -367,16 +384,19 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       }
       if (path === "/me/password" && method === "PUT") {
         const body = await readBody(req);
-        if (typeof body?.currentPassword !== "string" || typeof body?.newPassword !== "string" ||
+        if (typeof body?.currentPassword !== "string" || body.currentPassword.length > 128 || typeof body?.newPassword !== "string" ||
           body.newPassword.length < 8 || body.newPassword.length > 128)
           return send(res, 400, { error: "Enter your current password and a new password of 8 to 128 characters." });
         const attemptKey = `password:${session._id}`;
         if (!await recordAttempt(database, attemptKey)) return send(res, 429, { error: "Try again later." });
-        if (!verifyPassword(body.currentPassword, user.passwordHash))
+        if (!await verifyPassword(body.currentPassword, user.passwordHash))
           return send(res, 401, { error: "Current password is incorrect." });
         if (body.currentPassword === body.newPassword)
           return send(res, 400, { error: "Choose a different new password." });
-        await users.updateOne({ _id: user._id }, { $set: { passwordHash: hashPassword(body.newPassword), updatedAt: new Date() } });
+        const credentialVersion = randomBytes(16).toString("hex");
+        const changed = await users.updateOne({ _id: user._id, passwordHash: user.passwordHash }, { $set: { passwordHash: await hashPassword(body.newPassword), credentialVersion, updatedAt: new Date() } });
+        if (!changed.matchedCount) return send(res, 409, { error: "Password changed. Sign in again." });
+        await sessions.updateOne({ _id: session._id, userId: user._id }, { $set: { credentialVersion } });
         await sessions.deleteMany({ userId: user._id, _id: { $ne: session._id } });
         await database.collection("loginAttempts").deleteOne({ _id: attemptKey });
         return send(res, 200, { ok: true });
@@ -401,7 +421,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           !displayName || displayName.length > 40 || typeof password !== "string" || password.length < 8 || password.length > 128)
           return send(res, 400, { error: "Enter a valid email, name, and password of at least 8 characters." });
         const now = new Date();
-        const account = { email, displayName, role: "user", passwordHash: hashPassword(password),
+        const account = { email, displayName, role: "user", passwordHash: await hashPassword(password),
           myList: [], watchProgress: {}, watchHistory: {}, createdAt: now, updatedAt: now };
         try { const result = await users.insertOne(account); return send(res, 201, { user: publicUser({ ...account, _id: result.insertedId }) }); }
         catch (error) { if (error.code === 11000) return send(res, 409, { error: "Account already exists." }); throw error; }
@@ -420,7 +440,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
             return send(res, 400, { error: "Enter a new password of 8 to 128 characters." });
           const attemptKey = `admin-password:${session._id}:${account._id}`;
           if (!await recordAttempt(database, attemptKey, 5)) return send(res, 429, { error: "Try again later." });
-          await users.updateOne({ _id: account._id }, { $set: { passwordHash: hashPassword(body.password), updatedAt: new Date() } });
+          await users.updateOne({ _id: account._id }, { $set: { passwordHash: await hashPassword(body.password), credentialVersion: randomBytes(16).toString("hex"), updatedAt: new Date() } });
           await sessions.deleteMany({ userId: account._id });
           await database.collection("loginAttempts").deleteOne({ _id: attemptKey });
           return send(res, 200, { ok: true });
