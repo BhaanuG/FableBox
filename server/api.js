@@ -3,6 +3,7 @@ import { MongoClient, ObjectId } from "mongodb";
 import { catalogReady, catalogPosterUrls, createStream, deleteMedia, handleMedia, isPosterPath, isMediaRef, isReleased, streamDownload } from "./media.js";
 const cookieName = "bingeo_session";
 const loginWindow = 15 * 60 * 1000;
+const sessionLifetime = (role) => (role === "admin" ? 24 : 7 * 24) * 60 * 60 * 1000;
 const watchCodeCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export const newWatchCode = () => {
   let code;
@@ -135,10 +136,10 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
     if (!databasePromise) databasePromise = (async () => {
       await client.connect();
       const database = client.db(MONGODB_DB);
-      await database.collection("sessions").dropIndex("expiresAt_1").catch((error) => { if (error.code !== 27) throw error; });
       await Promise.all([
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
+        database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("loginAttempts").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("content").createIndex({ id: 1 }, { unique: true }),
         database.collection("watchTickets").createIndex({ codeHash: 1 }, { unique: true }),
@@ -189,7 +190,10 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       const users = database.collection("users");
       const sessions = database.collection("sessions");
       const content = database.collection("content");
-      const session = token && await sessions.findOne({ tokenHash: createHash("sha256").update(token).digest("hex") });
+      const session = token && await sessions.findOne({
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        expiresAt: { $gt: new Date() },
+      });
       const user = session && await users.findOne({ _id: session.userId });
 
       if (path === "/auth" && method === "POST") {
@@ -204,12 +208,18 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         const attemptKey = `login:${createHash("sha256").update(address).digest("hex")}`;
         if (!await recordAttempt(database, attemptKey, 30)) return send(res, 429, { error: "Try again later." });
         const account = await users.findOne({ email });
-        if (!verifyPassword(password, account?.passwordHash || dummyPasswordHash) || !account) {
+        // Bound attempts across addresses without accumulating a new database key for every unknown email.
+        const accountAttemptKey = account && `login-account:${account._id}`;
+        const accountAllowed = !accountAttemptKey || await recordAttempt(database, accountAttemptKey, 40);
+        if (!verifyPassword(password, account?.passwordHash || dummyPasswordHash) || !account || !accountAllowed) {
           return send(res, 401, { error: "Invalid email or password." });
         }
         const newToken = randomBytes(32).toString("hex");
-        await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), createdAt: new Date() });
-        const secure = req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
+        const createdAt = new Date();
+        await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), createdAt,
+          expiresAt: new Date(createdAt.getTime() + sessionLifetime(account.role)) });
+        if (accountAttemptKey) await database.collection("loginAttempts").deleteOne({ _id: accountAttemptKey });
+        const secure = Boolean(VERCEL) || req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
         res.setHeader("Set-Cookie", `${cookieName}=${newToken}; HttpOnly; SameSite=Strict; Path=/${secure ? "; Secure" : ""}`);
         return send(res, 200, { user: publicUser(account) });
       }

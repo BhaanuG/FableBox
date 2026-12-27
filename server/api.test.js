@@ -157,3 +157,70 @@ test("remote upload rejects wrong part sizes before contacting Blomp", async () 
   });
   assert.equal(status, 400);
 });
+
+test("expired and legacy sessions cannot authorize an online account", async () => {
+  let expiry;
+  let lookup;
+  let ttlIndex = false;
+  const collections = {
+    sessions: {
+      createIndex: async (key, options) => { if (key.expiresAt === 1) ttlIndex = options.expireAfterSeconds === 0; },
+      findOne: async (query) => {
+        lookup = query;
+        return expiry instanceof Date && expiry > query.expiresAt.$gt ? { _id: "session", userId: "user" } : null;
+      },
+    },
+    users: { findOne: async () => ({ _id: "user", role: "user" }) },
+  };
+  const client = { connect: async () => {}, db: () => ({ collection: (name) => ({ createIndex: async () => {}, ...collections[name] }) }) };
+  const api = createApi({ MONGODB_URI: "mongodb://unused" }, client);
+  const me = async () => {
+    let status;
+    await api({ url: "/me", method: "GET", headers: { cookie: "bingeo_session=example" } }, {
+      writeHead(code) { status = code; }, end() {},
+    });
+    return status;
+  };
+  assert.equal(await me(), 401);
+  expiry = new Date(Date.now() - 1000);
+  assert.equal(await me(), 401);
+  expiry = new Date(Date.now() + 60000);
+  assert.equal(await me(), 200);
+  assert.ok(lookup.expiresAt.$gt instanceof Date);
+  assert.equal(ttlIndex, true);
+});
+
+test("new sessions expire and account-level throttling applies across addresses", async () => {
+  let inserted;
+  let accountCount = 1;
+  const account = { _id: "user", role: "user", email: "reader@example.test", passwordHash: hashPassword("test password") };
+  const collections = {
+    sessions: { findOne: async () => null, insertOne: async (value) => { inserted = value; } },
+    users: { findOne: async () => account },
+    loginAttempts: {
+      findOneAndUpdate: async ({ _id }) => ({ count: _id.startsWith("login-account:") ? accountCount : 1 }),
+      deleteOne: async () => {},
+    },
+  };
+  const client = { connect: async () => {}, db: () => ({ collection: (name) => ({ createIndex: async () => {}, ...collections[name] }) }) };
+  const api = createApi({ MONGODB_URI: "mongodb://unused", VERCEL: true }, client);
+  async function login() {
+    let status;
+    const headers = {};
+    await api({
+      url: "/auth", method: "POST", body: { email: account.email, password: "test password" },
+      headers: { host: "fable.test", origin: "https://fable.test", "x-vercel-forwarded-for": "192.0.2.1" },
+      socket: {},
+    }, { setHeader(name, value) { headers[name] = value; }, writeHead(code) { status = code; }, end() {} });
+    return { status, headers };
+  }
+  const accepted = await login();
+  assert.equal(accepted.status, 200);
+  assert.equal(inserted.expiresAt.getTime() - inserted.createdAt.getTime(), 7 * 24 * 60 * 60 * 1000);
+  assert.match(accepted.headers["Set-Cookie"], /; Secure$/);
+  accountCount = 41;
+  inserted = null;
+  const blocked = await login();
+  assert.equal(blocked.status, 401);
+  assert.equal(inserted, null);
+});
