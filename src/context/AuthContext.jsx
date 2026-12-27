@@ -31,6 +31,13 @@ export function AuthProvider({ children }) {
       if (document.visibilityState !== "visible") return;
       try {
         const response = await fetch("/api/me");
+        if (response.status === 401 || response.status === 403) {
+          if (active) {
+            localStorage.removeItem(offlineUserKey);
+            setSession(null);
+          }
+          return;
+        }
         if (!response.ok) return;
         const data = await response.json();
         if (!active || data.user?.id !== session.id) return;
@@ -51,17 +58,28 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!session?.offline) return undefined;
+    let active = true;
     const reconnect = async () => {
       try {
         const response = await fetch("/api/me");
+        if (!active) return;
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem(offlineUserKey);
+          setSession(null);
+          return;
+        }
         if (!response.ok) return;
         const data = await response.json();
+        if (!active) return;
         setSession(data.user);
         localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
       } catch { /* Keep the device library available until the session can reconnect. */ }
     };
     window.addEventListener("online", reconnect);
-    return () => window.removeEventListener("online", reconnect);
+    return () => {
+      active = false;
+      window.removeEventListener("online", reconnect);
+    };
   }, [session?.offline]);
 
   const signIn = async (email, password) => {
