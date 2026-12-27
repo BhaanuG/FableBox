@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { catalogContent, createApi, hashPassword, newWatchCode, parseContent, readBody, verifyPassword } from "./api.js";
+import { catalogContent, createApi, hashPassword, newWatchCode, ownsContentMedia, parseContent, readBody, verifyPassword } from "./api.js";
 import { catalogReady, handleMedia, isMediaRef, isPosterPath, rewritePlaylist } from "./media.js";
 import { chunkSize, uploadSliceSize } from "./storage.js";
 import { mediaOverviewPath, mediaWatchPath } from "../src/utils/mediaRoutes.js";
@@ -255,4 +255,16 @@ test("sessions created against a superseded credential version do not authorize 
   assert.equal(await me(), 401);
   sessionVersion = "current";
   assert.equal(await me(), 200);
+});
+
+test("private media references cannot be attached across titles or episodes", async () => {
+  const media = "123e4567-e89b-42d3-a456-426614174000";
+  const queries = [];
+  const database = { collection: () => ({ findOne: async (query) => { queries.push(query); return query.contentId === 7 && query.episode?.season === 1 && query.episode?.number === 2 ? { _id: media } : null; } }) };
+  const item = { episodes: [{ season: 1, number: 2, videoSrc: `bingeo:video:${media}` }] };
+  assert.equal(await ownsContentMedia(database, item, null), false);
+  assert.equal(await ownsContentMedia(database, item, 8), false);
+  assert.equal(await ownsContentMedia(database, item, 7), true);
+  assert.equal(await ownsContentMedia(database, { episodes: [{ ...item.episodes[0], number: 3 }] }, 7), false);
+  assert.equal(queries[1].kind, "video");
 });

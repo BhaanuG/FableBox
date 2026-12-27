@@ -115,7 +115,7 @@ async function processJob(database, job, leaseId) {
         const applied = await content.updateOne(selector, update, { ...options, session: transaction });
         if (!applied.matchedCount) throw new Error("Title or episode was removed");
         if (oldSource?.startsWith("bingeo:video:") && oldSource !== ref)
-          await uploads.updateOne({ _id: oldSource.slice(13), kind: "video", status: "ready" }, { $set: { status: "deleting" } }, { session: transaction });
+          await uploads.updateOne({ _id: oldSource.slice(13), contentId: job.contentId, kind: "video", status: "ready" }, { $set: { status: "deleting" } }, { session: transaction });
       });
       published = true;
     } finally { await transaction.endSession(); }

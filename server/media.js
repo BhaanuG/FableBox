@@ -128,16 +128,17 @@ export const isReleased = (item) => item?.published && (!Number.isFinite(item.la
 export async function catalogPosterUrls(database, titles) {
   const ids = titles.flatMap((item) => [item.image, item.portraitImage].filter(isPosterPath).map((path) => path.slice(19)));
   if (!ids.length) return new Map();
-  const posters = await database.collection("uploads").find({ _id: { $in: ids }, kind: { $in: ["poster", "portrait"] }, status: "ready" }, { projection: { key: 1 } }).toArray();
-  const urls = await Promise.all(posters.map((poster) => getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: poster.key }), { expiresIn: 10 * 60 })));
-  return new Map(posters.map((poster, index) => [poster._id, urls[index]]));
+  const posters = await database.collection("uploads").find({ _id: { $in: ids }, kind: { $in: ["poster", "portrait"] }, status: "ready" }, { projection: { key: 1, contentId: 1 } }).toArray();
+  const owned = posters.filter((poster) => titles.some((title) => title.id === poster.contentId && [title.image, title.portraitImage].some((ref) => ref === posterPath(poster._id))));
+  const urls = await Promise.all(owned.map((poster) => getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: poster.key }), { expiresIn: 10 * 60 })));
+  return new Map(owned.map((poster, index) => [`${poster.contentId}:${poster._id}`, urls[index]]));
 }
 
-export async function deleteMedia(database, references, contentId, getStorage = storage) {
+export async function deleteMedia(database, references, contentId, getStorage = storage, onlyReferences = false) {
   const ids = [...references].map((reference) => isMediaRef(reference) ? reference.slice(13) : isPosterPath(reference) ? reference.slice(19) : null).filter(Boolean);
-  if (!ids.length && !contentId) return;
+  if (!Number.isSafeInteger(contentId) || contentId < 1 || (onlyReferences && !ids.length)) return;
   const uploads = database.collection("uploads");
-  const selector = contentId ? { $or: [{ _id: { $in: ids } }, { contentId }] } : { _id: { $in: ids } };
+  const selector = { contentId, ...(onlyReferences ? { _id: { $in: ids } } : {}) };
   await uploads.updateMany({ ...selector, status: { $in: ["ready", "uploading", "queued", "processing", "failed"] } }, { $set: { status: "deleting" } });
   const pending = await uploads.find({ ...selector, status: "deleting" }).toArray();
   for (let index = 0; index < pending.length; index += 4) {
@@ -327,11 +328,11 @@ export async function handleMedia(req, res, { database, user, session, content, 
       const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
       if (object.ContentLength !== upload.size) return send(res, 400, { error: "Uploaded size does not match" });
       const previous = await content.findOne({ id: upload.contentId });
-      if (!previous) { await deleteMedia(database, [posterPath(upload._id)]); return send(res, 404, { error: "Title not found" }); }
+      if (!previous) { await deleteMedia(database, [posterPath(upload._id)], upload.contentId, getStorage, true); return send(res, 404, { error: "Title not found" }); }
       const field = upload.kind === "portrait" ? "portraitImage" : "image";
       await content.updateOne({ id: upload.contentId }, { $set: { [field]: posterPath(upload._id), updatedAt: new Date() } });
       await uploads.updateOne({ _id: upload._id }, { $set: { status: "ready", completedAt: new Date() } });
-      if (isPosterPath(previous[field]) && previous[field] !== posterPath(upload._id)) await deleteMedia(database, [previous[field]]);
+      if (isPosterPath(previous[field]) && previous[field] !== posterPath(upload._id)) await deleteMedia(database, [previous[field]], upload.contentId, getStorage, true);
       return send(res, 200, { [field]: posterPath(upload._id), status: "ready" });
     }
     const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: upload.key }));
@@ -341,7 +342,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
       : { id: upload.contentId, type: "Movie" };
     if (!await content.findOne(selector)) {
       await uploads.updateOne({ _id: upload._id }, { $set: { status: "deleting" } });
-      await deleteMedia(database, [mediaRef(upload._id)]);
+      await deleteMedia(database, [mediaRef(upload._id)], upload.contentId, getStorage, true);
       return send(res, 404, { error: "Title or episode not found" });
     }
     await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { status: "queued", completedAt: new Date() } });

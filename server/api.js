@@ -90,6 +90,18 @@ const validImage = (value) => isPosterPath(value) || validUrl(value);
 const validVideo = (value) => isMediaRef(value) || validUrl(value);
 const mediaReferences = (item) => new Set([item?.image, item?.portraitImage, item?.videoSrc, ...(item?.episodes || []).flatMap((episode) => [episode.image, episode.videoSrc])]
   .filter((value) => isPosterPath(value) || isMediaRef(value)));
+export async function ownsContentMedia(database, item, contentId) {
+  const checks = [];
+  const poster = (ref) => { if (isPosterPath(ref)) checks.push({ _id: ref.slice(19), contentId, kind: { $in: ["poster", "portrait"] }, status: "ready" }); };
+  const video = (ref, episode) => { if (isMediaRef(ref)) checks.push({ _id: ref.slice(13), contentId, kind: "video", episode, $or: [{ status: "ready" }, { status: "processing", sourceRetention: true }] }); };
+  poster(item.image); poster(item.portraitImage); video(item.videoSrc, null);
+  for (const episode of item.episodes || []) { poster(episode.image); video(episode.videoSrc, { season: episode.season, number: episode.number }); }
+  if (!checks.length) return true;
+  if (!Number.isSafeInteger(contentId) || contentId < 1) return false;
+  const uploads = database.collection("uploads");
+  for (const check of checks) if (!await uploads.findOne(check, { projection: { _id: 1 } })) return false;
+  return true;
+}
 const seriesEpisodes = (item) => item.episodes || (item.type === "Series" && item.videoSrc ? [{ season: 1, number: 1, title: "Episode 1", description: "", image: "", videoSrc: item.videoSrc }] : []);
 export const parseContent = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -250,8 +262,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       if (path === "/catalog" && method === "GET") {
         const titles = (await content.find({ published: true }).sort({ id: -1 }).toArray()).filter((item) => isReleased(item) && catalogReady(item));
         const posterUrls = await catalogPosterUrls(database, titles);
-        return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(item.image.slice(19)) || "",
-          portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(item.portraitImage.slice(19)) || "" : "" })),
+        return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(`${item.id}:${item.image.slice(19)}`) || "",
+          portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(`${item.id}:${item.portraitImage.slice(19)}`) || "" : "" })),
           posterExpiresAt: Date.now() + 10 * 60 * 1000 });
       }
       const downloadMatch = path.match(/^\/downloads\/(\d+)$/);
@@ -346,6 +358,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       if (path === "/admin/content" && method === "POST") {
         const item = parseContent(await readBody(req, 1048576));
         if (!item) return send(res, 400, { error: "Enter valid title details and HTTPS image or video URLs." });
+        if (!await ownsContentMedia(database, item, null)) return send(res, 400, { error: "Upload media after creating this title." });
         await database.collection("counters").updateOne({ _id: "content" }, { $max: { value: 1000000 } }, { upsert: true });
         const counter = await database.collection("counters").findOneAndUpdate({ _id: "content" }, { $inc: { value: 1 } }, { returnDocument: "after" });
         const record = { ...item, id: counter.value, createdAt: new Date(), updatedAt: new Date() };
@@ -360,11 +373,12 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
           if (!item) return send(res, 400, { error: "Enter valid title details and HTTPS image or video URLs." });
           const previous = await content.findOne({ id });
           if (!previous) return send(res, 404, { error: "Title not found" });
+          if (!await ownsContentMedia(database, item, id)) return send(res, 400, { error: "Media does not belong to this title or episode." });
           const result = await content.findOneAndUpdate({ id }, { $set: { ...item, updatedAt: new Date() } }, { returnDocument: "after" });
           if (!result) return send(res, 404, { error: "Title not found" });
           const retained = mediaReferences(result);
           const removed = [...mediaReferences(previous)].filter((reference) => !retained.has(reference));
-          await deleteMedia(database, removed);
+          await deleteMedia(database, removed, id, undefined, true);
           return send(res, 200, { title: publicContent(result) });
         }
         if (method === "DELETE") {

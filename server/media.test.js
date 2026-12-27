@@ -26,12 +26,12 @@ function uploadHarness(kind) {
   const parts = new Map();
   const title = { id: 1, type: "Movie", image: "", portraitImage: "", videoSrc: "", episodes: [] };
   const uploads = {
-    find: (query = {}) => ({ limit: () => ({ toArray: async () => [...records.values()].filter((record) => query.status === record.status || query.contentId === record.contentId) }), toArray: async () => [...records.values()].filter((record) => query.status === record.status || query.contentId === record.contentId) }),
+    find: (query = {}) => ({ limit: () => ({ toArray: async () => [...records.values()].filter((record) => (!query.status || query.status === record.status) && (!query.contentId || query.contentId === record.contentId) && (!query._id || query._id.$in?.includes(record._id))) }), toArray: async () => [...records.values()].filter((record) => (!query.status || query.status === record.status) && (!query.contentId || query.contentId === record.contentId) && (!query._id || query._id.$in?.includes(record._id))) }),
     insertOne: async (record) => { records.set(record._id, record); },
     findOne: async (query) => [...records.values()].find((record) => Object.entries(query).every(([key, value]) => JSON.stringify(record[key]) === JSON.stringify(value))) || null,
     findOneAndUpdate: async (query, update) => { const record = records.get(query._id); if (!record || record.status !== query.status) return null; const before = { ...record }; Object.assign(record, update.$set); return before; },
     updateOne: async (query, update) => { Object.assign(records.get(query._id), update.$set); return { matchedCount: 1 }; },
-    updateMany: async (query, update) => { for (const record of records.values()) if (query.$or?.some((part) => part.contentId === record.contentId || part._id?.$in?.includes(record._id)) && query.status.$in.includes(record.status)) Object.assign(record, update.$set); },
+    updateMany: async (query, update) => { for (const record of records.values()) if (query.contentId === record.contentId && (!query._id || query._id.$in.includes(record._id)) && query.status.$in.includes(record.status)) Object.assign(record, update.$set); },
     deleteOne: async (query) => { if (records.get(query._id)?.status === query.status) records.delete(query._id); },
   };
   const getStorage = () => ({ send: async (command) => {
@@ -149,9 +149,12 @@ test("deleting a title clears completed and unfinished media", async () => {
   await call(`/admin/uploads/${started.id}/parts/1/0`, "PUT", Buffer.alloc(started.chunkSize));
   records.set("ready-poster", { _id: "ready-poster", kind: "poster", contentId: 1, key: "posters/ready-poster.png", status: "ready", completedAt: new Date() });
   objects.set("posters/ready-poster.png", Buffer.alloc(7));
+  records.set("foreign-poster", { _id: "foreign-poster", kind: "poster", contentId: 2, key: "posters/foreign.png", status: "ready", completedAt: new Date() });
+  objects.set("posters/foreign.png", Buffer.alloc(7));
   await deleteMedia({ collection: () => uploads }, [], 1, getStorage);
-  assert.equal(objects.size, 0);
-  assert.equal(records.size, 0);
+  assert.equal(objects.size, 1);
+  assert.equal(records.size, 1);
+  assert.ok(records.has("foreign-poster"));
 });
 
 test("cleanup keeps an old upload whose parts are still changing", async () => {
