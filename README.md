@@ -188,11 +188,11 @@ The same API implementation is used in three places:
 
 1. The browser sends sign-in details to the API.
 2. The API verifies the account password and creates a random session token.
-3. MongoDB stores a hash of the token; the browser receives the token in an `HttpOnly`, `SameSite=Strict` cookie, marked `Secure` when the request is HTTPS.
-4. Protected API requests resolve that session before returning library or account data.
+3. MongoDB stores a hash of the token; the browser receives the token in an `HttpOnly`, `SameSite=Strict` cookie, marked `Secure` in Vercel or when the request is HTTPS.
+4. Protected API requests check that the session has not expired and was issued for the current credential version before returning library or account data.
 5. Administrative routes also check the user's admin role.
 
-Passwords are hashed with Node.js `scrypt`. The API applies attempt limits to sign-in and some sensitive actions.
+Passwords are hashed with asynchronous, concurrency-bounded Node.js `scrypt`. Sign-in attempts are limited by IP and known account; sensitive actions also have attempt limits.
 
 ### Resumable upload
 
@@ -420,13 +420,17 @@ The browser stores offline download files in browser-managed local storage, subj
 ## 16. Security and privacy notes
 
 - All library and media routes require a valid signed-in session. Admin API routes additionally require the admin role.
-- Session tokens are sent in an `HttpOnly` cookie; MongoDB stores only their SHA-256 hashes.
-- Passwords are stored as salted `scrypt` hashes.
+- Session tokens use an `HttpOnly`, `SameSite=Strict` cookie; MongoDB stores only their SHA-256 hashes. Server-side expiry is 24 hours for admin sessions and seven days for user sessions. Legacy sessions missing an expiry must sign in again. MongoDB expires old records via a TTL index.
+- Passwords are stored as salted `scrypt` hashes. Password changes and administrative resets revoke previous credential versions, including an in-flight sign-in that used an outdated password.
 - Watch tickets are single-use and short-lived. Stream grants are tied to the signed-in user and session and expire.
 - Blomp credentials belong only in backend environment variables or Docker secrets. They are not sent to the browser.
 - The current storage configuration points to one Blomp bucket and one configured credential pair. It does not automatically switch uploads between multiple Blomp accounts when one fills up.
 - The current video delivery path uses the API to authorize and relay source/HLS media requests. It is not direct browser playback from a Blomp signed video URL.
 - The repository provides both a Vercel Function adapter and a standalone Node.js server. An OCI deployment is not documented as completed here; the deployment owner must configure HTTPS, firewall rules, process supervision, environment values, and monitoring for the host they use.
+
+### Security verification
+
+Run `node --test server/*.test.js src/utils/*.test.js` and `pnpm build`. To enable the opt-in real MongoDB HTTP integration test, point `FABLE_TEST_MONGODB_URI` to an isolated, disposable local server (for example `mongodb://127.0.0.1:27891`). The test creates and removes a uniquely named synthetic database; it refuses non-loopback connection strings. Do not point it at production storage or databases.
 
 These notes describe controls visible in this repository. They do not replace review of the live hosting, MongoDB, Blomp account settings, or network configuration.
 
