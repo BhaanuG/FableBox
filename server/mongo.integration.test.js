@@ -17,7 +17,7 @@ test("MongoDB-backed session migration, expiry, login and revocation", { skip: !
     await client.connect();
     const password = "synthetic-password-123";
     const user = await db.collection("users").insertOne({ email: "reader@example.test", passwordHash: await hashPassword(password), role: "user" });
-    const legacy = "synthetic-legacy-token";
+    const legacy = "a".repeat(64);
     await db.collection("sessions").insertOne({ userId: user.insertedId, tokenHash: createHash("sha256").update(legacy).digest("hex") });
     const api = createApi({ MONGODB_URI: uri, MONGODB_DB: databaseName, VERCEL: true }, client);
     server = createServer(api);
@@ -38,6 +38,10 @@ test("MongoDB-backed session migration, expiry, login and revocation", { skip: !
     const catalogPlan = await db.collection("content").find({ published: true }).sort({ id: -1 }).hint({ published: 1, id: -1 }).explain("queryPlanner");
     assert.match(JSON.stringify(catalogPlan.queryPlanner.winningPlan), /published_1_id_-1/);
     assert.ok((await db.collection("uploads").indexes()).some((index) => index.key.status === 1 && index.key.createdAt === 1));
+    for (const body of [null, [], 42, { email: { $ne: null }, password: "synthetic-password-123" }, { email: "reader@example.test", password: { $gt: "" } }]) {
+      assert.equal((await call("/auth", "POST", body)).status, 400);
+    }
+    assert.equal((await call("/me", "GET", undefined, `bingeo_session=${"c".repeat(64)}`)).status, 401);
     const login = await call("/auth", "POST", { email: "reader@example.test", password });
     assert.equal(login.status, 200);
     const cookie = login.headers["Set-Cookie"].split(";")[0];

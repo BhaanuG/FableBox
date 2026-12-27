@@ -94,6 +94,17 @@ test("request bodies work in both Vercel and Node without bypassing the size lim
   assert.equal((await readBody({ body: { value: "x".repeat(65536) } }, 1048576)).value.length, 65536);
 });
 
+test("malformed JSON root and forged cookie shapes fail closed", async () => {
+  for (const body of ["null", "[]", "123", '"name"']) await assert.rejects(readBody({ body }), { status: 400 });
+  const api = createApi({ MONGODB_URI: "mongodb://unused" }, { async connect() { throw new Error("Invalid cookies must not access MongoDB"); } });
+  const token = "a".repeat(64);
+  for (const cookie of ["bingeo_session=short", `bingeo_session=${token}; bingeo_session=${token}`, `bingeo_session=${token}=extra`]) {
+    let status;
+    await api({ url: "/catalog", method: "GET", headers: { cookie } }, { writeHead(code) { status = code; }, end() {} });
+    assert.equal(status, 401);
+  }
+});
+
 test("signed-out session check does not wait for MongoDB", async () => {
   const api = createApi({ MONGODB_URI: "mongodb://unused" }, { async connect() { throw new Error("MongoDB should not be contacted"); } });
   let status;
@@ -115,7 +126,7 @@ test("catalog and upload routes enforce server-side account roles", async () => 
   const call = async (url, method = "GET") => {
     let status;
     const response = { writeHead(code) { status = code; }, end() {} };
-    await api({ url, method, headers: { host: "bingeo.test", origin: "https://bingeo.test", cookie: "bingeo_session=example" } }, response);
+    await api({ url, method, headers: { host: "bingeo.test", origin: "https://bingeo.test", cookie: `bingeo_session=${"a".repeat(64)}` } }, response);
     return status;
   };
   assert.equal(await call("/catalog"), 401);
@@ -143,7 +154,7 @@ test("a published movie can issue and redeem a watch ticket", async () => {
   const call = async (url, body) => {
     let status;
     let data;
-    await api({ url, method: "POST", body, headers: { host: "istrem.test", origin: "https://istrem.test", cookie: "bingeo_session=test" } }, {
+    await api({ url, method: "POST", body, headers: { host: "istrem.test", origin: "https://istrem.test", cookie: `bingeo_session=${"a".repeat(64)}` } }, {
       writeHead(code) { status = code; }, end(value) { data = JSON.parse(value); },
     });
     return { status, data };
@@ -187,7 +198,7 @@ test("expired and legacy sessions cannot authorize an online account", async () 
   const api = createApi({ MONGODB_URI: "mongodb://unused" }, client);
   const me = async () => {
     let status;
-    await api({ url: "/me", method: "GET", headers: { cookie: "bingeo_session=example" } }, {
+    await api({ url: "/me", method: "GET", headers: { cookie: `bingeo_session=${"a".repeat(64)}` } }, {
       writeHead(code) { status = code; }, end() {},
     });
     return status;
@@ -247,7 +258,7 @@ test("sessions created against a superseded credential version do not authorize 
   const api = createApi({ MONGODB_URI: "mongodb://unused" }, client);
   const me = async () => {
     let status;
-    await api({ url: "/me", method: "GET", headers: { cookie: "bingeo_session=example" } }, { writeHead(code) { status = code; }, end() {} });
+    await api({ url: "/me", method: "GET", headers: { cookie: `bingeo_session=${"a".repeat(64)}` } }, { writeHead(code) { status = code; }, end() {} });
     return status;
   };
   assert.equal(await me(), 401);

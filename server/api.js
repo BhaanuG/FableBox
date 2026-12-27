@@ -46,20 +46,26 @@ const send = (res, status, body) => {
   res.end(JSON.stringify(body));
 };
 
+const parseJsonObject = (text) => {
+  try {
+    const value = JSON.parse(text || "{}");
+    if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected JSON object");
+    return value;
+  } catch { throw Object.assign(new Error("Invalid JSON object"), { status: 400 }); }
+};
+
 export const readBody = async (req, limit = 65536) => {
   if (req.body !== undefined) {
     const text = typeof req.body === "string" ? req.body : Buffer.isBuffer(req.body) ? req.body.toString("utf8") : JSON.stringify(req.body);
     if (Buffer.byteLength(text) > limit) throw Object.assign(new Error("Request too large"), { status: 413 });
-    try { return JSON.parse(text || "{}"); }
-    catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+    return parseJsonObject(text);
   }
   let text = "";
   for await (const chunk of req) {
     text += chunk;
     if (Buffer.byteLength(text) > limit) throw Object.assign(new Error("Request too large"), { status: 413 });
   }
-  try { return JSON.parse(text || "{}"); }
-  catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+  return parseJsonObject(text);
 };
 
 const publicUser = (user) => ({
@@ -215,8 +221,9 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         if (!validOrigin) return send(res, 403, { error: "Invalid origin" });
         if (req.headers["sec-fetch-site"] === "cross-site") return send(res, 403, { error: "Invalid origin" });
       }
-      const token = req.headers.cookie?.split("; ").find((item) => item.startsWith(`${cookieName}=`))?.split("=")[1];
-      if (path === "/me" && method === "GET" && !token) return send(res, 401, { error: "Sign in required" });
+      const sessionCookies = typeof req.headers.cookie === "string" ? req.headers.cookie.split(";").map((part) => part.trim()).filter((part) => part.startsWith(`${cookieName}=`)).map((part) => part.slice(cookieName.length + 1)) : [];
+      const token = sessionCookies.length === 1 && /^[0-9a-f]{64}$/.test(sessionCookies[0]) ? sessionCookies[0] : null;
+      if (!token && path !== "/auth" && path !== "/logout") return send(res, 401, { error: "Sign in required" });
       const database = await db();
       const users = database.collection("users");
       const sessions = database.collection("sessions");
