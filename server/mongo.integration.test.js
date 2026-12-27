@@ -40,6 +40,23 @@ test("MongoDB-backed session migration, expiry, login and revocation", { skip: !
     assert.match(login.headers["Set-Cookie"], /; Secure$/);
     assert.equal((await call("/me", "GET", undefined, cookie)).status, 200);
     assert.equal((await call("/admin/users", "GET", undefined, cookie)).status, 403);
+    // Exercise every admin method family at the actual HTTP perimeter, without storage access.
+    const uploadId = "123e4567-e89b-42d3-a456-426614174000";
+    const accountId = user.insertedId.toString();
+    const adminRoutes = [
+      ["GET", "/admin/content"], ["POST", "/admin/content"], ["PUT", "/admin/content/7"], ["DELETE", "/admin/content/7"],
+      ["GET", "/admin/users"], ["POST", "/admin/users"], ["GET", `/admin/users/${accountId}`], ["PATCH", `/admin/users/${accountId}`], ["DELETE", `/admin/users/${accountId}`], ["PUT", `/admin/users/${accountId}/password`],
+      ["GET", "/admin/uploads?contentId=7"], ["POST", "/admin/uploads"], ["POST", "/admin/uploads/cleanup"], ["PUT", `/admin/uploads/${uploadId}/parts/1/0`], ["DELETE", `/admin/uploads/${uploadId}`], ["POST", `/admin/uploads/${uploadId}/complete`],
+    ];
+    const userRoutes = [["GET", "/me"], ["PATCH", "/me"], ["PUT", "/me/password"], ["PUT", "/me/activity"], ["GET", "/catalog"], ["GET", "/downloads/7"], ["POST", "/watch-tickets"], ["POST", "/watch-tickets/Abc123456789012"], ["GET", `/media/posters/${uploadId}`], ["GET", `/streams/${"a".repeat(64)}/source`], ["GET", `/streams/${"a".repeat(64)}/index.m3u8`], ["GET", `/streams/${"a".repeat(64)}/v480/seg_00001.ts`]];
+    for (const [method, path] of adminRoutes) {
+      const body = method === "GET" ? undefined : {};
+      assert.equal((await call(path, method, body)).status, 401, `${method} ${path}: unauthenticated`);
+      assert.equal((await call(path, method, body, cookie)).status, 403, `${method} ${path}: regular user`);
+    }
+    for (const [method, path] of userRoutes) assert.equal((await call(path, method, method === "GET" ? undefined : {})).status, 401, `${method} ${path}: unauthenticated`);
+    assert.equal((await call("/me/activity", "PUT", { ownerId: "different-account", myList: [], watchProgress: {}, watchHistory: {} }, cookie)).status, 403);
+    assert.equal((await call("/me", "PATCH", { displayName: "Synthetic" }, cookie, "https://different-origin.example.test")).status, 403);
     const tokenHash = createHash("sha256").update(cookie.split("=")[1]).digest("hex");
     const session = await db.collection("sessions").findOne({ tokenHash });
     assert.equal(session.expiresAt.getTime() - session.createdAt.getTime(), 7 * 24 * 60 * 60 * 1000);
@@ -56,6 +73,16 @@ test("MongoDB-backed session migration, expiry, login and revocation", { skip: !
     assert.equal((await call(streamPath)).status, 401);
     assert.equal((await call(streamPath, "GET", undefined, otherCookie)).status, 403);
     assert.equal((await call(streamPath, "GET", undefined, nextCookie)).status, 404); // owner reaches content check but no real object exists
+
+    // Short-lived watch tickets are bound to the issuing session and single-use.
+    await db.collection("content").insertOne({ id: 7, type: "Movie", image: `/api/media/posters/${uploadId}`, videoSrc: `bingeo:video:${uploadId}`, published: true });
+    await db.collection("uploads").insertOne({ _id: uploadId, contentId: 7, episode: null, kind: "video", status: "ready" });
+    const ticket = await call("/watch-tickets", "POST", { id: 7 }, nextCookie);
+    assert.equal(ticket.status, 201);
+    const ticketPath = `/watch-tickets/${ticket.body.code}`;
+    assert.equal((await call(ticketPath, "POST", {}, otherCookie)).status, 404);
+    assert.equal((await call(ticketPath, "POST", {}, nextCookie)).status, 200);
+    assert.equal((await call(ticketPath, "POST", {}, nextCookie)).status, 404);
 
     const newPassword = "synthetic-new-password-456";
     assert.equal((await call("/me/password", "PUT", { currentPassword: password, newPassword }, nextCookie)).status, 200);
