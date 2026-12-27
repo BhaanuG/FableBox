@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
 import { AbortMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { MongoClient } from "mongodb";
+import { mediaInputOptions } from "./mediaInput.js";
 import { bucket, secret, storage } from "../server/storage.js";
 
 const uri = secret("MONGODB_URI");
@@ -36,7 +37,7 @@ function run(command, args, timeoutMs) {
 async function encode(source, directory, label, width, height, maxrate, bufsize) {
   const target = path.join(directory, label);
   await mkdir(target);
-  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-protocol_whitelist", "file,pipe", "-i", source,
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", ...mediaInputOptions(), "-i", source,
     "-map", "0:v:0", "-map", "0:a:0?", "-vf", `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2`,
     "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "23", "-maxrate", maxrate,
     "-bufsize", bufsize, "-force_key_frames", "expr:gte(t,n_forced*4)", "-c:a", "aac", "-b:a", "128k", "-ac", "2",
@@ -68,7 +69,7 @@ async function processJob(database, job, leaseId) {
     }
     if (input.ContentLength !== job.size) throw new Error("Source size changed");
     await pipeline(input.Body, createWriteStream(source));
-    const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-protocol_whitelist", "file,pipe", "-show_entries", "format=duration:stream=codec_type,width,height",
+    const probe = JSON.parse(await run("ffprobe", ["-v", "error", ...mediaInputOptions(), "-show_entries", "format=duration:stream=codec_type,width,height",
       "-of", "json", source], 120000));
     const duration = Number(probe.format?.duration);
     const video = probe.streams?.find((stream) => stream.codec_type === "video");
