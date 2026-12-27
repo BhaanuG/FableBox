@@ -8,6 +8,7 @@ import { pipeline } from "node:stream/promises";
 import { AbortMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { MongoClient } from "mongodb";
 import { mediaInputOptions } from "./mediaInput.js";
+import { clearTemporary, markAbandonedUploads } from "../server/media.js";
 import { bucket, secret, storage } from "../server/storage.js";
 
 const uri = secret("MONGODB_URI");
@@ -145,6 +146,7 @@ async function deleteMedia(database, job, leaseId) {
   try {
     if (job.multipartId && !job.completedAt) await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: job.key, UploadId: job.multipartId })).catch(() => {});
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: job.key }));
+    if (!job.completedAt) await clearTemporary(job._id);
     if (job.kind === "video") {
       let cleared = false;
       for (let pageNumber = 0; pageNumber < 50; pageNumber += 1) {
@@ -166,14 +168,7 @@ while (true) {
   try {
     if (Date.now() - lastCleanup > 60 * 60 * 1000) {
       lastCleanup = Date.now();
-      const stale = await database.collection("uploads").find({ status: "uploading", createdAt: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } }).limit(100).toArray();
-      for (const upload of stale) {
-        try {
-          if (upload.kind === "video") await storage().send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: upload.key, UploadId: upload.multipartId }));
-          else await storage().send(new DeleteObjectCommand({ Bucket: bucket, Key: upload.key }));
-          await database.collection("uploads").deleteOne({ _id: upload._id, status: "uploading" });
-        } catch (error) { console.error("Stale upload cleanup failed", upload._id, error.name); }
-      }
+      await markAbandonedUploads(database, { limit: 100 });
     }
     const deletionLeaseId = randomUUID();
     const now = new Date();

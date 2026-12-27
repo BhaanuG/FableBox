@@ -35,7 +35,7 @@ async function readSlice(req) {
   return Buffer.concat(chunks, size);
 }
 
-async function clearTemporary(id, getStorage = storage) {
+export async function clearTemporary(id, getStorage = storage) {
   const client = getStorage();
   let marker;
   do {
@@ -78,6 +78,33 @@ async function listUploadParts(upload, client) {
     marker = page.IsTruncated ? page.NextPartNumberMarker : undefined;
   } while (marker);
   return parts;
+}
+
+// Both the API and worker share the same stale-upload claim. Activity is
+// refreshed before any storage mutation, and the final claim is conditional.
+export async function markAbandonedUploads(database, { cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000), limit = 5, getStorage = storage } = {}) {
+  const uploads = database.collection("uploads");
+  const stale = { status: "uploading", createdAt: { $lt: cutoff }, $or: [{ lastActivityAt: { $lt: cutoff } }, { lastActivityAt: { $exists: false } }] };
+  const candidates = await uploads.find(stale).limit(limit).toArray();
+  let marked = 0;
+  for (const upload of candidates) {
+    const client = getStorage();
+    try {
+      const parts = await listUploadParts(upload, client);
+      if (parts.some((part) => part.LastModified && new Date(part.LastModified) >= cutoff)) continue;
+    } catch (error) { if (error.name !== "NoSuchUpload" && error.$metadata?.httpStatusCode !== 404) throw error; }
+    let marker;
+    let hasActiveSlice = false;
+    do {
+      const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: `temporary/${upload._id}/`, ContinuationToken: marker }));
+      if (page.Contents?.some((object) => object.LastModified && new Date(object.LastModified) >= cutoff)) { hasActiveSlice = true; break; }
+      marker = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (marker);
+    if (hasActiveSlice) continue;
+    const claim = await uploads.updateOne({ _id: upload._id, ...stale }, { $set: { status: "deleting" } });
+    marked += claim.matchedCount;
+  }
+  return marked;
 }
 
 export function rewritePlaylist(playlist, token, name) {
@@ -187,17 +214,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
     return send(res, 200, { uploads: jobs.map(({ _id, kind, episode, status, error, createdAt }) => ({ id: _id, kind, episode, status, error, createdAt })) });
   }
   if (path === "/admin/uploads/cleanup" && method === "POST") {
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const stale = await uploads.find({ status: "uploading", createdAt: { $lt: cutoff } }).limit(5).toArray();
-    const abandoned = [];
-    for (const upload of stale) {
-      try {
-        const parts = await listUploadParts(upload, getStorage());
-        if (parts.some((part) => part.LastModified && new Date(part.LastModified) > cutoff)) continue;
-      } catch (error) { if (error.name !== "NoSuchUpload" && error.$metadata?.httpStatusCode !== 404) throw error; }
-      abandoned.push(upload._id);
-    }
-    if (abandoned.length) await uploads.updateMany({ _id: { $in: abandoned }, status: "uploading" }, { $set: { status: "deleting" } });
+    await markAbandonedUploads(database, { getStorage });
     const pending = await uploads.find({ status: "deleting" }).limit(5).toArray();
     await Promise.all(pending.map(async (upload) => {
       try { await discardUpload(upload, uploads, getStorage); }
@@ -212,7 +229,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
       !["poster", "portrait", "video"].includes(kind) || size > (kind !== "video" ? maxPosterSize : maxVideoSize) ||
       !/^[0-9a-f]{64}$/.test(fingerprint || "")) return send(res, 400, { error: "Invalid upload" });
     const allowedPosters = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
-    if (kind !== "video" ? !allowedPosters[mime] : !["video/mp4", "video/quicktime", "video/x-matroska"].includes(mime)) return send(res, 400, { error: "Unsupported file type" });
+    if (kind !== "video" ? !Object.hasOwn(allowedPosters, mime) : !["video/mp4", "video/quicktime", "video/x-matroska"].includes(mime)) return send(res, 400, { error: "Unsupported file type" });
     const title = await content.findOne({ id: contentId });
     if (!title) return send(res, 404, { error: "Title not found" });
     let episode = null;
@@ -225,6 +242,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
     } else if (body.episode !== undefined) return send(res, 400, { error: "Invalid episode" });
     const previous = await uploads.findOne({ kind, contentId, episode, size, mime, fingerprint, status: "uploading" });
     if (previous) {
+      const touched = await uploads.updateOne({ _id: previous._id, status: "uploading" }, { $set: { lastActivityAt: new Date() } });
+      if (!touched.matchedCount) return send(res, 409, { error: "Upload unavailable" });
       const parts = await listUploadParts(previous, getStorage());
       return send(res, 200, { id: previous._id, chunkSize: uploadSliceSize, partSize: chunkSize,
         completedParts: parts.filter((part) => part.Size === Math.min(chunkSize, size - (part.PartNumber - 1) * chunkSize)).map((part) => part.PartNumber) });
@@ -232,7 +251,7 @@ export async function handleMedia(req, res, { database, user, session, content, 
     const id = randomUUID();
     const key = kind !== "video" ? `posters/${id}.${allowedPosters[mime]}` : `sources/${id}`;
     const client = getStorage();
-    const record = { _id: id, kind, contentId, episode, size, mime, fingerprint, key, status: "uploading", createdAt: new Date() };
+    const record = { _id: id, kind, contentId, episode, size, mime, fingerprint, key, status: "uploading", createdAt: new Date(), lastActivityAt: new Date() };
     const started = await client.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: mime }));
     record.multipartId = started.UploadId;
     try { await uploads.insertOne(record); }
@@ -251,6 +270,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
       return send(res, 400, { error: "Invalid upload part" });
     const bytes = await readSlice(req);
     if (!bytes || bytes.length !== expected) return send(res, 400, { error: "Upload part size does not match" });
+    const touched = await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { lastActivityAt: new Date() } });
+    if (!touched.matchedCount) return send(res, 409, { error: "Upload unavailable" });
     const client = getStorage();
     if (piece === 0 && partLength > uploadSliceSize) {
       await client.send(new PutObjectCommand({ Bucket: bucket, Key: tempKey(upload._id, part), Body: bytes, ContentLength: bytes.length }));
@@ -283,6 +304,8 @@ export async function handleMedia(req, res, { database, user, session, content, 
     if (!upload) return send(res, 404, { error: "Upload not found" });
     if (["queued", "processing", "ready"].includes(upload.status)) return send(res, 200, { status: upload.status });
     if (upload.status !== "uploading") return send(res, 409, { error: "Upload unavailable" });
+    const touched = await uploads.updateOne({ _id: upload._id, status: "uploading" }, { $set: { lastActivityAt: new Date() } });
+    if (!touched.matchedCount) return send(res, 409, { error: "Upload unavailable" });
     const client = getStorage();
     let parts;
     let completed = false;

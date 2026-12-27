@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { clearVideoVariants, createStream, deleteMedia, handleMedia, parseVideoRange } from "./media.js";
+import { clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange } from "./media.js";
 import { chunkSize } from "./storage.js";
 import { parseHlsQualities } from "../src/utils/hlsQuality.js";
 
@@ -169,4 +169,29 @@ test("cleanup keeps an old upload whose parts are still changing", async () => {
   });
   assert.equal(status, 200);
   assert.equal(marked, false);
+});
+
+
+test("stale cleanup checks uncommitted slices and atomically claims only unchanged uploads", async () => {
+  const cutoff = new Date(Date.now() - 86400000);
+  const record = { _id: "123e4567-e89b-42d3-a456-426614174000", status: "uploading", createdAt: new Date(0), key: "sources/synthetic", multipartId: "synthetic" };
+  let activeSlice = true;
+  let touchedDuringScan = false;
+  let claims = 0;
+  const uploads = { find: () => ({ limit: () => ({ toArray: async () => [record] }) }), updateOne: async (query, update) => {
+    assert.equal(query.status, "uploading");
+    assert.ok(query.$or.some((part) => part.lastActivityAt?.$lt === cutoff));
+    assert.equal(update.$set.status, "deleting");
+    claims++;
+    return { matchedCount: touchedDuringScan ? 0 : 1 };
+  } };
+  const getStorage = () => ({ send: async (command) => command.constructor.name === "ListPartsCommand" ? { Parts: [] } : { Contents: activeSlice ? [{ LastModified: new Date() }] : [] } });
+  const database = { collection: () => uploads };
+  assert.equal(await markAbandonedUploads(database, { cutoff, getStorage }), 0);
+  assert.equal(claims, 0);
+  activeSlice = false;
+  touchedDuringScan = true;
+  assert.equal(await markAbandonedUploads(database, { cutoff, getStorage }), 0);
+  touchedDuringScan = false;
+  assert.equal(await markAbandonedUploads(database, { cutoff, getStorage }), 1);
 });
