@@ -18,7 +18,7 @@ export default function HistoryPage() {
   useDocumentTitle("Watch History | Fable Box");
   const navigate = useNavigate();
   const location = useLocation();
-  const { showToast, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =
+  const { ownerId, showToast, openOverview, watchHistory, watchProgress, removeFromHistory, clearWatchHistory, allTitles } =
     useBingeo();
   const [filter, setFilter] = useState("All");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -43,7 +43,7 @@ export default function HistoryPage() {
   const startTitle = (item) => {
     const episodeKey = watchProgress[item.id]?.episodeKey;
     const episode = item.episodes?.find((entry) => `${entry.season}:${entry.number}` === episodeKey);
-    startWatch(episode ? { ...item, episode } : item, navigate, location.pathname, showToast);
+    startWatch(episode ? { ...item, episode } : item, navigate, location.pathname, showToast, ownerId);
   };
   const isSeries = (item) => item.type === "Series";
 

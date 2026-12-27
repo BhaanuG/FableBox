@@ -9,7 +9,7 @@ import { startWatch } from "../../utils/mediaRoutes";
 import DownloadButton from "./DownloadButton";
 
 export default function LibraryCard({ item, variant = "poster", progress = null, progressInfo, progressLabel }) {
-  const { showToast, openOverview, myList, toggleList, removeFromHistory } = useBingeo();
+  const { ownerId, showToast, openOverview, myList, toggleList, removeFromHistory } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const listed = myList.includes(item.id);
@@ -19,7 +19,7 @@ export default function LibraryCard({ item, variant = "poster", progress = null,
     openOverview(item);
   };
   const play = () => {
-    startWatch(item, navigate, location.pathname, showToast);
+    startWatch(item, navigate, location.pathname, showToast, ownerId);
   };
   const toggleSaved = () => toggleList(item.id);
   const portraitCard = variant === "compact";

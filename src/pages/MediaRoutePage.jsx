@@ -17,7 +17,7 @@ export default function MediaRoutePage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [selectedSeason, setSelectedSeason] = useState(null);
-  const { setPlaying, showToast, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
+  const { ownerId, setPlaying, showToast, myList, toggleList, watchProgress, allTitles, catalogLoading } = useBingeo();
   const item = getMediaBySlug(slug || "", allTitles);
   const episodes = item?.type === "Series" ? normalizeSeriesEpisodes(item.episodes) : [];
   const episodeCount = item?.episodeCount ?? episodes.length;
@@ -80,7 +80,7 @@ export default function MediaRoutePage() {
               <button
                 className="primary-btn"
                 onClick={() => {
-                  startWatch(requestedEpisode ? { ...item, episode: requestedEpisode } : item, navigate, location.pathname, showToast);
+                  startWatch(requestedEpisode ? { ...item, episode: requestedEpisode } : item, navigate, location.pathname, showToast, ownerId);
                 }}
               >
                 <Play size={18} fill="currentColor" />
@@ -132,7 +132,7 @@ export default function MediaRoutePage() {
           <div className="media-episodes-head"><h2 id="media-episodes-title">Episodes</h2><span>{episodeCount} episodes</span></div>
           <div className="media-season-tabs" role="group" aria-label="Choose season">{seasons.map((number) => <button key={number} type="button" className={activeSeason === number ? "active" : ""} aria-pressed={activeSeason === number} onClick={() => setSelectedSeason(number)}>Season {number}</button>)}</div>
           {visibleEpisodes.map((episode) => <div className="media-episode-row" key={`${episode.season}:${episode.number}`}><button type="button" className="media-episode" onClick={() => {
-            startWatch({ ...item, episode }, navigate, location.pathname, showToast);
+            startWatch({ ...item, episode }, navigate, location.pathname, showToast, ownerId);
           }}>
             <span className="media-episode-thumbnail"><img src={episode.image || item.image} alt="" loading="lazy" /><span className="media-episode-play"><Play size={19} fill="currentColor" aria-hidden="true" /></span></span>
             <span className="media-episode-copy"><small>Episode {episode.number}</small><b>{episode.title}</b></span>
@@ -161,7 +161,7 @@ export function MovieRoutePage() {
 export function WatchRoutePage() {
   const { code } = useParams();
   const location = useLocation();
-  const { allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
+  const { ownerId, allTitles, catalogLoading, playTitle, setPlaying } = useBingeo();
   const redeemed = useRef(null);
   const [error, setError] = useState("");
   const preload = location.state?.playback;
@@ -169,7 +169,7 @@ export function WatchRoutePage() {
   useDocumentTitle("Watching | Fable Box");
   useEffect(() => {
     if (code === "offline") {
-      if (offlinePlayback?.localPlaybackSource && redeemed.current !== offlinePlayback.localPlaybackSource) {
+      if (offlinePlayback?.localPlaybackSource && ownerId && offlinePlayback.ownerId === ownerId && redeemed.current !== offlinePlayback.localPlaybackSource) {
         redeemed.current = offlinePlayback.localPlaybackSource;
         playTitle(offlinePlayback);
       }
@@ -192,6 +192,6 @@ export function WatchRoutePage() {
         playTitle({ ...item, episode: data.episode, playbackSource: data.videoSrc });
       })
       .catch((cause) => setError(cause.message));
-  }, [code, preload, offlinePlayback, catalogLoading, allTitles, playTitle, setPlaying]);
+  }, [code, preload, offlinePlayback, ownerId, catalogLoading, allTitles, playTitle, setPlaying]);
   return error ? <main className="media-detail-page"><div className="media-detail-shell"><h1>Playback unavailable</h1><p>{error}</p><a href="/Home">Back to Home</a></div></main> : null;
 }

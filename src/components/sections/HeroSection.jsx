@@ -9,7 +9,7 @@ export default function HeroSection({ item: heroTitle }) {
   const [imageReady, setImageReady] = useState(false);
   const [portraitFailed, setPortraitFailed] = useState(false);
   const [landscapeFailed, setLandscapeFailed] = useState(false);
-  const { showToast } = useBingeo();
+  const { ownerId, showToast } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const openTitlePage = () => navigate(mediaDetailsPath(heroTitle), { state: { from: location.pathname } });
@@ -44,7 +44,7 @@ export default function HeroSection({ item: heroTitle }) {
       <div className="hero-shade" />
       <div className="hero-copy">
         <div className="hero-actions">
-          <button className="primary-btn" onClick={() => startWatch(heroTitle, navigate, location.pathname, showToast)}>
+          <button className="primary-btn" onClick={() => startWatch(heroTitle, navigate, location.pathname, showToast, ownerId)}>
             <Play size={19} fill="currentColor" /> Play
           </button>
           <button className="secondary-btn" onClick={openTitlePage}>

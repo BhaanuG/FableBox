@@ -9,31 +9,34 @@ import { formatDownloadSize, formatElapsedTime, formatRemainingTime, listOffline
 
 export default function DownloadsPage() {
   useDocumentTitle("Downloads | Fable Box");
-  const { playTitle } = useBingeo();
+  const { playTitle, ownerId } = useBingeo();
   const [downloads, setDownloads] = useState([]);
   const [progressByKey, setProgressByKey] = useState({});
   const [error, setError] = useState("");
-  const refresh = useCallback(() => listOfflineDownloads().then(setDownloads).catch(() => setError("Could not read downloads stored on this device.")), []);
+  const refresh = useCallback(() => listOfflineDownloads(ownerId).then(setDownloads).catch(() => setError("Could not read downloads stored on this device.")), [ownerId]);
   useEffect(() => {
     refresh();
-    const onProgress = (event) => setProgressByKey((current) => {
-      const next = { ...current };
-      if (event.detail.active) next[event.detail.key] = event.detail;
-      else delete next[event.detail.key];
-      return next;
-    });
+    const onProgress = (event) => {
+      if (!ownerId || !event.detail.key?.startsWith(`${ownerId}-`)) return;
+      setProgressByKey((current) => {
+        const next = { ...current };
+        if (event.detail.active) next[event.detail.key] = event.detail;
+        else delete next[event.detail.key];
+        return next;
+      });
+    };
     window.addEventListener("offline-downloads-change", refresh);
     window.addEventListener("istrem:download-progress", onProgress);
     return () => {
       window.removeEventListener("offline-downloads-change", refresh);
       window.removeEventListener("istrem:download-progress", onProgress);
     };
-  }, [refresh]);
+  }, [refresh, ownerId]);
   const play = async (record) => {
-    try { const source = await openOfflineMedia(record); playTitle({ ...record, localPlaybackSource: source }); }
+    try { const source = await openOfflineMedia(record, ownerId); playTitle({ ...record, localPlaybackSource: source }); }
     catch { setError("This saved video is missing from device storage. Remove it and download it again."); }
   };
-  const remove = async (record) => { try { await removeOfflineDownload(record); } catch { setError("Could not remove this device download."); } };
+  const remove = async (record) => { try { await removeOfflineDownload(record, ownerId); } catch { setError("Could not remove this device download."); } };
   const ready = downloads.filter((entry) => entry.status === "ready").length;
 
   return (

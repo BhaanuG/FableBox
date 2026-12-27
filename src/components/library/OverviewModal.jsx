@@ -10,7 +10,7 @@ import { startWatch } from "../../utils/mediaRoutes";
 import { normalizeSeriesEpisodes } from "../../utils/seriesEpisodes";
 
 export default function OverviewModal() {
-  const {
+  const { ownerId,
     overviewItem,
     openOverview,
     closeOverview,
@@ -70,7 +70,7 @@ export default function OverviewModal() {
   const handlePlay = (episode = chosenEpisode) => {
     const target = episode ? { ...overviewItem, episode } : overviewItem;
     closeOverview();
-    startWatch(target, navigate, location.pathname, showToast);
+    startWatch(target, navigate, location.pathname, showToast, ownerId);
   };
 
   return (

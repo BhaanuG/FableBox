@@ -41,18 +41,18 @@ export function continueWatchingTitles(titles, progress) {
     })
 }
 
-export async function startWatch(item, navigate, from, showToast) {
+export async function startWatch(item, navigate, from, showToast, ownerId) {
   const returnPath = mediaOverviewPath(item);
-  if (item.localPlaybackSource) {
+  if (item.localPlaybackSource && ownerId && item.ownerId === ownerId) {
     navigate(mediaWatchPath(item, "offline"), { state: { from: returnPath, offline: item } });
     return;
   }
   const episode = item.episode || (item.type === "Series" ? item.episodes?.[0] : null);
   try {
-    const saved = await getOfflineDownload(offlineKey(item.id, episode));
+    const saved = await getOfflineDownload(offlineKey(item.id, episode, ownerId), ownerId);
     if (saved?.status === "ready") {
-      const localPlaybackSource = await openOfflineMedia(saved);
-      const offlineItem = { ...item, episode, localPlaybackSource };
+      const localPlaybackSource = await openOfflineMedia(saved, ownerId);
+      const offlineItem = { ...item, ownerId, episode, localPlaybackSource };
       navigate(mediaWatchPath(offlineItem, "offline"), { state: { from: returnPath, offline: { ...saved, ...offlineItem } } });
       return;
     }

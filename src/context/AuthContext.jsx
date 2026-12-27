@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
       })
       .catch(() => {
         if (!active) return;
-        try { setSession(JSON.parse(localStorage.getItem(offlineUserKey) || "null")); } catch { setSession(null); }
+        try { const cached = JSON.parse(localStorage.getItem(offlineUserKey) || "null"); setSession(cached?.id ? { ...cached, role: "user", offline: true } : null); } catch { setSession(null); }
       })
       .finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
@@ -40,18 +40,21 @@ export function AuthProvider({ children }) {
         }
         if (!response.ok) return;
         const data = await response.json();
-        if (!active || data.user?.id !== session.id) return;
-        setSession((current) => current?.id === session.id && JSON.stringify(current) !== JSON.stringify(data.user) ? data.user : current);
+        if (!active || !data.user?.id) return;
+        setSession((current) => JSON.stringify(current) !== JSON.stringify(data.user) ? data.user : current);
         localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
       } catch { /* Keep the current signed-in session during brief network loss. */ }
     };
+    const onStorage = (event) => { if (event.key === offlineUserKey) refresh(); };
     const timer = window.setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [session?.id, session?.offline]);
@@ -75,12 +78,18 @@ export function AuthProvider({ children }) {
         localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
       } catch { /* Keep the device library available until the session can reconnect. */ }
     };
+    const onStorage = (event) => {
+      if (event.key !== offlineUserKey) return;
+      try { if (JSON.parse(event.newValue || "null")?.id !== session.id) setSession(null); } catch { setSession(null); }
+    };
     window.addEventListener("online", reconnect);
+    window.addEventListener("storage", onStorage);
     return () => {
       active = false;
       window.removeEventListener("online", reconnect);
+      window.removeEventListener("storage", onStorage);
     };
-  }, [session?.offline]);
+  }, [session?.id, session?.offline]);
 
   const signIn = async (email, password) => {
     try {

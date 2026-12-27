@@ -19,18 +19,30 @@ function readRequest(request) {
   });
 }
 
-export const offlineKey = (id, episode) => `${id}${episode ? `-s${episode.season}e${episode.number}` : "-movie"}`;
-export function registerOfflineDownload(key, controller) { activeControllers.set(key, controller); }
+const validOwner = (ownerId) => typeof ownerId === "string" && /^[0-9a-f]{24}$/i.test(ownerId);
+export const offlineTitlePrefix = (ownerId, id) => validOwner(ownerId) && Number.isSafeInteger(id) && id > 0 ? `${ownerId}-${id}-` : null;
+export const offlineKey = (id, episode, ownerId) => {
+  const prefix = offlineTitlePrefix(ownerId, id);
+  if (!prefix || (episode && (!Number.isSafeInteger(episode.season) || episode.season < 1 || !Number.isSafeInteger(episode.number) || episode.number < 1))) return null;
+  return `${prefix}${episode ? `s${episode.season}e${episode.number}` : "movie"}`;
+};
+export const ownsOfflineRecord = (record, ownerId) => Boolean(validOwner(ownerId) && record?.ownerId === ownerId &&
+  offlineKey(record.id, record.episode, ownerId) === record.key && record.fileName === `${record.key}.media`);
+export function abortAccountDownloads(ownerId) {
+  if (!validOwner(ownerId)) return;
+  for (const [key, controller] of activeControllers) if (key.startsWith(`${ownerId}-`)) controller.abort();
+}
+export function registerOfflineDownload(key, controller) { if (key) activeControllers.set(key, controller); }
 export function unregisterOfflineDownload(key, controller) {
   if (activeControllers.get(key) === controller) activeControllers.delete(key);
 }
 export function cancelOfflineDownload(key) { activeControllers.get(key)?.abort(); }
-export function cancelOfflineDownloadsForTitle(id) {
-  for (const [key, controller] of activeControllers) if (key.startsWith(`${id}-s`)) controller.abort();
+export function cancelOfflineDownloadsForTitle(id, ownerId) {
+  for (const [key, controller] of activeControllers) if (offlineTitlePrefix(ownerId, id) && key.startsWith(`${offlineTitlePrefix(ownerId, id)}s`)) controller.abort();
 }
 export function discardOfflineDownload(key) { activeControllers.get(key)?.abort("discard"); }
-export function discardOfflineDownloadsForTitle(id) {
-  for (const [key, controller] of activeControllers) if (key.startsWith(`${id}-s`)) controller.abort("discard");
+export function discardOfflineDownloadsForTitle(id, ownerId) {
+  for (const [key, controller] of activeControllers) if (offlineTitlePrefix(ownerId, id) && key.startsWith(`${offlineTitlePrefix(ownerId, id)}s`)) controller.abort("discard");
 }
 export function formatDownloadSize(bytes = 0) {
   if (bytes < 1_000_000) return `${(bytes / 1_000).toFixed(0)} KB`;
@@ -51,14 +63,17 @@ export function formatElapsedTime(seconds = 0) {
   return hours ? `${hours}h ${minutes}m elapsed` : minutes ? `${minutes}m ${elapsed % 60}s elapsed` : `${elapsed}s elapsed`;
 }
 
-export async function listOfflineDownloads() {
+export async function listOfflineDownloads(ownerId) {
+  if (!validOwner(ownerId)) return [];
   const db = await database();
-  return readRequest(db.transaction(storeName).objectStore(storeName).getAll());
+  return (await readRequest(db.transaction(storeName).objectStore(storeName).getAll())).filter((record) => ownsOfflineRecord(record, ownerId));
 }
 
-export async function getOfflineDownload(key) {
+export async function getOfflineDownload(key, ownerId) {
+  if (!validOwner(ownerId) || typeof key !== "string" || !key.startsWith(`${ownerId}-`)) return null;
   const db = await database();
-  return readRequest(db.transaction(storeName).objectStore(storeName).get(key));
+  const record = await readRequest(db.transaction(storeName).objectStore(storeName).get(key));
+  return ownsOfflineRecord(record, ownerId) ? record : null;
 }
 
 async function saveRecord(record) {
@@ -73,7 +88,8 @@ async function saveRecord(record) {
   window.dispatchEvent(new Event("offline-downloads-change"));
 }
 
-export async function removeOfflineDownload(record) {
+export async function removeOfflineDownload(record, ownerId) {
+  if (!ownsOfflineRecord(record, ownerId)) throw new Error("Download does not belong to this account.");
   const root = await navigator.storage.getDirectory();
   await root.removeEntry(record.fileName).catch(() => {});
   const db = await database();
@@ -87,21 +103,23 @@ export async function removeOfflineDownload(record) {
   window.dispatchEvent(new Event("offline-downloads-change"));
 }
 
-export async function openOfflineMedia(record) {
+export async function openOfflineMedia(record, ownerId) {
+  if (!ownsOfflineRecord(record, ownerId) || record.status !== "ready") throw new Error("Download does not belong to this account or is incomplete.");
   const root = await navigator.storage.getDirectory();
   const handle = await root.getFileHandle(record.fileName);
   const file = await handle.getFile();
   return URL.createObjectURL(file.slice(0, file.size, record.mime || file.type || "video/mp4"));
 }
 
-export async function downloadMedia(item, episode, onProgress, signal) {
+export async function downloadMedia(item, episode, onProgress, signal, ownerId) {
   if (!navigator.storage?.getDirectory) throw new Error("This browser does not support offline video storage.");
   if (signal.aborted) throw new DOMException("Download cancelled", "AbortError");
 
-  const key = offlineKey(item.id, episode);
+  const key = offlineKey(item.id, episode, ownerId);
+  if (!key) throw new Error("Sign in before downloading.");
   const fileName = `${key}.media`;
   const sourceRef = `${item.id}:${episode ? `${episode.season}:${episode.number}` : "movie"}`;
-  const previous = await getOfflineDownload(key);
+  const previous = await getOfflineDownload(key, ownerId);
   if (previous?.status === "ready" && previous.sourceRef === sourceRef) return previous;
 
   const root = await navigator.storage.getDirectory();
@@ -110,7 +128,7 @@ export async function downloadMedia(item, episode, onProgress, signal) {
   const storedFile = await handle.getFile();
   let record = {
     ...(previous?.sourceRef === sourceRef ? previous : {}),
-    key, fileName, id: item.id, title: item.title, type: item.type, meta: item.meta,
+    key, fileName, ownerId, id: item.id, title: item.title, type: item.type, meta: item.meta,
     seriesDownload: Boolean(item.seriesDownload),
     image: item.image, portraitImage: item.portraitImage || "", mime: previous?.mime || "video/mp4",
     sourceRef, episode: episode ? { season: episode.season, number: episode.number, title: episode.title } : null,
@@ -195,7 +213,7 @@ export async function downloadMedia(item, episode, onProgress, signal) {
     return record;
   } catch (error) {
     if (signal.reason === "discard") {
-      await removeOfflineDownload(record);
+      await removeOfflineDownload(record, ownerId);
       throw error;
     }
     record.status = "paused";

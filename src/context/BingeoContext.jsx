@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { mediaDetailsPath, mediaOverviewPath } from "../utils/mediaRoutes";
+import { abortAccountDownloads } from "../utils/offlineDownloads.js";
 import { useAuth } from "./AuthContext";
 
 const BingeoContext = createContext(null);
 export function BingeoProvider({ children }) {
   const { session } = useAuth();
+  useEffect(() => () => abortAccountDownloads(session?.id), [session?.id]);
   const [playing, setPlaying] = useState(null);
   const [overviewItem, setOverviewItem] = useState(null);
   const overviewReturnUrlRef = useRef(null);
@@ -173,6 +175,7 @@ export function BingeoProvider({ children }) {
   }, [overviewItem]);
 
   const playTitle = (item) => {
+    if (item.localPlaybackSource && (!session?.id || item.ownerId !== session.id)) return;
     setPlaying(item);
     const episodeKey = item.episode ? `${item.episode.season}:${item.episode.number}` : undefined;
     if (episodeKey) setWatchProgress((current) => current[item.id]?.episodeKey === episodeKey ? current : {
@@ -282,6 +285,7 @@ export function BingeoProvider({ children }) {
     <BingeoContext.Provider
       value={{
         playing,
+        ownerId: session?.id,
         allTitles,
         movieTitles,
         seriesTitles,

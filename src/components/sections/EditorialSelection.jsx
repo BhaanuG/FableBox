@@ -11,7 +11,7 @@ function yearOf(item) {
 }
 
 export default function EditorialSelection({ feature, selections, title, note }) {
-  const { showToast, openOverview, myList, toggleList } = useBingeo();
+  const { ownerId, showToast, openOverview, myList, toggleList } = useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
   const isSaved = myList.includes(feature.id);
@@ -49,7 +49,7 @@ export default function EditorialSelection({ feature, selections, title, note })
               <button
                 className="editorial-play"
                 onClick={() => {
-                  startWatch(feature, navigate, location.pathname, showToast);
+                  startWatch(feature, navigate, location.pathname, showToast, ownerId);
                 }}
               >
                 <Play size={14} fill="currentColor" /> Play

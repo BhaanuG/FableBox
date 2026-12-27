@@ -6,11 +6,11 @@ import X from "lucide-react/icons/x";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useBingeo } from "../../context/BingeoContext";
-import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, discardOfflineDownload, discardOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, registerOfflineDownload, removeOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
+import { cancelOfflineDownload, cancelOfflineDownloadsForTitle, discardOfflineDownload, discardOfflineDownloadsForTitle, downloadMedia, formatDownloadSize, formatElapsedTime, formatRemainingTime, getOfflineDownload, offlineKey, offlineTitlePrefix, registerOfflineDownload, removeOfflineDownload, unregisterOfflineDownload } from "../../utils/offlineDownloads";
 
 export default function DownloadButton({ item, episode, className = "card-action", label = false, resumeLabel = "Resume", pauseLabel = "Pause", progressDetails = true }) {
-  const { showToast } = useBingeo();
-  const key = offlineKey(item.id, episode);
+  const { showToast, ownerId } = useBingeo();
+  const key = offlineKey(item.id, episode, ownerId);
   const [record, setRecord] = useState(null);
   const [progress, setProgress] = useState(null);
   const [externalProgress, setExternalProgress] = useState(null);
@@ -33,10 +33,10 @@ export default function DownloadButton({ item, episode, className = "card-action
       try {
         if (item.type === "Series" && !episode) {
           const episodes = (item.episodes || []).filter((entry) => Number.isSafeInteger(entry.season) && Number.isSafeInteger(entry.number));
-          const records = await Promise.all(episodes.map((entry) => getOfflineDownload(offlineKey(item.id, entry))));
+          const records = await Promise.all(episodes.map((entry) => getOfflineDownload(offlineKey(item.id, entry, ownerId), ownerId)));
           const seriesRecords = records.filter((entry) => entry?.seriesDownload);
           setRecord({ status: episodes.length > 0 && records.every((entry) => entry?.status === "ready") ? "ready" : "partial", downloadedBytes: seriesRecords.reduce((sum, entry) => sum + (entry.downloadedBytes || 0), 0), totalBytes: seriesRecords.reduce((sum, entry) => sum + (entry.totalBytes || 0), 0), episodesCompleted: records.filter((entry) => entry?.status === "ready").length, episodesTotal: episodes.length, currentEpisodeTitle: seriesRecords.find((entry) => entry.status !== "ready")?.episode?.title });
-        } else setRecord(await getOfflineDownload(key));
+        } else setRecord(await getOfflineDownload(key, ownerId));
       } catch { setRecord(null); }
     };
     update();
@@ -46,7 +46,7 @@ export default function DownloadButton({ item, episode, className = "card-action
 
   useEffect(() => {
     const onProgress = (event) => {
-      const matches = event.detail.key === key || (item.type === "Series" && !episode && event.detail.seriesDownload);
+      const matches = event.detail.key === key || (item.type === "Series" && !episode && event.detail.seriesDownload && offlineTitlePrefix(ownerId, item.id) && event.detail.key?.startsWith(offlineTitlePrefix(ownerId, item.id)));
       if (matches) setExternalProgress(event.detail.active ? event.detail : null);
     };
     window.addEventListener("istrem:download-progress", onProgress);
@@ -54,13 +54,14 @@ export default function DownloadButton({ item, episode, className = "card-action
   }, [key, item.id, item.type, episode]);
 
   const start = async () => {
+    if (!key) return;
     if (busy) {
       controller?.abort();
       return;
     }
     if (externalProgress) {
       if (episode) cancelOfflineDownload(key);
-      else cancelOfflineDownloadsForTitle(item.id);
+      else cancelOfflineDownloadsForTitle(item.id, ownerId);
       return;
     }
     const episodes = episode ? [episode] : item.type === "Series"
@@ -74,12 +75,12 @@ export default function DownloadButton({ item, episode, className = "card-action
     seriesStartedAt.current = performance.now();
     setController(abort);
     setBusy(true);
-    episodes.forEach((current) => registerOfflineDownload(offlineKey(item.id, current), abort));
+    episodes.forEach((current) => registerOfflineDownload(offlineKey(item.id, current, ownerId), abort));
     let completedEpisodes = 0;
     try {
       for (let index = 0; index < episodes.length; index++) {
         const current = episodes[index];
-        const savedRecord = await getOfflineDownload(offlineKey(item.id, current));
+        const savedRecord = await getOfflineDownload(offlineKey(item.id, current, ownerId), ownerId);
         const startingBytes = savedRecord?.downloadedBytes || 0;
         startedAt.current = performance.now();
         lastProgressAt.current = 0;
@@ -89,13 +90,13 @@ export default function DownloadButton({ item, episode, className = "card-action
           lastProgressAt.current = now;
           const elapsed = Math.max((now - startedAt.current) / 1000, 0.1);
           const speed = Math.max(0, done - startingBytes) / elapsed;
-          const currentProgress = { key: offlineKey(item.id, current), done, total, speed,
+          const currentProgress = { key: offlineKey(item.id, current, ownerId), done, total, speed,
             remainingSeconds: speed ? (total - done) / speed : null,
             elapsedSeconds: elapsed, totalElapsedSeconds: (now - seriesStartedAt.current) / 1000,
             index: index + 1, count: episodes.length, episodesCompleted: completedEpisodes, episodesTotal: episodes.length, episodeTitle: current?.title || item.title, percent: Math.floor(done / total * 100) };
           setProgress(currentProgress);
           window.dispatchEvent(new CustomEvent("istrem:download-progress", { detail: { ...currentProgress, seriesDownload: item.type === "Series" && !episode, active: true } }));
-        }, abort.signal);
+        }, abort.signal, ownerId);
         completedEpisodes++;
       }
       showToast(`Downloaded ${episode?.title || item.title}.`);
@@ -103,9 +104,9 @@ export default function DownloadButton({ item, episode, className = "card-action
       if (error.name !== "AbortError") showToast(error.message || "Download failed. Try again.");
     } finally {
       episodes.forEach((current) => window.dispatchEvent(new CustomEvent("istrem:download-progress", {
-        detail: { key: offlineKey(item.id, current), seriesDownload: item.type === "Series" && !episode, active: false },
+        detail: { key: offlineKey(item.id, current, ownerId), seriesDownload: item.type === "Series" && !episode, active: false },
       })));
-      episodes.forEach((current) => unregisterOfflineDownload(offlineKey(item.id, current), abort));
+      episodes.forEach((current) => unregisterOfflineDownload(offlineKey(item.id, current, ownerId), abort));
       setBusy(false);
       setController(null);
       setProgress(null);
@@ -125,18 +126,18 @@ export default function DownloadButton({ item, episode, className = "card-action
     ? visibleProgress?.totalElapsedSeconds : visibleProgress?.elapsedSeconds;
   const pause = () => {
     if (busy) controller?.abort();
-    else if (item.type === "Series" && !episode) cancelOfflineDownloadsForTitle(item.id);
+    else if (item.type === "Series" && !episode) cancelOfflineDownloadsForTitle(item.id, ownerId);
     else cancelOfflineDownload(key);
   };
   const cancel = () => {
     if (isDownloading) {
       if (episode || item.type !== "Series") discardOfflineDownload(key);
-      else discardOfflineDownloadsForTitle(item.id);
+      else discardOfflineDownloadsForTitle(item.id, ownerId);
       return;
     }
     const removePartial = item.type === "Series" && !episode
-      ? Promise.all((item.episodes || []).map((entry) => getOfflineDownload(offlineKey(item.id, entry)))).then((records) => Promise.all(records.filter((entry) => entry && entry.status !== "ready").map(removeOfflineDownload)))
-      : removeOfflineDownload(record);
+      ? Promise.all((item.episodes || []).map((entry) => getOfflineDownload(offlineKey(item.id, entry, ownerId), ownerId))).then((records) => Promise.all(records.filter((entry) => entry && entry.status !== "ready").map((entry) => removeOfflineDownload(entry, ownerId))))
+      : removeOfflineDownload(record, ownerId);
     removePartial.then(() => setRecord(null)).catch(() => showToast("Could not remove this partial download."));
   };
   const progressDetailsContent = label && progressDetails && visibleProgress && <span className="download-button-detail">

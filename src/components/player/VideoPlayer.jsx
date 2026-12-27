@@ -40,7 +40,7 @@ function getBufferedPercent(video) {
 }
 
 export default function VideoPlayer() {
-  const { playing, setPlaying, watchProgress, updateWatchProgress, markTitleCompleted, allTitles, showToast } =
+  const { ownerId, playing, setPlaying, watchProgress, updateWatchProgress, markTitleCompleted, allTitles, showToast } =
     useBingeo();
   const navigate = useNavigate();
   const location = useLocation();
@@ -298,15 +298,15 @@ export default function VideoPlayer() {
     if (!nextEpisode) return;
     if (playing.localPlaybackSource) {
       try {
-        const record = await getOfflineDownload(offlineKey(playing.id, nextEpisode));
+        const record = await getOfflineDownload(offlineKey(playing.id, nextEpisode, ownerId), ownerId);
         if (!record || record.status !== "ready") throw new Error("Next episode is not saved on this device.");
-        setPlaying({ ...playing, episode: nextEpisode, localPlaybackSource: await openOfflineMedia(record) });
+        setPlaying({ ...playing, episode: nextEpisode, localPlaybackSource: await openOfflineMedia(record, ownerId) });
       } catch {
         showToast("Next episode is not available offline.");
       }
       return;
     }
-    startWatch({ ...playing, episode: nextEpisode }, navigate, location.state?.from || "/Home", showToast);
+    startWatch({ ...playing, episode: nextEpisode }, navigate, location.state?.from || "/Home", showToast, ownerId);
   };
 
   return (
