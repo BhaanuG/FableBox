@@ -157,7 +157,7 @@ export const catalogContent = (item) => {
 
 export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppliedClient) {
   if (!MONGODB_URI) throw new Error("MONGODB_URI is required for the API");
-  const client = suppliedClient || new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  const client = suppliedClient || new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 5000, maxPoolSize: 10, minPoolSize: 0, maxIdleTimeMS: 60000, waitQueueTimeoutMS: 5000 });
   let databasePromise;
   const db = () => {
     if (!databasePromise) databasePromise = (async () => {
@@ -167,8 +167,10 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         database.collection("users").createIndex({ email: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
         database.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        database.collection("sessions").createIndex({ userId: 1 }),
         database.collection("loginAttempts").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("content").createIndex({ id: 1 }, { unique: true }),
+        database.collection("content").createIndex({ published: 1, id: -1 }),
         database.collection("watchTickets").createIndex({ codeHash: 1 }, { unique: true }),
         database.collection("watchTickets").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         database.collection("streams").createIndex({ tokenHash: 1 }, { unique: true }),
@@ -176,6 +178,8 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         database.collection("uploads").createIndex({ contentId: 1, createdAt: -1 }),
         database.collection("uploads").createIndex({ contentId: 1, kind: 1, status: 1, fingerprint: 1 }),
         database.collection("uploads").createIndex({ status: 1, leaseUntil: 1 }),
+        database.collection("uploads").createIndex({ status: 1, createdAt: 1 }),
+        database.collection("uploads").createIndex({ kind: 1, status: 1, createdAt: 1 }),
       ]);
       return database;
     })().catch((error) => { databasePromise = null; throw error; });
@@ -261,7 +265,7 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
       }
       if (!user) return send(res, 401, { error: "Sign in required" });
       if (path === "/catalog" && method === "GET") {
-        const titles = (await content.find({ published: true }).sort({ id: -1 }).toArray()).filter((item) => isReleased(item) && catalogReady(item));
+        const titles = (await content.find({ published: true }, { projection: { id: 1, title: 1, type: 1, meta: 1, description: 1, genre: 1, image: 1, portraitImage: 1, videoSrc: 1, episodes: 1, published: 1, launchAt: 1 } }).sort({ id: -1 }).toArray()).filter((item) => isReleased(item) && catalogReady(item));
         const posterUrls = await catalogPosterUrls(database, titles);
         return send(res, 200, { titles: titles.map((item) => ({ ...catalogContent(item), posterUrl: posterUrls.get(`${item.id}:${item.image.slice(19)}`) || "",
           portraitPosterUrl: isPosterPath(item.portraitImage) ? posterUrls.get(`${item.id}:${item.portraitImage.slice(19)}`) || "" : "" })),

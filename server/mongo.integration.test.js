@@ -34,6 +34,10 @@ test("MongoDB-backed session migration, expiry, login and revocation", { skip: !
     assert.equal((await call("/me", "GET", undefined, `bingeo_session=${legacy}`)).status, 401);
     const ttl = (await db.collection("sessions").indexes()).find((index) => index.key.expiresAt === 1);
     assert.equal(ttl.expireAfterSeconds, 0);
+    assert.ok((await db.collection("sessions").indexes()).some((index) => index.key.userId === 1));
+    const catalogPlan = await db.collection("content").find({ published: true }).sort({ id: -1 }).hint({ published: 1, id: -1 }).explain("queryPlanner");
+    assert.match(JSON.stringify(catalogPlan.queryPlanner.winningPlan), /published_1_id_-1/);
+    assert.ok((await db.collection("uploads").indexes()).some((index) => index.key.status === 1 && index.key.createdAt === 1));
     const login = await call("/auth", "POST", { email: "reader@example.test", password });
     assert.equal(login.status, 200);
     const cookie = login.headers["Set-Cookie"].split(";")[0];

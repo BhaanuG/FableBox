@@ -14,7 +14,7 @@ import { bucket, secret, storage } from "../server/storage.js";
 const uri = secret("MONGODB_URI");
 if (!uri) throw new Error("MONGODB_URI is required");
 const databaseName = secret("MONGODB_DB") || "bingeo";
-const mongo = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
+const mongo = new MongoClient(uri, { serverSelectionTimeoutMS: 10000, maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 60000, waitQueueTimeoutMS: 10000 });
 const workerId = randomUUID();
 const leaseMs = 5 * 60 * 1000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
