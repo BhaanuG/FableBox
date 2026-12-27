@@ -245,14 +245,15 @@ export function createApi({ MONGODB_URI, MONGODB_DB = "bingeo", VERCEL }, suppli
         }
         const newToken = randomBytes(32).toString("hex");
         const createdAt = new Date();
+        const expiresAt = new Date(createdAt.getTime() + sessionLifetime(account.role));
         await sessions.insertOne({ userId: account._id, tokenHash: createHash("sha256").update(newToken).digest("hex"), createdAt,
-          expiresAt: new Date(createdAt.getTime() + sessionLifetime(account.role)), credentialVersion: account.credentialVersion ?? null });
+          expiresAt, credentialVersion: account.credentialVersion ?? null });
         if (accountAttemptKey) await database.collection("loginAttempts").deleteOne({ _id: accountAttemptKey });
         const secure = Boolean(VERCEL) || req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
         res.setHeader("Set-Cookie", `${cookieName}=${newToken}; HttpOnly; SameSite=Strict; Path=/${secure ? "; Secure" : ""}`);
-        return send(res, 200, { user: publicUser(account) });
+        return send(res, 200, { user: publicUser(account), sessionExpiresAt: expiresAt.getTime() });
       }
-      if (path === "/me" && method === "GET") return user ? send(res, 200, { user: publicUser(user) }) : send(res, 401, { error: "Sign in required" });
+      if (path === "/me" && method === "GET") return user ? send(res, 200, { user: publicUser(user), sessionExpiresAt: session.expiresAt?.getTime() }) : send(res, 401, { error: "Sign in required" });
       if (path === "/logout" && method === "POST") {
         if (session) await sessions.deleteOne({ _id: session._id });
         res.setHeader("Set-Cookie", `${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);

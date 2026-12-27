@@ -1,7 +1,16 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { offlineSessionRecord, readOfflineSession } from "../utils/offlineSession.js";
 
 const AuthContext = createContext(null);
 const offlineUserKey = "istrem-offline-user";
+function onlineSession(data) {
+  return data?.user ? { ...data.user, sessionExpiresAt: data.sessionExpiresAt } : null;
+}
+function cacheOffline(data) {
+  const record = offlineSessionRecord(data.user, data.sessionExpiresAt);
+  if (record) localStorage.setItem(offlineUserKey, JSON.stringify(record));
+  else localStorage.removeItem(offlineUserKey);
+}
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -13,12 +22,12 @@ export function AuthProvider({ children }) {
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
         if (!active) return;
-        if (data?.user) { localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true })); setSession(data.user); }
+        if (data?.user) { cacheOffline(data); setSession(onlineSession(data)); }
         else { localStorage.removeItem(offlineUserKey); setSession(null); }
       })
       .catch(() => {
         if (!active) return;
-        try { const cached = JSON.parse(localStorage.getItem(offlineUserKey) || "null"); setSession(cached?.id ? { ...cached, role: "user", offline: true } : null); } catch { setSession(null); }
+        try { setSession(readOfflineSession(localStorage.getItem(offlineUserKey))); } catch { setSession(null); }
       })
       .finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
@@ -41,8 +50,9 @@ export function AuthProvider({ children }) {
         if (!response.ok) return;
         const data = await response.json();
         if (!active || !data.user?.id) return;
-        setSession((current) => JSON.stringify(current) !== JSON.stringify(data.user) ? data.user : current);
-        localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
+        const next = onlineSession(data);
+        setSession((current) => JSON.stringify(current) !== JSON.stringify(next) ? next : current);
+        cacheOffline(data);
       } catch { /* Keep the current signed-in session during brief network loss. */ }
     };
     const onStorage = (event) => { if (event.key === offlineUserKey) refresh(); };
@@ -74,8 +84,8 @@ export function AuthProvider({ children }) {
         if (!response.ok) return;
         const data = await response.json();
         if (!active) return;
-        setSession(data.user);
-        localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
+        setSession(onlineSession(data));
+        cacheOffline(data);
       } catch { /* Keep the device library available until the session can reconnect. */ }
     };
     const onStorage = (event) => {
@@ -91,6 +101,21 @@ export function AuthProvider({ children }) {
     };
   }, [session?.id, session?.offline]);
 
+  useEffect(() => {
+    if (!session?.id || !Number.isFinite(session.sessionExpiresAt)) return undefined;
+    const expiresAt = session.sessionExpiresAt;
+    const expire = () => {
+      // Don't erase a different account's cache if another tab signed in meanwhile.
+      try {
+        const cached = JSON.parse(localStorage.getItem(offlineUserKey) || "null");
+        if (cached?.id === session.id && cached.sessionExpiresAt === expiresAt) localStorage.removeItem(offlineUserKey);
+      } catch { /* Storage is optional. */ }
+      setSession((current) => current?.id === session.id && current.sessionExpiresAt === expiresAt ? null : current);
+    };
+    const timer = window.setTimeout(expire, Math.max(0, expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [session?.id, session?.sessionExpiresAt]);
+
   const signIn = async (email, password) => {
     try {
       const response = await fetch("/api/auth", {
@@ -100,8 +125,8 @@ export function AuthProvider({ children }) {
       });
       const data = await response.json();
       if (!response.ok) return { ok: false, error: data.error || "Sign in failed." };
-      setSession(data.user);
-      localStorage.setItem(offlineUserKey, JSON.stringify({ ...data.user, role: "user", offline: true }));
+      setSession(onlineSession(data));
+      cacheOffline(data);
       return { ok: true, user: data.user };
     } catch {
       return { ok: false, error: "Unable to reach the server. Try again." };
@@ -127,7 +152,7 @@ export function AuthProvider({ children }) {
       });
       if (!response.ok) return false;
       const data = await response.json();
-      setSession(data.user);
+      setSession((current) => current?.id === data.user?.id ? { ...data.user, sessionExpiresAt: current.sessionExpiresAt } : current);
       return true;
     } catch {
       return false;

@@ -60,6 +60,8 @@ test("MongoDB-backed session migration, expiry, login and revocation", { skip: !
     const tokenHash = createHash("sha256").update(cookie.split("=")[1]).digest("hex");
     const session = await db.collection("sessions").findOne({ tokenHash });
     assert.equal(session.expiresAt.getTime() - session.createdAt.getTime(), 7 * 24 * 60 * 60 * 1000);
+    assert.equal(login.body.sessionExpiresAt, session.expiresAt.getTime());
+    assert.equal((await call("/me", "GET", undefined, cookie)).body.sessionExpiresAt, session.expiresAt.getTime());
     await db.collection("sessions").updateOne({ tokenHash }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
     assert.equal((await call("/me", "GET", undefined, cookie)).status, 401);
     const nextLogin = await call("/auth", "POST", { email: "reader@example.test", password });
