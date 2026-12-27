@@ -125,13 +125,28 @@ export const catalogReady = (item) => Boolean(isPosterPath(item?.image) && (item
   ? isMediaRef(item.videoSrc) : item.type === "Series" && (item.episodes || []).some((episode) => isMediaRef(episode.videoSrc))));
 export const isReleased = (item) => item?.published && (!Number.isFinite(item.launchAt) || item.launchAt <= Date.now());
 
-export async function catalogPosterUrls(database, titles) {
-  const ids = titles.flatMap((item) => [item.image, item.portraitImage].filter(isPosterPath).map((path) => path.slice(19)));
-  if (!ids.length) return new Map();
-  const posters = await database.collection("uploads").find({ _id: { $in: ids }, kind: { $in: ["poster", "portrait"] }, status: "ready" }, { projection: { key: 1, contentId: 1 } }).toArray();
-  const owned = posters.filter((poster) => titles.some((title) => title.id === poster.contentId && [title.image, title.portraitImage].some((ref) => ref === posterPath(poster._id))));
-  const urls = await Promise.all(owned.map((poster) => getSignedUrl(storage(), new GetObjectCommand({ Bucket: bucket, Key: poster.key }), { expiresIn: 10 * 60 })));
-  return new Map(owned.map((poster, index) => [`${poster.contentId}:${poster._id}`, urls[index]]));
+export async function catalogPosterUrls(database, titles, { getStorage = storage, signUrl = getSignedUrl } = {}) {
+  const expected = new Map();
+  for (const item of titles) {
+    for (const ref of [item.image, item.portraitImage].filter(isPosterPath)) {
+      const id = ref.slice(19);
+      if (!expected.has(id)) expected.set(id, new Set());
+      expected.get(id).add(item.id);
+    }
+  }
+  if (!expected.size) return new Map();
+  const posters = await database.collection("uploads").find({ _id: { $in: [...expected.keys()] }, kind: { $in: ["poster", "portrait"] }, status: "ready" }, { projection: { key: 1, contentId: 1 } }).toArray();
+  const owned = posters.filter((poster) => expected.get(poster._id)?.has(poster.contentId));
+  if (!owned.length) return new Map();
+  const client = getStorage();
+  const urls = new Map();
+  // Bound outstanding signer work; never sign a cross-title media reference.
+  for (let index = 0; index < owned.length; index += 16) {
+    await Promise.all(owned.slice(index, index + 16).map(async (poster) => {
+      urls.set(`${poster.contentId}:${poster._id}`, await signUrl(client, new GetObjectCommand({ Bucket: bucket, Key: poster.key }), { expiresIn: 10 * 60 }));
+    }));
+  }
+  return urls;
 }
 
 export async function deleteMedia(database, references, contentId, getStorage = storage, onlyReferences = false) {

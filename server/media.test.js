@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange } from "./media.js";
+import { catalogPosterUrls, clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange } from "./media.js";
 import { chunkSize } from "./storage.js";
 import { parseHlsQualities } from "../src/utils/hlsQuality.js";
 
@@ -197,4 +197,22 @@ test("stale cleanup checks uncommitted slices and atomically claims only unchang
   assert.equal(await markAbandonedUploads(database, { cutoff, getStorage }), 0);
   touchedDuringScan = false;
   assert.equal(await markAbandonedUploads(database, { cutoff, getStorage }), 1);
+});
+
+
+test("catalog signs only title-owned posters with bounded signer concurrency", async () => {
+  const records = Array.from({ length: 40 }, (_, index) => ({ _id: `123e4567-e89b-42d3-a456-${String(index).padStart(12, "0")}`, contentId: index + 1, key: `poster-${index}` }));
+  const titles = records.map((record) => ({ id: record.contentId, image: `/api/media/posters/${record._id}` }));
+  titles[0].portraitImage = titles[1].image; // foreign reference must not be signed for title 1
+  let peak = 0, active = 0, calls = 0;
+  const database = { collection: () => ({ find: (query) => { assert.equal(query._id.$in.length, 40); return { toArray: async () => records }; } }) };
+  const result = await catalogPosterUrls(database, titles, { getStorage: () => ({}), signUrl: async (_, command, options) => {
+    calls++; active++; peak = Math.max(active, peak);
+    assert.equal(options.expiresIn, 600);
+    await new Promise((resolve) => setImmediate(resolve));
+    active--; return `synthetic:${command.input.Key}`;
+  } });
+  assert.equal(result.size, 40); assert.equal(calls, 40); assert.ok(peak <= 16);
+  assert.equal(result.has(`1:${records[1]._id}`), false);
+  assert.equal(result.get(`2:${records[1]._id}`), "synthetic:poster-1");
 });
