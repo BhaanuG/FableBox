@@ -194,24 +194,22 @@ export default function VideoPlayer() {
     const video = videoRef.current;
     let active = true;
     let hls;
-    fetch(source, { credentials: "same-origin" }).then((response) => response.ok ? response.text() : "").then((playlist) => {
-      if (!active) return;
-      const levels = parseHlsQualities(playlist);
-      if (levels.length) setQualityOptions(levels);
-    }).catch(() => {});
+    const nativeManifest = new AbortController();
     import("hls.js").then(({ default: Hls }) => {
       if (!active) return;
       if (Hls.isSupported()) {
         hls = new Hls({ capLevelToPlayerSize: true, startLevel: -1 });
         hlsRef.current = hls;
         hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setPlaybackError(true); });
-        hls.on(Hls.Events.LEVELS_UPDATED, (_, data) => {
+        const updateLevels = (_, data) => {
           const levels = data.levels.map((level, index) => ({ id: String(index), level: index, height: level.height }))
             .filter((entry) => Number.isFinite(entry.height) && entry.height > 0)
             .filter((entry, index, entries) => entries.findIndex((candidate) => candidate.height === entry.height) === index)
             .sort((a, b) => b.height - a.height);
           setQualityOptions(levels);
-        });
+        };
+        hls.on(Hls.Events.MANIFEST_PARSED, updateLevels);
+        hls.on(Hls.Events.LEVELS_UPDATED, updateLevels);
         hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setActiveQuality(hls.levels[data.level]?.height || null));
         hls.on(Hls.Events.FRAG_LOADING, () => setSegmentLoadPercent(null));
         hls.on(Hls.Events.FRAG_LOAD_PROGRESS, (_, data) => {
@@ -220,11 +218,21 @@ export default function VideoPlayer() {
         });
         hls.loadSource(source);
         hls.attachMedia(video);
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = source;
-      else setPlaybackError(true);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = source;
+        // Native HLS does not expose levels; only this fallback needs a separate manifest read.
+        fetch(source, { credentials: "same-origin", signal: nativeManifest.signal })
+          .then((response) => response.ok ? response.text() : "")
+          .then((playlist) => {
+            if (!active) return;
+            const levels = parseHlsQualities(playlist);
+            if (levels.length) setQualityOptions(levels);
+          }).catch(() => {});
+      } else setPlaybackError(true);
     }).catch(() => { if (active) setPlaybackError(true); });
     return () => {
       active = false;
+      nativeManifest.abort();
       hlsRef.current = null;
       hls?.destroy();
       video.removeAttribute("src");
