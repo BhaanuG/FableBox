@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN corepack enable && pnpm install --prod --frozen-lockfile --ignore-scripts
 COPY server ./server
-COPY worker/index.js worker/mediaInput.js ./worker/
+COPY worker/index.js worker/mediaInput.js worker/quality.js ./worker/
 RUN mkdir /work && chown node:node /work
 USER node
 ENV NODE_ENV=production TMPDIR=/work

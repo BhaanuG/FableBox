@@ -189,6 +189,10 @@ export default function VideoPlayer() {
   }, [playing?.localPlaybackSource, playing?.playbackSource]);
 
   const isHls = /\.m3u8(?:\?|$)/i.test(source || "");
+  const selectedHeight = qualityOptions.find((option) => option.id === quality)?.height;
+  const displayedQuality = isHls
+    ? quality !== "auto" && selectedHeight ? `${selectedHeight}p` : activeQuality ? `Auto · ${activeQuality}p` : "Auto"
+    : activeQuality ? `Original · ${activeQuality}p` : "Original";
   useEffect(() => {
     if (!source || !isHls || !videoRef.current) return;
     const video = videoRef.current;
@@ -367,6 +371,7 @@ export default function VideoPlayer() {
           }}
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
+            if (!hlsRef.current && video.videoHeight) setActiveQuality(video.videoHeight);
             setDuration(video.duration);
             const saved = watchProgress[playing.id];
             if (saved && saved.episodeKey === episodeKey && saved.currentTime < video.duration - 8) {
@@ -476,15 +481,16 @@ export default function VideoPlayer() {
             />
           </div>
           <div className="player-control-group player-control-end">
-            {isHls && <div className="player-quality">
-              <button type="button" className="player-quality-button" aria-label={`Stream quality: ${quality === "auto" ? "Auto" : `${qualityOptions.find((option) => option.id === quality)?.height}p`}`} aria-haspopup="menu" aria-expanded={qualityMenuOpen} onClick={(event) => { event.stopPropagation(); setQualityMenuOpen((open) => !open); }}>
+            {source && <div className="player-quality">
+              <button type="button" className="player-quality-button" aria-label={`Stream quality: ${displayedQuality}`} aria-haspopup="menu" aria-expanded={qualityMenuOpen} onClick={(event) => { event.stopPropagation(); setQualityMenuOpen((open) => !open); }}>
                 <Settings2 size={18} />
-                <span>{quality === "auto" ? activeQuality ? `Auto · ${activeQuality}p` : "Auto" : `${qualityOptions.find((option) => option.id === quality)?.height}p`}</span>
+                <span>{displayedQuality}</span>
               </button>
               {qualityMenuOpen && <div className="player-quality-menu" role="menu" aria-label="Stream quality" onClick={(event) => event.stopPropagation()}>
-                <button type="button" role="menuitemradio" aria-checked={quality === "auto"} onClick={(event) => { event.stopPropagation(); selectQuality("auto"); }}>Auto</button>
-                {qualityOptions.map((option) => <button key={option.id} type="button" role="menuitemradio" aria-checked={quality === option.id} onClick={(event) => { event.stopPropagation(); selectQuality(option.id); }}>{option.height}p</button>)}
-                {!qualityOptions.length && <span className="player-quality-loading">Loading qualities…</span>}
+                {!isHls && <span className="player-quality-loading">Original only · No other qualities available</span>}
+                {isHls && <button type="button" role="menuitemradio" aria-checked={quality === "auto"} onClick={(event) => { event.stopPropagation(); selectQuality("auto"); }}>Auto</button>}
+                {isHls && qualityOptions.map((option) => <button key={option.id} type="button" role="menuitemradio" aria-checked={quality === option.id} onClick={(event) => { event.stopPropagation(); selectQuality(option.id); }}>{option.height}p</button>)}
+                {isHls && !qualityOptions.length && <span className="player-quality-loading">Loading qualities…</span>}
               </div>}
             </div>}
             <button onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>

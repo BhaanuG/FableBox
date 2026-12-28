@@ -265,13 +265,27 @@ export async function streamDownload(res, upload, start, end, getStorage = stora
   object.Body.pipe(res);
 }
 
+export function uploadSummary(upload) {
+  const { _id, kind, episode, status, error, createdAt } = upload;
+  const result = { id: _id, kind, episode, status, error, createdAt };
+  if (kind === "video") {
+    result.playback = {
+      mode: status === "ready" ? (upload.outputPrefix ? "adaptive" : "original") : (["queued", "processing"].includes(status) ? "preparing" : "unavailable"),
+      qualities: upload.outputPrefix && Array.isArray(upload.renditions)
+        ? [...new Set(upload.renditions.map((entry) => entry?.height).filter((height) => Number.isInteger(height) && height > 0 && height <= 720))].sort((a, b) => b - a)
+        : [],
+    };
+  }
+  return result;
+}
+
 export async function handleMedia(req, res, { database, user, session, content, path, method, send, readBody, getStorage = storage }) {
   const uploads = database.collection("uploads");
   if (path === "/admin/uploads" && method === "GET") {
     const contentId = Number(new URL(req.url, "http://localhost").searchParams.get("contentId"));
     if (!Number.isSafeInteger(contentId) || contentId < 1) return send(res, 400, { error: "Invalid title" });
     const jobs = await uploads.find({ contentId }).sort({ createdAt: -1 }).limit(30).toArray();
-    return send(res, 200, { uploads: jobs.map(({ _id, kind, episode, status, error, createdAt }) => ({ id: _id, kind, episode, status, error, createdAt })) });
+    return send(res, 200, { uploads: jobs.map(uploadSummary) });
   }
   if (path === "/admin/uploads/cleanup" && method === "POST") {
     await markAbandonedUploads(database, { getStorage });

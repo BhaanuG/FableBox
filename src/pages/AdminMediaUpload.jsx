@@ -309,7 +309,7 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
     <span className="admin-upload-icon" aria-hidden="true">{kind !== "video" ? <ImageUp size={27} /> : <Film size={27} />}</span>
     <div className="admin-upload-copy">
       <div className="admin-upload-title"><h4>{label}</h4>{stored && <span className="admin-upload-stored"><Check size={14} /> Stored</span>}</div>
-      <p>{kind === "poster" ? "16:9 for desktop and laptop. JPG, PNG, WebP or AVIF, up to 20 MB." : kind === "portrait" ? "2:3 for phones. JPG, PNG, WebP or AVIF, up to 20 MB." : "MP4. Up to 20 GB. The original file is kept."}</p>
+      <p>{kind === "poster" ? "16:9 for desktop and laptop. JPG, PNG, WebP or AVIF, up to 20 MB." : kind === "portrait" ? "2:3 for phones. JPG, PNG, WebP or AVIF, up to 20 MB." : "MP4. Up to 20 GB. Original retained; the media worker prepares adaptive playback."}</p>
       <div className="admin-upload-actions">
         <button type="button" className="admin-file-picker" disabled={busy} onClick={savedHandle ? resumeSavedFile : chooseFile}>{savedHandle ? "Resume upload" : latestJob?.status === "uploading" && latestJob.id !== discardedId ? "Select file to resume" : stored ? "Replace file" : "Choose file"}</button>
         {fileName && <span className="admin-file-name" title={fileName}>{fileName}</span>}
@@ -320,8 +320,11 @@ export default function AdminMediaUpload({ title, ensureSaved, kind, episode, la
       {status === "Preparing" && <p className="admin-upload-note" role="status">Preparing upload...</p>}
       {status === "Uploading" && <div className="admin-upload-progress"><div><span>Uploading</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="Upload progress" /><div><small>{(transferredBytes / 1_000_000).toFixed(1)} of {(fileSize / 1_000_000).toFixed(1)} MB sent · {speed > 0 && speed < 0.01 ? `${(speed * 1000).toFixed(1)} KB/s` : `${speed.toFixed(2)} MB/s`} · {formatDuration(elapsedSeconds)} elapsed · {remainingSeconds === null ? "Estimating time left" : `${formatDuration(remainingSeconds)} left`}</small><button type="button" onClick={() => controller.current?.abort()}>Cancel upload</button></div></div>}
       {status === "Cancelling" && <p className="admin-upload-note" role="status">Clearing temporary storage...</p>}
-      {status === "Processing" && <p className="admin-upload-note" role="status">Finalizing upload...</p>}
-      {status === "Ready" && <p className="admin-upload-note" role="status">Upload complete.</p>}
+      {status === "Processing" && <p className="admin-upload-note" role="status">{kind === "video" ? "Preparing selectable playback qualities…" : "Finalizing upload…"}</p>}
+      {status === "Ready" && <p className="admin-upload-note" role="status">{kind === "video" && latestJob?.playback?.mode === "adaptive"
+        ? `Adaptive playback ready${latestJob.playback.qualities?.length ? ` · ${latestJob.playback.qualities.map((height) => `${height}p`).join(" / ")}` : ""}`
+        : kind === "video" && latestJob?.playback?.mode === "original" ? "Original playback only · No adaptive qualities"
+        : "Upload complete."}</p>}
       {error && <p className="admin-upload-error" role="alert">{error}</p>}
     </div>
   </section>;

@@ -8,6 +8,7 @@ import { pipeline } from "node:stream/promises";
 import { AbortMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { MongoClient } from "mongodb";
 import { exactMediaSize, mediaInputOptions } from "./mediaInput.js";
+import { masterPlaylist, renditionPlan, scalingFilter } from "./quality.js";
 import { clearTemporary, markAbandonedUploads } from "../server/media.js";
 import { bucket, maxVideoSize, secret, storage } from "../server/storage.js";
 
@@ -35,18 +36,27 @@ function run(command, args, timeoutMs) {
   });
 }
 
-async function encode(source, directory, label, width, height, maxrate, bufsize) {
+async function encode(source, directory, profile) {
+  const { label, maxrate, bufsize, bandwidth } = profile;
   const target = path.join(directory, label);
   await mkdir(target);
   await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-filter_threads", "1", ...mediaInputOptions(), "-threads", "2", "-i", source,
-    "-map", "0:v:0", "-map", "0:a:0?", "-vf", `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2`,
+    "-map", "0:v:0", "-map", "0:a:0?", "-vf", scalingFilter(profile),
     "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "23", "-maxrate", maxrate,
     "-bufsize", bufsize, "-force_key_frames", "expr:gte(t,n_forced*4)", "-c:a", "aac", "-b:a", "128k", "-ac", "2",
     "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod", "-hls_flags", "independent_segments",
     "-hls_segment_filename", path.join(target, "seg_%05d.ts"), path.join(target, "index.m3u8")], 8 * 60 * 60 * 1000);
   const files = await readdir(target);
-  if (!files.includes("index.m3u8") || !files.some((file) => file.endsWith(".ts"))) throw new Error("No HLS segments were produced");
+  const segment = files.sort().find((file) => /^seg_\d{5}\.ts$/.test(file));
+  if (!files.includes("index.m3u8") || !segment) throw new Error("No HLS segments were produced");
   for (const file of files) if ((await stat(path.join(target, file))).size > 4_000_000) throw new Error("HLS segment exceeds delivery limit");
+  // Report the actual encoded dimensions, never the nominal bounding box.
+  const measured = JSON.parse(await run("ffprobe", ["-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", "mpegts",
+    "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", path.join(target, segment)], 120000));
+  const { width, height } = measured.streams?.[0] || {};
+  if (!Number.isSafeInteger(width) || width < 1 || width > profile.width ||
+      !Number.isSafeInteger(height) || height < 1 || height > profile.height) throw new Error("Invalid encoded dimensions");
+  return { label, width, height, bandwidth };
 }
 
 async function processJob(database, job, leaseId) {
@@ -78,13 +88,10 @@ async function processJob(database, job, leaseId) {
     if (!Number.isFinite(duration) || duration <= 0 || duration > 8 * 60 * 60 || !video ||
       !Number.isInteger(video.height) || video.height < 1 || video.height > 2160 || !Number.isInteger(video.width) || video.width < 1 || video.width > 4096)
       throw new Error("Unsupported video or duration");
-    const variants = video.height > 480 ? ["v720", "v480"] : ["v480"];
-    if (variants.includes("v720")) await encode(source, directory, "v720", 1280, 720, "3000k", "6000k");
-    await encode(source, directory, "v480", 854, 480, "1500k", "3000k");
-    await writeFile(path.join(directory, "index.m3u8"),
-      "#EXTM3U\n#EXT-X-VERSION:3\n" + (variants.includes("v720") ? "#EXT-X-STREAM-INF:BANDWIDTH=3200000,RESOLUTION=1280x720\nv720/index.m3u8\n" : "") +
-      "#EXT-X-STREAM-INF:BANDWIDTH=1700000,RESOLUTION=854x480\nv480/index.m3u8\n");
-    for (const label of ["", ...variants]) {
+    const renditions = [];
+    for (const profile of renditionPlan(video.height)) renditions.push(await encode(source, directory, profile));
+    await writeFile(path.join(directory, "index.m3u8"), masterPlaylist(renditions));
+    for (const label of ["", ...renditions.map((rendition) => rendition.label)]) {
       const folder = path.join(directory, label);
       for (const file of label ? await readdir(folder) : ["index.m3u8"]) {
         const key = `${outputPrefix}/${label ? `${label}/` : ""}${file}`;
@@ -107,7 +114,7 @@ async function processJob(database, job, leaseId) {
     try {
       await transaction.withTransaction(async () => {
         const claimed = await uploads.updateOne({ _id: job._id, leaseId, status: "processing" },
-          { $set: { status: "ready", outputPrefix, completedAt: new Date() }, $unset: { leaseUntil: "", leaseId: "", error: "", processingError: "", sourceRetention: "" } }, { session: transaction });
+          { $set: { status: "ready", outputPrefix, renditions, completedAt: new Date() }, $unset: { leaseUntil: "", leaseId: "", error: "", processingError: "", sourceRetention: "" } }, { session: transaction });
         if (!claimed.matchedCount) throw new Error("Worker lease expired");
         const previous = await content.findOne(selector, { session: transaction });
         const oldSource = job.episode
@@ -184,9 +191,8 @@ while (true) {
     const job = await uploads.findOneAndUpdate({ kind: "video", status: "queued" },
       { $set: { ...lease, status: "processing", sourceRetention: false } }, { sort: { createdAt: 1 }, returnDocument: "before" })
       || await uploads.findOneAndUpdate({ kind: "video", status: "processing", leaseUntil: { $lte: now } },
-        { $set: lease }, { sort: { createdAt: 1 }, returnDocument: "before" })
-      || await uploads.findOneAndUpdate({ kind: "video", status: "ready", outputPrefix: { $exists: false }, sourceDeletedAt: { $exists: false }, processingError: { $exists: false } },
-        { $set: { ...lease, status: "processing", sourceRetention: true } }, { sort: { createdAt: 1 }, returnDocument: "before" });
+        { $set: lease }, { sort: { createdAt: 1 }, returnDocument: "before" });
+    // New uploads are processed; do not silently backfill already-ready originals.
     if (job) await processJob(database, job, leaseId);
     else await sleep(5000);
   } catch (error) { console.error("Worker loop failed", error.name); await sleep(10000); }

@@ -3,7 +3,7 @@ import { Readable, PassThrough, Writable } from "node:stream";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import test from "node:test";
-import { catalogPosterUrls, clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange, streamHlsSegment } from "./media.js";
+import { catalogPosterUrls, clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange, streamHlsSegment, uploadSummary } from "./media.js";
 import { chunkSize } from "./storage.js";
 import { parseHlsQualities } from "../src/utils/hlsQuality.js";
 
@@ -23,6 +23,16 @@ test("player quality options map HLS resolutions to playlist URLs", () => {
     { id: "0", level: 0, height: 720, url: "/api/streams/token/v720/index.m3u8" },
     { id: "1", level: 1, height: 480, url: "/api/streams/token/v480/index.m3u8" },
   ]);
+});
+
+test("admin upload metadata distinguishes actual renditions, original and processing", () => {
+  const base = { _id: "test", kind: "video", key: "private/source", status: "ready" };
+  assert.deepEqual(uploadSummary(base).playback, { mode: "original", qualities: [] });
+  assert.deepEqual(uploadSummary({ ...base, status: "queued" }).playback, { mode: "preparing", qualities: [] });
+  const result = uploadSummary({ ...base, outputPrefix: "private/hls", renditions: [{ height: 540 }, { height: 480 }, { height: 480 }, { height: 100000 }] });
+  assert.deepEqual(result.playback, { mode: "adaptive", qualities: [540, 480] });
+  assert.equal(result.key, undefined);
+  assert.equal(result.outputPrefix, undefined);
 });
 
 function uploadHarness(kind) {
