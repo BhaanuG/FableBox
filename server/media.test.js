@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { Readable } from "node:stream";
+import { Readable, PassThrough, Writable } from "node:stream";
+import { createServer } from "node:http";
+import { once } from "node:events";
 import test from "node:test";
-import { catalogPosterUrls, clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange } from "./media.js";
+import { catalogPosterUrls, clearVideoVariants, createStream, deleteMedia, handleMedia, markAbandonedUploads, parseVideoRange, streamHlsSegment } from "./media.js";
 import { chunkSize } from "./storage.js";
 import { parseHlsQualities } from "../src/utils/hlsQuality.js";
 
@@ -9,7 +11,10 @@ test("video playback ranges support browser open-ended requests within the deliv
   assert.deepEqual(parseVideoRange("bytes=0-", 20 * 1024 * 1024), { start: 0, end: 8 * 1024 * 1024 - 1 });
   assert.deepEqual(parseVideoRange("bytes=120-240", 1000), { start: 120, end: 240 });
   assert.deepEqual(parseVideoRange("bytes=900-", 1000), { start: 900, end: 999 });
-  assert.equal(parseVideoRange("bytes=-500", 1000), null);
+  assert.deepEqual(parseVideoRange("bytes=-500", 1000), { start: 500, end: 999 });
+  assert.deepEqual(parseVideoRange("bytes=-20000000", 20 * 1024 * 1024), { start: 12 * 1024 * 1024, end: 20 * 1024 * 1024 - 1 });
+  assert.equal(parseVideoRange("bytes=-0", 1000), null);
+  assert.equal(parseVideoRange("bytes=0-10,20-30", 1000), null);
   assert.equal(parseVideoRange("bytes=1000-", 1000), null);
 });
 
@@ -215,4 +220,80 @@ test("catalog signs only title-owned posters with bounded signer concurrency", a
   assert.equal(result.size, 40); assert.equal(calls, 40); assert.ok(peak <= 16);
   assert.equal(result.has(`1:${records[1]._id}`), false);
   assert.equal(result.get(`2:${records[1]._id}`), "synthetic:poster-1");
+});
+
+// Exercise the real HTTP route with synthetic storage: the second chunk is
+// withheld until the client receives the first. Old full-buffer delivery
+// cannot complete this test. The grant/session checks must execute first.
+test("authorized HLS segment arrives before object download finishes", { timeout: 10000 }, async () => {
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const token = "c".repeat(64);
+  const path = `/streams/${token}/v720/seg_00001.ts`;
+  const upload = { _id: id, kind: "video", status: "ready", outputPrefix: "synthetic/hls" };
+  const title = { id: 1, type: "Movie", published: true, image: `/api/media/posters/${id}`, videoSrc: `bingeo:video:${id}` };
+  const body = new PassThrough();
+  let storageReads = 0;
+  const server = createServer(async (req, res) => {
+    const user = { _id: req.headers["x-test-user"] || "owner" };
+    try {
+      await handleMedia(req, res, { database: { collection: (name) => ({
+        findOne: async (query) => name === "streams" ? (query.userId === "owner" && query.sessionId === "session" ? { uploadId: id, contentId: 1 } : null) : upload,
+      }) }, user, session: { _id: "session" }, content: { findOne: async () => title }, path, method: "GET",
+      send: (_, status, value) => { res.writeHead(status); res.end(JSON.stringify(value)); },
+      getStorage: () => ({ send: async (command) => {
+        assert.equal(command.input.Key, "synthetic/hls/v720/seg_00001.ts");
+        storageReads++;
+        return { ContentLength: 6, Body: body };
+      } }) });
+    } catch (error) { res.destroy(error); }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${server.address().port}${path}`;
+  try {
+    const denied = await fetch(url, { headers: { "x-test-user": "intruder" } });
+    assert.equal(denied.status, 403);
+    await denied.text();
+    assert.equal(storageReads, 0);
+    body.write(Buffer.from("abc"));
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.headers.get("content-length"), "6");
+    const reader = response.body.getReader();
+    const first = await reader.read();
+    assert.equal(Buffer.from(first.value).toString(), "abc");
+    assert.equal(first.done, false);
+    body.end(Buffer.from("def"));
+    let remaining = "";
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) break;
+      remaining += Buffer.from(next.value).toString();
+    }
+    assert.equal(remaining, "def");
+    assert.equal(storageReads, 1);
+  } finally {
+    body.destroy();
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("streamed segment cap rejects oversized objects without exposing bytes", async () => {
+  const body = Readable.from([Buffer.from("not delivered")]);
+  let wroteHeaders = false;
+  const response = { writeHead: () => { wroteHeaders = true; } };
+  assert.equal(await streamHlsSegment(response, { ContentLength: 4000001, Body: body }), false);
+  assert.equal(wroteHeaders, false);
+  assert.equal(body.destroyed, true);
+});
+
+test("streamed segments terminate on false storage length rather than emitting excess bytes", async () => {
+  const chunks = [];
+  const response = new Writable({ write: (chunk, _, cb) => { chunks.push(chunk); cb(); } });
+  response.writeHead = () => {};
+  assert.equal(await streamHlsSegment(response, { ContentLength: 3, Body: Readable.from([Buffer.from("abc"), Buffer.from("extra")]) }), true);
+  assert.equal(Buffer.concat(chunks).toString(), "abc");
+  assert.equal(response.destroyed, true);
 });

@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, ListPartsCommand, PutObjectCommand, UploadPartCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { bucket, chunkSize, uploadSliceSize, maxPosterSize, maxVideoSize, storage } from "./storage.js";
@@ -10,7 +12,7 @@ const streamToken = /^[0-9a-f]{64}$/;
 const maxDeliveryBytes = 4_000_000;
 
 async function smallObject(object, limit = maxDeliveryBytes) {
-  if ((object.ContentLength || 0) > limit) return null;
+  if ((object.ContentLength || 0) > limit) { object.Body.destroy?.(); return null; }
   const chunks = [];
   let length = 0;
   for await (const chunk of object.Body) {
@@ -179,12 +181,54 @@ export async function createStream(database, user, session, source, contentId, e
 }
 
 export function parseVideoRange(header, size) {
-  const match = header?.match(/^bytes=(\d+)-(\d*)$/);
+  if (typeof header !== "string" || !Number.isSafeInteger(size) || size < 1) return null;
+  // Some browsers seek to the end of an MP4 for its metadata via a suffix range.
+  const suffix = header.match(/^bytes=-(\d+)$/);
+  if (suffix) {
+    const length = Number(suffix[1]);
+    if (!Number.isSafeInteger(length) || length < 1) return null;
+    return { start: Math.max(0, size - Math.min(length, chunkSize)), end: size - 1 };
+  }
+  const match = header.match(/^bytes=(\d+)-(\d*)$/);
   if (!match) return null;
   const start = Number(match[1]);
   const requestedEnd = match[2] ? Number(match[2]) : size - 1;
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) || start < 0 || start >= size || requestedEnd < start) return null;
-  return { start, end: Math.min(requestedEnd, size - 1, start + 8 * 1024 * 1024 - 1) };
+  return { start, end: Math.min(requestedEnd, size - 1, start + chunkSize - 1) };
+}
+
+// Stream bounded HLS segments immediately instead of waiting for the entire
+// object. Keep the existing size cap, session authorization and private cache policy.
+export async function streamHlsSegment(res, object) {
+  const size = object.ContentLength;
+  const headers = { "Content-Type": "video/mp2t", "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
+  if (size == null) {
+    const bytes = await smallObject(object);
+    if (!bytes) return false;
+    res.writeHead(200, { ...headers, "Content-Length": bytes.length });
+    res.end(bytes);
+    return true;
+  }
+  if (!Number.isSafeInteger(size) || size < 1 || size > maxDeliveryBytes) {
+    object.Body.destroy?.();
+    return false;
+  }
+  let received = 0;
+  const guard = new Transform({
+    transform(chunk, _, callback) {
+      received += chunk.length;
+      if (received > size) return callback(new Error("Media segment length exceeded"));
+      callback(null, chunk);
+    },
+    flush(callback) { callback(received === size ? null : new Error("Media segment truncated")); },
+  });
+  if (res.destroyed) { object.Body.destroy?.(); return true; }
+  res.writeHead(200, { ...headers, "Content-Length": size });
+  // pipeline propagates backpressure and closes the storage body on disconnect.
+  try { await pipeline(object.Body, guard, res); }
+  catch { if (!res.destroyed) res.destroy(); }
+  return true;
 }
 
 export async function streamSource(res, upload, range, getStorage = storage) {
@@ -392,20 +436,19 @@ export async function handleMedia(req, res, { database, user, session, content, 
         res.writeHead(416, { "Content-Range": `bytes */${upload.size}`, "Cache-Control": "private, no-store" });
         return res.end();
       }
-      return streamSource(res, upload, range);
+      return streamSource(res, upload, range, getStorage);
     }
     if (!upload.outputPrefix || upload.status !== "ready") return send(res, 404, { error: "Stream unavailable" });
-    const object = await storage().send(new GetObjectCommand({ Bucket: bucket, Key: `${upload.outputPrefix}/${name}` }));
-    const bytes = await smallObject(object);
-    if (!bytes) return send(res, 502, { error: "Media segment exceeds delivery limit" });
+    const object = await getStorage().send(new GetObjectCommand({ Bucket: bucket, Key: `${upload.outputPrefix}/${name}` }));
     if (name.endsWith(".m3u8")) {
+      const bytes = await smallObject(object);
+      if (!bytes) return send(res, 502, { error: "Media playlist exceeds delivery limit" });
       const playlist = rewritePlaylist(bytes.toString("utf8"), streamMatch[1], name);
       res.writeHead(200, { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
       res.end(playlist);
       return;
     }
-    res.writeHead(200, { "Content-Type": "video/mp2t", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
-    res.end(bytes);
+    if (!await streamHlsSegment(res, object)) return send(res, 502, { error: "Media segment exceeds delivery limit" });
     return;
   }
   return false;
